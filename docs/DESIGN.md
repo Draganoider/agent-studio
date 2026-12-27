@@ -330,6 +330,9 @@ without touching the decisions above.
 - It begins by itself after more than 45 minutes away, and a card lists the same numbers. The camera
   goes there only when you ask for it.
 - It looks back at most 14 days.
+- Commits are those on the branch that is checked out in the project's main folder, in the special places too.
+  Work in another worktree counts once it is merged. Counting all branches would count rebased commits twice.
+- Hours of work leave out every pause of more than five minutes, waiting for the user included.
 
 ## Still to find out
 
