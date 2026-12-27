@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cellKey, type Cell } from '../shared/hex.ts';
+import { change as changeOptions, homeAfter } from '../shared/options.ts';
 import { freeCells, MAX_RINGS, RESERVED, suggest } from '../shared/place.ts';
 import type { ActionResult, FolderInfo, ProjectState, Report, ReportItem, SessionState, StudioAction, StudioState } from '../shared/types.ts';
 import { ClaudeReader } from './claude.ts';
@@ -17,8 +18,6 @@ import { isCells, isColor, isCounts, isId, isPeriod, SettingsFile, type Project 
 import { readThemes, type Theme } from './themes.ts';
 
 const DAY = 86_400_000;
-const QUIET = 7 * DAY;
-const ARCHIVE = 30 * DAY;
 /** How often to look while somebody watches, and while nobody does. */
 const WATCHED = 1000;
 const ALONE = 60_000;
@@ -60,7 +59,7 @@ export class StudioServer {
     this.settings = new SettingsFile(paths.data);
     this.ignored = new Ignored(() => this.settings.value.ignored);
     this.claude = new ClaudeReader(paths.claude, this.ignored, options.processes ?? realProcesses);
-    this.codex = new CodexReader(paths.codex, this.ignored);
+    this.codex = new CodexReader(paths.codex, this.ignored, () => homeAfter(this.settings.value.options));
     this.history = new History(paths.claude, paths.data, this.ignored, (cwd) => this.projectOf(cwd)?.id ?? null);
   }
 
@@ -200,6 +199,7 @@ export class StudioServer {
 
   /** Packs old rooms away, and brings them back when work starts again. */
   private tidy(now: number) {
+    const { shelfAfter } = this.settings.value.options;
     let changed = false;
     for (const p of this.settings.value.projects) {
       const last = this.facts.get(p.id)?.lastWorkAt;
@@ -207,7 +207,7 @@ export class StudioServer {
       if (p.archived) {
         const working = this.sessions.some((s) => s.project === p.id && s.activity !== 'idle');
         if (last > p.archivedAt || working) changed = this.unpack(p) || changed;
-      } else if (!p.pinned && now - Math.max(last, p.addedAt) > ARCHIVE) {
+      } else if (!p.pinned && shelfAfter !== null && now - Math.max(last, p.addedAt) > shelfAfter * DAY) {
         p.archived = true;
         p.archivedAt = now;
         changed = true;
@@ -238,6 +238,8 @@ export class StudioServer {
 
   state(): StudioState {
     const now = this.now();
+    const { options } = this.settings.value;
+    const quiet = options.quietAfter === null ? Infinity : options.quietAfter * DAY;
     const projects = (this.settings.broken ? [] : this.settings.value.projects)
       .filter((p) => !this.ignored.has(p.path))
       .map((p): ProjectState => {
@@ -254,7 +256,7 @@ export class StudioServer {
           cells: p.cells,
           pinned: p.pinned,
           // A room that was just made is not covered in sheets, however old the project.
-          status: p.archived ? 'archived' : now - Math.max(last, p.addedAt) > QUIET && !here ? 'quiet' : 'active',
+          status: p.archived ? 'archived' : now - Math.max(last, p.addedAt) > quiet && !here ? 'quiet' : 'active',
           // Whole minutes: the state must not change with every record.
           lastWorkAt: Math.floor(last / 60_000) * 60_000,
           counts: p.counts,
@@ -281,6 +283,7 @@ export class StudioServer {
       themes: [...this.themes.values()].map(({ id, name, about }) => ({ id, name, about })).sort((a, b) => (a.id === 'plain' ? -1 : b.id === 'plain' ? 1 : a.name.localeCompare(b.name))),
       visitors: [...visitors.values()],
       ignored: this.settings.value.ignored,
+      options,
       ...(this.settings.broken && { problem: `Nothing is shown, because the settings file cannot be read. Repair it: ${this.settings.path}` }),
     };
   }
@@ -373,6 +376,12 @@ export class StudioServer {
       s.ignored = s.ignored.filter((p) => norm(p) !== norm(String(a.path)));
       this.claude.reset();
       this.codex.reset();
+      return { ok: true };
+    }
+    if (a.type === 'options') {
+      const next = changeOptions(s.options, a.options);
+      if (!next) return no('This time cannot be used.');
+      s.options = next;
       return { ok: true };
     }
     const p = s.projects.find((x) => x.id === a.id);

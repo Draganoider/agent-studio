@@ -10,6 +10,7 @@ import { Ignored, inside, projectRoot } from '../server/folders.ts';
 import { Commits } from '../server/git.ts';
 import { createStudioServer, safeJoin } from '../server/http.ts';
 import { StudioServer } from '../server/studio.ts';
+import { STANDARD } from '../shared/options.ts';
 import type { StudioAction, StudioState } from '../shared/types.ts';
 import { FakeHome, line, NOW, result, stamp, use } from './fake.ts';
 
@@ -119,6 +120,42 @@ test('a room without work becomes quiet, goes to the shelf, and comes back with 
   home.session(1, a, 'aaa', 'busy', line({ type: 'assistant', timestamp: new Date(now).toISOString(), message: { content: [{ type: 'tool_use', id: '1', name: 'Bash', input: {} }] } }), { startedAt: now - 5000 });
   await s.refresh();
   assert.equal(status()[0], 'active');
+});
+
+test('the times on the settings page are checked, kept, and followed', async () => {
+  let s = make();
+  assert.deepEqual(s.state().options, STANDARD);
+  const set = async (options: object) => (await s.act({ type: 'options', options } as StudioAction)).ok;
+  for (const bad of [{ loungeFor: 0 }, { loungeFor: 1e9 }, { loungeFor: '60' }, { loungeAfter: null }, { loungeAfter: NaN }, { other: 5 }, { toString: 5 }, null]) assert.equal(await set(bad as object), false, JSON.stringify(bad));
+  assert.equal(await set({ loungeFor: 5, loungeAfter: null }), false, 'one bad time and none is taken');
+  assert.deepEqual(s.state().options, STANDARD);
+  assert.equal(await set({ loungeFor: null, quietAfter: 14 }), true);
+  s = make();
+  assert.deepEqual(s.state().options, { ...STANDARD, loungeFor: null, quietAfter: 14 });
+
+  const a = home.folder('a');
+  home.write(home.transcript(a, 'old'), line({ type: 'user', cwd: a, timestamp: stamp(0) }));
+  await s.act(add(a));
+  const status = async (days: number) => {
+    now = NOW + days * 86_400_000;
+    await s.refresh();
+    return s.state().projects[0]!.status;
+  };
+  assert.equal(await status(8), 'active');
+  assert.equal(await status(15), 'quiet');
+  await set({ quietAfter: null, shelfAfter: null });
+  assert.equal(await status(400), 'active');
+  await set({ shelfAfter: 30 });
+  assert.equal(await status(400), 'archived');
+});
+
+test('times that make no sense in the settings file do not break it', async () => {
+  home.write(join(home.paths.data, 'settings.json'), JSON.stringify({ ignored: ['C:\\made up\\work'], options: { loungeAfter: 'soon', loungeFor: 100, shelfAfter: -1 }, projects: [] }));
+  const s = make();
+  assert.equal(s.settings.broken, false);
+  // A value between the ones on offer is fine.
+  assert.deepEqual(s.state().options, { ...STANDARD, loungeFor: 100 });
+  assert.deepEqual(s.state().ignored, ['C:\\made up\\work']);
 });
 
 test('an ignored folder gets no room, no visitor and no commit count', async () => {

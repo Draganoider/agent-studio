@@ -12,9 +12,7 @@ import { Tail } from './tail.ts';
 
 /** A session that stopped in the middle of its work without a word. */
 const LOST = 20 * 60_000;
-/** How long a session stays after its last answer: one that somebody may still go on with… */
-const STAY = 60 * 60_000;
-/** …and one that ran a single task and ended. */
+/** How long a session that ran a single task and ended stays after its last answer. */
 const STAY_EXEC = 60_000;
 const LIST_AGAIN = 10_000;
 const DAY = 86_400_000;
@@ -113,10 +111,13 @@ export class CodexReader {
 
   private root: string;
   private ignored: Ignored;
+  private stay: () => number;
 
-  constructor(root: string, ignored: Ignored) {
+  /** `stay` is how long a session that somebody may still go on with stays after its last answer. Never more than a day. */
+  constructor(root: string, ignored: Ignored, stay: () => number) {
     this.root = root;
     this.ignored = ignored;
+    this.stay = stay;
   }
 
   reset() {
@@ -129,11 +130,12 @@ export class CodexReader {
       this.listed = now;
       await this.list(now);
     }
+    const stay = Math.min(DAY, this.stay());
     const open: Rollout[] = [];
     await Promise.all(
       [...this.files.values()].map(async (f) => {
         if (f.ignored || !f.head) return;
-        const recent = now - Math.max(f.grewAt, f.track.last, f.mtime) < STAY;
+        const recent = now - Math.max(f.grewAt, f.track.last, f.mtime) < Math.max(stay, LOST);
         if (!recent) return;
         const before = f.track.last;
         const r = await f.tail.read();
@@ -143,7 +145,7 @@ export class CodexReader {
         if (f.track.last > before && before) f.grewAt = now;
         const quiet = now - f.track.last;
         if (f.working && quiet > LOST) return;
-        if (!f.working && quiet > (f.head.exec ? STAY_EXEC : STAY)) return;
+        if (!f.working && quiet > (f.head.exec ? STAY_EXEC : stay)) return;
         open.push(f);
       }),
     );

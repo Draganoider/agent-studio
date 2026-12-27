@@ -62,7 +62,7 @@ A room covers one, two or three neighbouring spots, joined into one platform:
 | Project rooms | One per project you added |
 | Lounge | The shared resting place for agents without work, still recognisable by their project's outfit |
 | Meeting room | Agents present what happened since your last visit |
-| Front door | Agents arrive when their session starts and leave when it ends, or after about an hour of doing nothing |
+| Front door | Agents arrive when their session starts and leave when it ends, or after a long rest ([settings](#using-it)) |
 | Visitors area | Plain desks behind the door for sessions whose project has not been added |
 | Shelf in the lounge | Tiny models of archived projects |
 
@@ -196,6 +196,9 @@ the activity lasts. Short ones are shown at the desk.
 - **Click:** the camera moves in and a panel shows the helpers and recent steps, as short labels.
 - **Camera:** drag to rotate, scroll to zoom, W, A, S and D to move, Esc to see everything again. Rotation and tilt have
   limits, so you cannot get lost or look from under the floor.
+- **Settings page:** opens from the gear in the top strip and holds the times that are a matter of taste: when
+  agents go to the lounge and how long they stay, when rooms go quiet and to the shelf, and when there is a
+  meeting. A change counts at once. The times named in this document are the standard ones.
 
 ## Look
 
@@ -289,8 +292,8 @@ without touching the decisions above.
   that a series of short tools does not make it run around.
 - A command is pulled at the machine; after 45 seconds the agent waits with a coffee.
 - Without work, an agent stays at its desk for 20 seconds, then rests on its room's sofa. After 10
-  minutes it goes to the lounge, after 25 it sleeps, after an hour it goes home. If the sofa is
-  taken, it goes to the lounge at once.
+  minutes it goes to the lounge, 15 minutes later it sleeps, and after an hour there it goes home. If the
+  sofa is taken, it goes to the lounge at once. The 10 minutes and the hour are on the settings page.
 - Desks stand sideways, monitors are turned to the viewer and agents at desks turn their heads a
   little, so that you see faces and lit screens and not only the backs of heads. At the whiteboard and the
   cabinet an agent turns round to the viewer every few seconds, to think or to look at what it found.
@@ -310,8 +313,8 @@ without touching the decisions above.
 
 - A session that waits for its helpers in the background is shown as working with helpers.
 - Claude Code says when a session waits for an answer, so the "?" sign works. Codex does not.
-- A Codex session has no sign of being open. It stays for an hour after its last answer, and one that
-  a script started (`codex exec`) for a minute.
+- A Codex session has no sign of being open. It stays after its last answer until its agent would go home, but
+  never longer than a day, and one that a script started (`codex exec`) for a minute.
 - Step labels are the tool and the name of a file, never a command, a path or a message.
 
 **Rooms**
@@ -329,7 +332,7 @@ without touching the decisions above.
 
 **The meeting**
 
-- It begins by itself after more than 45 minutes away, and a card lists the same numbers. The camera
+- It begins by itself after more than 45 minutes away (on the settings page), and a card lists the same numbers. The camera
   goes there only when you ask for it.
 - It looks back at most 14 days.
 - Commits are those on the branch that is checked out in the project's main folder, in the special places too.

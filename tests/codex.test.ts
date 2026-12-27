@@ -8,10 +8,12 @@ import { FakeHome, line, NOW, stamp } from './fake.ts';
 let home: FakeHome;
 let ignored: string[];
 let reader: CodexReader;
+let stay: number;
 beforeEach(() => {
   home = new FakeHome();
   ignored = [];
-  reader = new CodexReader(home.paths.codex, new Ignored(() => ignored));
+  stay = 3600_000;
+  reader = new CodexReader(home.paths.codex, new Ignored(() => ignored), () => stay);
 });
 afterEach(() => home.remove());
 
@@ -50,6 +52,21 @@ test('a session that ran a single task leaves soon, one with a person behind it 
   rollout('s3', cwd, event('task_started', 9000) + event('task_complete', 8000));
   rollout('s4', cwd, event('task_started', 9000) + call('1', 'exec', 8000));
   assert.deepEqual((await reader.poll(NOW)).map((s) => s.id), ['x-s2']);
+});
+
+test('a session stays as long as the settings say, but never longer than a day', async () => {
+  const at = (name: string, ago: number, text: string) => utimesSync(rollout(name, cwd, text), NOW / 1000 - ago, NOW / 1000 - ago);
+  at('s1', 300, event('task_started', 400) + event('task_complete', 300));
+  at('s2', 8000, event('task_started', 9000) + event('task_complete', 8000));
+  at('s3', 90_000, event('task_started', 90_100) + event('task_complete', 90_000));
+  // A command that says nothing for a while is still work, however short the rest is.
+  at('s4', 600, event('task_started', 700) + call('1', 'exec', 600));
+  const ids = async () => (await reader.poll(NOW)).map((s) => s.id).sort();
+  assert.deepEqual(await ids(), ['x-s1', 'x-s4']);
+  stay = 60_000;
+  assert.deepEqual(await ids(), ['x-s4']);
+  stay = Infinity;
+  assert.deepEqual(await ids(), ['x-s1', 'x-s2', 'x-s4']);
 });
 
 test('automatic checks are left out and helpers belong to their session', async () => {

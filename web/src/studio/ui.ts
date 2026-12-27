@@ -1,10 +1,12 @@
 /** Everything flat on top of the scene: the strip, the maps, the panel and the tooltip. */
 import { cellKey, ringOf, type Cell } from '../../../shared/hex.ts';
+import { homeAfter } from '../../../shared/options.ts';
 import type { Counts, Period, ProjectState, SessionState, StudioAction, StudioState } from '../../../shared/types.ts';
 import type { ActionResult } from '../../../shared/types.ts';
 import { freeCells, shapes, suggest } from '../../../shared/place.ts';
 import { honeycomb, type MapRoom } from './map.ts';
-import { DOING, el, fill, plural, span } from './words.ts';
+import { SettingsPage } from './settings.ts';
+import { DOING, el, fill, plural, span, svg } from './words.ts';
 
 export const PALETTE = ['#7fb2ff', '#48d0c4', '#8fe07a', '#ffd65c', '#ffb347', '#ff7a6b', '#ff9ec4', '#b48cff', '#c0c8d8'];
 
@@ -60,6 +62,12 @@ export class Ui {
   private shape = 0;
   private message = '';
   mapOpen = false;
+  readonly settings = new SettingsPage((options) => this.hooks.act({ type: 'options', options }));
+
+  /** Whether a page lies over the whole studio. */
+  get covers(): boolean {
+    return this.mapOpen || this.settings.isOpen;
+  }
 
   /** The parts of the window that cards and maps cover right now. */
   covered(): DOMRect[] {
@@ -71,7 +79,7 @@ export class Ui {
     private hooks: UiHooks,
     private demo: boolean,
   ) {
-    root.append(this.strip, this.banner, this.overview, this.small, this.panel, this.hello, this.tip, this.map);
+    root.append(this.strip, this.banner, this.overview, this.small, this.panel, this.hello, this.tip, this.map, this.settings.root);
     this.map.addEventListener('pointerdown', (e) => {
       if (e.target === this.map) this.closeMap();
     });
@@ -87,6 +95,7 @@ export class Ui {
     this.showSmall();
     this.showPanel();
     this.hello.classList.toggle('on', !state.projects.length);
+    this.settings.update(state.options);
     if (this.mapOpen) this.showMap();
   }
 
@@ -94,7 +103,7 @@ export class Ui {
     const s = this.state;
     if (!s) return;
     const busy = s.sessions.filter((x) => x.activity !== 'idle').length;
-    const resting = s.sessions.filter((x) => x.activity === 'idle' && s.now - x.since < 3600_000).length;
+    const resting = s.sessions.filter((x) => x.activity === 'idle' && s.now - x.since < homeAfter(s.options)).length;
     const key = `${busy}/${resting}`;
     if (this.strip.dataset.key === key) return;
     this.strip.dataset.key = key;
@@ -104,6 +113,7 @@ export class Ui {
       el('span.count', {}, el('i.busy'), el('b', {}, String(busy)), ' working'),
       el('span.count', {}, el('i.rest'), el('b', {}, String(resting)), ' resting'),
       el('button.map-button', { type: 'button', title: 'Open the map', onclick: () => this.openMap() }, 'Map'),
+      el('button.gear', { type: 'button', title: 'Settings', ariaLabel: 'Settings', onclick: () => this.settings.open() }, gear()),
     );
   }
 
@@ -317,6 +327,13 @@ export class Ui {
     fill(this.map, box);
   }
 
+  private shelfLine(pinned: boolean): string {
+    const days = this.state!.options.shelfAfter;
+    if (pinned) return 'Pinned: this room is never archived by itself.';
+    if (days === null) return 'Rooms are never archived by themselves. You can change that in the settings.';
+    return `After ${plural(days, 'day')} without work the room moves to the shelf. Pin it to keep it.`;
+  }
+
   private pick(c: Cell, free: Set<string>) {
     const d = this.draft!;
     const size = Math.max(1, d.cells.length);
@@ -466,7 +483,7 @@ export class Ui {
         el('span.label', {}, 'The special place grows with'),
         choice([['commits', 'Commits'], ['sessions', 'Sessions'], ['hours', 'Hours']], d.counts, (counts) => set({ counts })),
         choice([['total', 'In total'], ['week', 'Per week']], d.period, (period) => set({ period })),
-        p && el('p.hint', {}, p.pinned ? 'Pinned: this room is never archived by itself.' : 'After 30 days without work the room moves to the shelf. Pin it to keep it.'),
+        p && el('p.hint', {}, this.shelfLine(p.pinned)),
       ),
       el(
         'div.foot',
@@ -505,6 +522,11 @@ export class Ui {
       ),
     );
   }
+}
+
+function gear(): SVGElement {
+  const teeth = Array.from({ length: 8 }, (_, i) => svg('rect', { x: 10.4, y: 1.6, width: 3.2, height: 4.6, rx: 1, transform: `rotate(${i * 45} 12 12)` }));
+  return svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { 'fill-rule': 'evenodd', d: 'M12 4.6a7.4 7.4 0 1 1 0 14.8a7.4 7.4 0 0 1 0-14.8zM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 0 0 0-6.4z' }), ...teeth);
 }
 
 /** my-cool_app → My cool app */

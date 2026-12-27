@@ -47,8 +47,6 @@ export interface StudioOptions {
 }
 
 const LAST_VISIT = 'agent-studio.last-visit';
-/** Being away for longer than this is worth a meeting. */
-const AWAY = 45 * 60_000;
 
 /** Radians above the horizon. Lower shows more faces, higher shows more of the rooms at the back. */
 const OVERVIEW_TILT = 0.7;
@@ -180,6 +178,7 @@ export class Studio {
   private async apply(s: StudioState) {
     this.state = s;
     this.director.setClock(s.now);
+    this.director.options = s.options;
     const placed = this.first;
     const open = s.projects.filter((p) => p.status !== 'archived');
     const used = open.flatMap((p) => p.cells);
@@ -252,7 +251,7 @@ export class Studio {
     const visit = () => document.visibilityState === 'visible' && localStorage.setItem(LAST_VISIT, String(Date.now()));
     const now = Date.now();
     const since = q.has('news') ? now - Number(q.get('news') || 480) * 60_000 : last;
-    if (since && now - since > AWAY && !(this.options.demo && !q.has('news'))) {
+    if (since && (q.has('news') || this.longAway(now - since))) {
       const report = await this.source.report(Math.max(since, now - 14 * 24 * 60 * 60_000));
       if (report?.items.length) this.news.begin(report, (id) => this.look(id), true);
     }
@@ -263,11 +262,17 @@ export class Studio {
       if (document.hidden) {
         visit();
         hiddenAt = Date.now();
-      } else if (hiddenAt && Date.now() - hiddenAt > AWAY && !this.options.demo) {
+      } else if (hiddenAt && this.longAway(Date.now() - hiddenAt)) {
         const report = await this.source.report(hiddenAt);
         if (report?.items.length) this.news.begin(report, (id) => this.look(id), true);
       }
     });
+  }
+
+  /** Whether being away for this long is worth a meeting. */
+  private longAway(ms: number): boolean {
+    const after = this.state?.options.meetingAfter ?? null;
+    return after !== null && ms > after * 60_000 && !this.options.demo;
   }
 
   private look(project: string) {
@@ -504,10 +509,11 @@ export class Studio {
   // --- pointer --------------------------------------------------------------------------------------------------------
 
   private listen(canvas: HTMLElement) {
-    this.rig.keysOn = () => !this.ui.mapOpen;
+    this.rig.keysOn = () => !this.ui.covers;
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (this.ui.mapOpen) this.ui.closeMap();
+      if (this.ui.settings.isOpen) this.ui.settings.close();
+      else if (this.ui.mapOpen) this.ui.closeMap();
       else this.overview();
     });
     addEventListener('resize', () => {
@@ -565,7 +571,7 @@ export class Studio {
 
   private hover() {
     const p = this.pointer;
-    if (!p || this.ui.mapOpen) {
+    if (!p || this.ui.covers) {
       this.ui.hover(0, 0, null);
       return;
     }

@@ -1,5 +1,6 @@
 /** Made-up projects and sessions, for screenshots, testing and trying the studio without an agent. */
 import type { Cell } from '../../../shared/hex.ts';
+import { change, STANDARD } from '../../../shared/options.ts';
 import type { ActionResult, Activity, HelperState, ProjectState, Report, SessionState, StudioAction, StudioState, Tool } from '../../../shared/types.ts';
 import type { Source } from './source.ts';
 
@@ -80,6 +81,7 @@ export class DemoSource implements Source {
   private projects: ProjectState[];
   private sessions: (SessionState & { until: number })[];
   private ignored: string[] = [];
+  private options = STANDARD;
   private listeners: ((s: StudioState) => void)[] = [];
   private n = 0;
   private rnd: () => number;
@@ -150,6 +152,7 @@ export class DemoSource implements Source {
       ],
       visitors: [...visitors].map(([name, sessions]) => ({ key: name, name, sessions })),
       ignored: this.ignored,
+      options: this.options,
     });
   }
 
@@ -217,6 +220,7 @@ export class DemoSource implements Source {
       for (const s of this.sessions) if (!s.project && s.folder === a.key) s.project = id;
     } else if (a.type === 'ignore') this.ignored.push(a.key ?? a.path ?? '');
     else if (a.type === 'unignore') this.ignored = this.ignored.filter((x) => x !== a.path);
+    else if (a.type === 'options') this.options = change(this.options, a.options) ?? this.options;
     else if (!p) return { ok: false, error: 'There is no such project.' };
     else if (a.type === 'update') {
       const { type: _, id: __, ...rest } = a;

@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { connected, ringOf, type Cell } from '../shared/hex.ts';
+import { cleanOptions, type Options } from '../shared/options.ts';
 import { MAX_RINGS } from '../shared/place.ts';
 import type { Counts, Period } from '../shared/types.ts';
 
@@ -24,6 +25,7 @@ export interface Project {
 export interface Settings {
   /** Folders the app leaves alone. */
   ignored: string[];
+  options: Options;
   projects: Project[];
 }
 
@@ -68,7 +70,7 @@ function clean(raw: unknown): Settings {
       period: isPeriod(p.period) ? p.period : 'total',
     });
   }
-  return { ignored, projects };
+  return { ignored, options: cleanOptions(o.options), projects };
 }
 
 export class SettingsFile {

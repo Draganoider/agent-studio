@@ -1,6 +1,7 @@
 /** Decides where every agent is and what it does there, from what its session is doing. */
 import * as THREE from 'three';
 import type { Point } from '../../../shared/hex.ts';
+import { homeAfter, STANDARD } from '../../../shared/options.ts';
 import type { Activity, HelperState, SessionState } from '../../../shared/types.ts';
 import { Agent, lookOf, type HeldModels } from '../core/agent.ts';
 import type { Model } from '../core/assets.ts';
@@ -19,12 +20,11 @@ const LASTS = 12;
 /** Seconds an agent stays at least where it has walked to. */
 const STAY = 9;
 const SOFA_AFTER = 20;
-const LOUNGE_AFTER = 10 * 60;
-const SLEEPY_AFTER = 25 * 60;
+/** Seconds in the lounge until it gets sleepy. */
+const SLEEPY_AFTER = 15 * 60;
 /** Somebody who rests, but is not sleepy yet, takes a walk to a bench every few minutes. Seconds. */
 const STROLL_EVERY = 150;
 const STROLL_FOR = 75;
-const HOME_AFTER = 60 * 60;
 export const MAX_HELPERS = 8;
 
 /** Everything with desks: a project's room or the visitors area. */
@@ -57,7 +57,7 @@ export interface HelperView {
 export interface WorkerView {
   session: SessionState;
   home: Home;
-  /** Null while it is at home, after an hour without work. */
+  /** Null while it is at home, after a long time without work. */
   actor: Actor | null;
   helpers: Map<string, HelperView>;
   /** Helpers that found no seat. */
@@ -112,6 +112,8 @@ export class Director {
   private clockOffset = 0;
   private drawers = new Map<Spot, number>();
   door: Point = [0, 34];
+  /** How long agents rest, from the settings page. */
+  options = STANDARD;
 
   constructor(
     private scene: THREE.Scene,
@@ -159,7 +161,7 @@ export class Director {
           holdUntil: 0, oopsUntil: 0, strollAt: Infinity, seed: hash(s.id), busySince: s.activity === 'idle' ? 0 : this.now(), resting: null,
         };
         this.workers.set(s.id, w);
-        const old = w.session.activity === 'idle' && this.lasts(w) > HOME_AFTER;
+        const old = w.session.activity === 'idle' && this.lasts(w) > this.homeAfter;
         if (old) w.resting = 'away';
         else this.appear(w, placed);
       }
@@ -176,6 +178,17 @@ export class Director {
 
   private lasts(w: Worker): number {
     return (this.now() - w.session.since) / 1000;
+  }
+
+  /** Seconds without work until an agent goes to the lounge, and until it goes home. */
+  private get loungeAfter(): number {
+    return this.options.loungeAfter * 60;
+  }
+  private get homeAfter(): number {
+    return homeAfter(this.options) / 1000;
+  }
+  private sleepy(w: Worker): boolean {
+    return this.lasts(w) > this.loungeAfter + SLEEPY_AFTER;
   }
 
   private makeAgent(home: Home, kind: 'worker' | 'helper', tool: SessionState['tool'], seed: number): Actor {
@@ -265,7 +278,7 @@ export class Director {
     else w.actor.walkTo(this.deskPose(w));
   }
 
-  /** The session has ended, or did nothing for an hour: out through the front door. */
+  /** The session has ended, or did nothing for a long time: out through the front door. */
   private dismiss(id: string, w: Worker, forGood = true) {
     for (const h of w.helpers.values()) this.dismissHelper(w, h);
     this.releaseSpot(w);
@@ -309,7 +322,7 @@ export class Director {
       case 'think':
         return lasts > LASTS ? 'whiteboard' : 'desk';
       case 'idle':
-        return lasts > HOME_AFTER ? 'home' : lasts > LOUNGE_AFTER ? 'lounge' : lasts > SOFA_AFTER ? 'sofa' : 'desk';
+        return lasts > this.homeAfter ? 'home' : lasts > this.loungeAfter ? 'lounge' : lasts > SOFA_AFTER ? 'sofa' : 'desk';
       default:
         return 'desk';
     }
@@ -423,7 +436,7 @@ export class Director {
       case 'lounge': {
         if (w.rest) return null;
         w.strollAt = this.now() + (0.4 + w.seed) * STROLL_EVERY * 1000;
-        const rest = this.lounge.take(id, this.lasts(w) > SLEEPY_AFTER, w.seed);
+        const rest = this.lounge.take(id, this.sleepy(w), w.seed);
         if (!rest) return null;
         w.spot?.users.delete(id);
         w.spot = null;
@@ -437,7 +450,7 @@ export class Director {
   private stroll(w: Worker): Station | null {
     const id = w.session.id;
     const onBench = w.rest?.kind === 'bench';
-    const tired = this.lasts(w) > SLEEPY_AFTER;
+    const tired = this.sleepy(w);
     if (this.now() < w.strollAt || !w.rest || (tired && !onBench)) return null;
     const next = onBench ? this.lounge.take(id, tired, w.seed) : this.lounge.bench(id, (w.seed * 7 + this.now() / 1e6) % 1);
     if (!next) return null;

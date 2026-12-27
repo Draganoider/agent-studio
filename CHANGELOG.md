@@ -9,6 +9,8 @@ What changed in Agent Studio, newest first. The format follows
 
 - W, A, S and D move the camera, whatever language the keyboard is set to. After moving by hand the view stays
   where it is until you fly somewhere.
+- A settings page behind the gear at the top: when agents go to the lounge and how long they stay there, when
+  rooms are covered and moved to the shelf, and when there is a meeting.
 - The studio itself: a hall on a honeycomb with a lounge, a meeting room, a visitors area and a room
   for every project, drawn with three.js. Agents sit, stand, walk along the carpets and use the
   things in their room. A small map, a big map to arrange the rooms, name signs and a panel.

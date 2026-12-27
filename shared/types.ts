@@ -1,5 +1,6 @@
 /** What the background process tells the page. Nothing else leaves it: no message text, no output. */
 import type { Cell } from './hex.ts';
+import type { Options } from './options.ts';
 
 export type Tool = 'claude' | 'codex';
 
@@ -81,6 +82,7 @@ export interface StudioState {
   /** Folders of visitors that could be added. */
   visitors: FolderInfo[];
   ignored: string[];
+  options: Options;
   /** Why nothing can be shown, in words for the user. */
   problem?: string;
 }
@@ -111,7 +113,8 @@ export type StudioAction =
   | { type: 'unpack'; id: string }
   | { type: 'remove'; id: string }
   | { type: 'ignore'; key?: string; path?: string }
-  | { type: 'unignore'; path: string };
+  | { type: 'unignore'; path: string }
+  | { type: 'options'; options: Partial<Options> };
 
 export interface ActionResult {
   ok: boolean;

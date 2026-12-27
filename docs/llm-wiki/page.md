@@ -18,7 +18,8 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 | `studio/studio.ts` | Applies each new state: loads, moves and packs rooms, hall, shelf, camera, mouse |
 | `studio/director.ts` | Decides where every agent is and what it does |
 | `studio/nav.ts`, `actor.ts` | Ways along the carpets, and walking |
-| `studio/ui.ts`, `map.ts`, `signs.ts`, `news.ts` | Everything flat: strip, maps, panel, signs, the meeting |
+| `studio/ui.ts`, `map.ts`, `settings.ts`, `signs.ts`, `news.ts` | Everything flat: strip, maps, panel, settings, signs, the meeting |
+| [`shared/options.ts`](../../shared/options.ts) | The times on the settings page: standard, limits and choices. The server checks with it, the page draws from it |
 
 ## Decisions that are easy to undo by mistake
 
@@ -50,6 +51,7 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 - **Redraws keep the elements that are there** (`fill` in `words.ts`). Panel and map are described anew about once a
   second, and at first replaced every button. A click whose button went away between press and release did
   nothing (6 of 40 on the big map), and the keyboard lost its place. Things in a list that changes need a `key`.
+- **The settings page is built once and only its values change.** `fill` would lose what is chosen in a list.
 - **Keys are read by their place** (`code`, not `key`), or W, A, S and D would do nothing on a Russian keyboard.
 - **`moved` is not `dragged`** (`camera.ts`). `dragged` only stops the end of a drag from being a click. `moved` stays
   until the camera flies somewhere, and keeps the page from going back to the opening view by itself.

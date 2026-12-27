@@ -37,14 +37,14 @@ class FakeSession {
   readonly id: string;
   readonly cwd: string;
   readonly name: string;
-  constructor(id: string, cwd: string, name: string, status = 'busy') {
+  constructor(id: string, cwd: string, name: string, status = 'busy', ago = 0) {
     this.id = id;
     this.cwd = cwd;
     this.name = name;
     children.push(this.child);
     this.transcript = join(root, 'claude', 'projects', encoded(cwd), `${id}.jsonl`);
     this.status(status);
-    this.write({ type: 'user', message: { role: 'user', content: 'made up' } });
+    this.write({ type: 'user', timestamp: new Date(Date.now() - ago).toISOString(), message: { role: 'user', content: 'made up' } });
   }
   status(status: string) {
     const file = join(root, 'claude', 'sessions', `${this.child.pid}.json`);
@@ -107,7 +107,7 @@ async function until(what: string, code: string, seconds = 12) {
   await page.shot(join(SHOTS, 'failed.png'));
   throw new Error(`Never happened: ${what}`);
 }
-const settings = () => JSON.parse(readFileSync(join(root, 'studio', 'settings.json'), 'utf8')) as { projects: { id: string; cells: number[][]; pinned: boolean; archived?: boolean; name: string }[] };
+const settings = () => JSON.parse(readFileSync(join(root, 'studio', 'settings.json'), 'utf8')) as { options: Record<string, number | null>; projects: { id: string; cells: number[][]; pinned: boolean; archived?: boolean; name: string }[] };
 const WORKERS = '[...studio.director.workers.values()]';
 const VIEW = `(({ x, z, turn, distance }) => ({ x, z, turn, distance }))(studio.rig.view)`;
 type View = { x: number; z: number; turn: number; distance: number };
@@ -308,6 +308,34 @@ try {
     a.end();
     await until('it walks out', `${WORKERS}.length === 1`, 30);
     await until('nobody is left behind', `(studio.director.leaving?.length ?? studio.director.leaving?.size ?? 0) === 0`, 40);
+  });
+  await step('the settings page decides how long agents stay in the lounge', async () => {
+    const choose = (name: string, value: string) =>
+      js(`(() => { const f = document.querySelector('.settings select[name=${name}]'); f.value = ${JSON.stringify(value)}; if (f.value !== ${JSON.stringify(value)}) throw new Error('not on offer'); f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const c = new FakeSession('cccc', garden, 'Long ago', 'idle', 3 * 3600_000);
+    const who = `${WORKERS}.find((w) => w.session.id === 'c-cccc')`;
+    await until('the session is known', who);
+    assert.equal(await js(`${who}.resting`), 'away', 'three hours are too long for the standard');
+    await slowClick('.strip .gear', 60);
+    await until('the page is open', `document.querySelector('.settings.on') && getComputedStyle(document.querySelector('.settings')).opacity === '1'`);
+    await page.shot(join(SHOTS, '5-settings.png'));
+    assert.ok(await js(`document.querySelector('.settings .actions button').disabled`), 'nothing to go back to yet');
+    await choose('loungeFor', '240');
+    await until('it is saved', `studio.state.options.loungeFor === 240`);
+    assert.equal(settings().options.loungeFor, 240);
+    await until('the agent comes in and goes to the lounge', `${who}.resting === 'lounge'`, 5);
+    assert.ok(await js(`document.querySelector('.settings.on')`), 'the page stays open');
+    await choose('loungeAfter', '120');
+    await choose('loungeFor', 'null');
+    await until('both are saved', `studio.state.options.loungeAfter === 120 && studio.state.options.loungeFor === null`);
+    await js(`document.querySelector('.settings .actions button').click()`);
+    await until('the standard is back', `studio.state.options.loungeFor === 60 && document.querySelector('.settings select[name=loungeFor]').value === '60'`);
+    await until('the agent goes home', `${who}.resting === 'away' && !${who}.actor`, 5);
+    await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await until('Esc closes it', `!document.querySelector('.settings.on')`);
+    c.end();
+    await until('the session is gone', `!${who}`);
+    await until('nobody is left behind', `studio.director.leaving.size === 0`, 40);
   });
   await step('every room fits into a narrow window too', async () => {
     const size = (width: number, height: number) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });

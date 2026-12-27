@@ -49,6 +49,7 @@ Set `AGENT_STUDIO_PORT` to use another port. Your projects, settings and own roo
 | Click a room or an agent | Fly there and see what is going on |
 | Esc | See everything again |
 | Map | Add, move, resize, pin, archive or remove rooms |
+| Gear | Settings: how long agents rest in the lounge, when rooms are packed away, when there is a meeting |
 
 After you have been away for a while, one agent from every busy project presents in the meeting room what
 happened.

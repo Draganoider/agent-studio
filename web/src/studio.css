@@ -12,9 +12,9 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2230; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 2px solid #ffce8a; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #ffce8a; outline-offset: 2px; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #signs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #cover { position: fixed; inset: 0; display: grid; place-items: center; background: #2a2230; transition: opacity 0.7s; font-size: 20px; font-weight: 700; color: var(--soft); }
@@ -55,7 +55,9 @@ i.rest { width: 11px; height: 11px; clip-path: none; border-radius: 50%; backgro
 .count { display: flex; align-items: center; gap: 7px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .count b { color: var(--ink); font-size: 16px; }
 .map-button { border: 0; background: #ffffff1a; padding: 5px 15px; border-radius: 99px; font-weight: 700; }
-.map-button:hover { background: #ffffff30; }
+.map-button:hover, .gear:hover { background: #ffffff30; }
+.gear { display: grid; place-items: center; width: 32px; height: 32px; margin-left: -11px; padding: 0; border: 0; border-radius: 50%; background: #ffffff1a; }
+.gear svg { width: 18px; height: 18px; fill: currentColor; }
 .banner { position: fixed; z-index: 3; left: 50%; bottom: 18px; width: max-content; max-width: calc(100vw - 32px); transform: translate(-50%, 80px); transition: transform 0.4s; background: #7a3b35; padding: 9px 18px; border-radius: 12px; font-weight: 700; }
 .banner.on { transform: translate(-50%, 0); }
 
@@ -191,6 +193,20 @@ h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 800; 
 .themes button { display: grid; text-align: left; border: 1px solid var(--line); background: #1f1925; border-radius: 11px; padding: 8px 12px; }
 .themes button.on { border-color: #ffce8a; background: #ffce8a1a; }
 
+/* settings */
+.settings { position: fixed; inset: 0; display: grid; place-items: center; background: #17121c80; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; padding: 26px; }
+.settings.on { opacity: 1; visibility: visible; }
+.settings .box { display: flex; flex-direction: column; width: min(520px, 100%); height: auto; max-height: 100%; outline: none; }
+.settings h2 { margin: 0; padding: 20px 60px 4px 24px; font-size: 20px; font-weight: 800; }
+.settings .scroll { padding: 0 24px 18px; }
+.settings .foot { margin: 0; padding: 14px 24px 18px; }
+.settings .close { top: 14px; right: 14px; }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.setting label { font-weight: 700; }
+.setting .hint { grid-column: 1 / -1; margin: 0; }
+.setting select { color-scheme: dark; width: 150px; padding: 7px 10px; border: 1px solid #ffffff2a; border-radius: 10px; background: #1f1925; font-weight: 700; cursor: pointer; }
+.settings button:disabled { opacity: 0.45; cursor: default; }
+
 /* what happened while you were away */
 .news { position: fixed; right: 16px; bottom: 16px; width: 330px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: 0 10px 34px #0006; opacity: 0; transform: translateY(20px); transition: opacity 0.4s, transform 0.4s; pointer-events: none; }
 .news.on { opacity: 1; transform: none; pointer-events: auto; }
@@ -210,9 +226,10 @@ body[data-at="meeting"] .news .actions { display: none; }
   .back { padding: 8px 14px; }
   .back kbd { display: none; }
   .panel { width: 270px; }
+  .gear { margin-left: -6px; }
 }
 @media (max-width: 900px) {
-  .box { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .big-map .box { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .side { border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) {
