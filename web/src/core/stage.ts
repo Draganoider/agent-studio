@@ -66,6 +66,7 @@ export class Stage {
 
     addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.start()));
+    Object.assign(window, { pauseForShot: (on: boolean) => (on ? this.stop() : this.start()) });
     this.resize();
   }
 

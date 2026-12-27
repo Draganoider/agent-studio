@@ -25,7 +25,7 @@ export class Post {
     uniform mat4 uProjection, uInverse;
     uniform vec2 uTexel;
     uniform float uRadius;
-    vec3 at(vec2 uv) { float d = texture2D(tDepth, uv).r; vec4 p = uInverse * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+    vec3 at(vec2 uv) { float d = textureLod(tDepth, uv, 0.0).r; vec4 p = uInverse * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
     void main() {
       float d = texture2D(tDepth, vUv).r;
       if (d >= 1.0) { gl_FragColor = vec4(1.0); return; }
@@ -66,7 +66,7 @@ export class Post {
       vec4 c = texture2D(tMap, vUv);
       float sum = 0.0, w = 0.0;
       for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) {
-        vec4 s = texture2D(tMap, vUv + vec2(x, y) * uTexel);
+        vec4 s = textureLod(tMap, vUv + vec2(x, y) * uTexel, 0.0);
         float k = exp(-abs(s.g - c.g) * 3.0);
         sum += s.r * k; w += k;
       }

@@ -18,7 +18,7 @@ interface Key {
 
 const night: Omit<Key, 'hour'> = {
   sun: '#a3b0ff', sunPower: 0.7, sky: '#7478b8', ground: '#7a5148', ambient: 0.85, lamp: 1,
-  top: '#141026', bottom: '#2a1f42', exposure: 1.15, window: '#ffb45e', windowPower: 1.5,
+  top: '#141026', bottom: '#2a1f42', exposure: 1.15, window: '#ff9a3e', windowPower: 1.15,
 };
 const day: Omit<Key, 'hour'> = {
   sun: '#fff1d6', sunPower: 2.75, sky: '#e6ecff', ground: '#cfae95', ambient: 1.45, lamp: 0.12,
@@ -32,7 +32,7 @@ const keys: Key[] = [
   { hour: 9, ...day, sunPower: 2.8, sun: '#ffe6c0' },
   { hour: 13, ...day },
   { hour: 16, ...day, sunPower: 2.7, sun: '#ffe0b0', bottom: '#f6d9ac' },
-  { hour: 18, sun: '#ff9f5c', sunPower: 2.1, sky: '#b592c4', ground: '#a5614a', ambient: 0.82, lamp: 0.5, top: '#5a5a98', bottom: '#f59a6c', exposure: 1.05, window: '#ffc27a', windowPower: 1.2 },
+  { hour: 18, sun: '#ffb47c', sunPower: 2.0, sky: '#b592c4', ground: '#a5614a', ambient: 0.82, lamp: 0.5, top: '#5a5a98', bottom: '#f59a6c', exposure: 1.05, window: '#ffc27a', windowPower: 1.2 },
   { hour: 19.7, ...night, ambient: 0.68, top: '#1c1a3c', bottom: '#4a2f50' },
   { hour: 21, ...night },
   { hour: 24, ...night },

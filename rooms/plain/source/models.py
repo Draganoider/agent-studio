@@ -176,7 +176,7 @@ def whiteboard():
 def sofa():
     blob((2.5, 1.05, 0.34), (0, 0.02, 0.1), PROJECT_D, power=7, base=True, detail=24)
     for sx in (-1, 1):
-        blob((1.0, 0.78, 0.2), (sx * 0.5, -0.08, 0.34), PROJECT, power=5.5, detail=22)
+        blob((1.0, 0.82, 0.2), (sx * 0.5, -0.08, 0.4), PROJECT, power=5.5, detail=22)
         blob((0.34, 1.02, 0.62), (sx * 1.18, 0.0, 0.1), PROJECT, power=5, base=True, detail=20)
         for sy in (-1, 1):
             cyl(0.05, 0.12, (sx * 1.1, sy * 0.38, 0), OAK_D, r2=0.06, sides=10, bevel=0.01)

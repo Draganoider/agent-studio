@@ -61,8 +61,8 @@ export class Room {
   readonly center: Point;
   worker!: Model;
   helper!: Model;
-  /** Where the name sign floats. */
-  signHeight = 3;
+  /** Where the name sign floats: right above the prop. */
+  sign = { x: 0, y: 3, z: 0 };
   /** 0..1: how much is going on here. The edge glows with it. */
   activity = 0;
   /** 0..1: lights on. */
@@ -79,12 +79,14 @@ export class Room {
   private rim!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private rimColor: THREE.Color;
   private rimLamps: Lamp[] = [];
-  private helperDesk!: Model;
-  private helperDesks = new Map<Spot, { builder: Builder; want: number }>();
+  private helperDesks!: HelperDesks;
   private sheets: THREE.Mesh | null = null;
   private sheetAge = 10;
   private shownActivity = -1;
   private shownAwake = -1;
+  private size = 1;
+  private sizeGoal = 1;
+  private onPacked: () => void = () => {};
   private disposed = false;
 
   private constructor(
@@ -155,13 +157,19 @@ export class Room {
     const get = (n: string) => loaded.get(n)!;
     this.worker = get('worker');
     this.helper = get('helper');
-    this.helperDesk = get('helper_desk');
+    this.helperDesks = new HelperDesks(get('helper_desk'), (at) => this.builder(at));
     this.specialModels = [1, 2, 3, 4, 5].map((i) => get(`special_${i}`));
 
+    // A theme may ask for the project's own colour, darker or lighter if it likes.
+    const tone = (c: string): string => {
+      if (!c.startsWith('project')) return c;
+      const own = new THREE.Color(this.options.color);
+      return '#' + (c === 'project_dark' ? own.multiplyScalar(0.42) : c === 'project_light' ? own.lerp(new THREE.Color('#ffffff'), 0.45) : own).getHexString();
+    };
     const { slab, top, rim } = buildPlatform(
       this.outline.map(([x, z]) => [x - this.origin[0], z - this.origin[1]]),
-      theme.floor as FloorStyle,
-      theme.side ?? '#4a3f4d',
+      { ...theme.floor, colors: theme.floor.colors.map(tone), border: theme.floor.border && tone(theme.floor.border) } as FloorStyle,
+      tone(theme.side ?? '#4a3f4d'),
       (m) => this.base.own(m),
     );
     this.rim = rim;
@@ -205,8 +213,9 @@ export class Room {
       if (p.sofa) furniture('sofa', p.sofa);
       if (p.prop) {
         put(get('prop'), at, p.prop);
-        this.obstacles.push(blockOf(spot('stand', p.prop), get('prop')));
-        this.signHeight = Math.max(this.signHeight, PLATFORM_HEIGHT + get('prop').bounds.max.y * (p.prop.scale ?? 1));
+        const s = spot('stand', p.prop);
+        this.obstacles.push(blockOf(s, get('prop')));
+        this.sign = { x: s.x, y: PLATFORM_HEIGHT + get('prop').bounds.max.y * s.scale, z: s.z };
       }
       if (p.special) {
         this.specialPlace = { place: p.special, cell: at };
@@ -294,18 +303,26 @@ export class Room {
 
   /** Shows or hides the small desk of a helper seat. */
   showHelperDesk(seat: Spot, on: boolean) {
-    let d = this.helperDesks.get(seat);
-    if (on && !d) {
-      const builder = this.builder([seat.x, seat.z]);
-      const { hooks } = builder.put(this.helperDesk, 0, PLATFORM_HEIGHT, 0, seat.rot);
-      builder.finish();
-      builder.setAwake(this.awake);
-      seat.screen = hooks.screen;
-      builder.group.scale.setScalar(0.01);
-      d = { builder, want: 1 };
-      this.helperDesks.set(seat, d);
-    }
-    if (d) d.want = on ? 1 : 0;
+    this.helperDesks.show(seat, on, this.awake);
+  }
+
+  /** Grows the whole room out of the floor, or packs it away. 0 = gone, 1 = full size. */
+  private setSize(k: number) {
+    this.size = k;
+    this.base.rescale(k);
+    this.special?.rescale(k);
+    this.refresh(true);
+  }
+
+  /** Packs the room away. Dispose of it when this is done. */
+  pack(): Promise<void> {
+    this.sizeGoal = 0;
+    return new Promise((done) => (this.onPacked = done));
+  }
+
+  unpack() {
+    this.setSize(0.02);
+    this.sizeGoal = 1;
   }
 
   /** The way from a spot to where the agent stands or sits: right, towards the front. */
@@ -327,14 +344,11 @@ export class Room {
       this.sheetAge += dt * 1.2;
       this.sheets.scale.y = Math.min(1, this.sheetAge);
     }
-    for (const [seat, d] of this.helperDesks) {
-      const s = d.builder.group.scale.x + (d.want - d.builder.group.scale.x) * Math.min(1, dt * 9);
-      d.builder.group.scale.setScalar(Math.max(0.001, s));
-      if (d.want === 0 && s < 0.03) {
-        d.builder.dispose();
-        seat.screen = undefined;
-        this.helperDesks.delete(seat);
-      }
+    this.helperDesks.update(dt);
+    if (this.size !== this.sizeGoal) {
+      const next = this.sizeGoal ? Math.min(1, this.size + dt * 1.5) : Math.max(0, this.size - dt * 1.8);
+      this.setSize(next);
+      if (next === 0) this.onPacked();
     }
     this.refresh();
   }
@@ -344,22 +358,70 @@ export class Room {
     if (force || Math.abs(this.awake - this.shownAwake) >= 0.005) {
       this.base.setAwake(this.awake);
       this.special?.setAwake(this.awake);
-      for (const d of this.helperDesks.values()) d.builder.setAwake(this.awake);
+      this.helperDesks.setAwake(this.awake);
     }
     this.shownActivity = this.activity;
     this.shownAwake = this.awake;
     const glow = (0.3 + 0.7 * this.activity) * (0.15 + 0.85 * this.awake);
     this.rim.material.color.copy(this.rimColor).multiplyScalar(0.5 + 1.5 * glow);
-    for (const l of this.rimLamps) l.power = 0.55 * glow;
+    for (const l of this.rimLamps) l.power = 0.55 * glow * this.size;
     this.stage.field.touch();
   }
 
   dispose() {
     this.disposed = true;
     for (const l of this.rimLamps) this.stage.field.remove(l);
-    for (const d of this.helperDesks.values()) d.builder.dispose();
+    this.helperDesks?.dispose();
     this.special?.dispose();
     this.base.dispose();
+  }
+}
+
+/** The small desks that appear when a helper sits down and vanish when it leaves. */
+export class HelperDesks {
+  private open = new Map<Spot, { builder: Builder; want: number }>();
+
+  constructor(
+    private model: Model,
+    private make: (at: Point) => Builder,
+  ) {}
+
+  show(seat: Spot, on: boolean, awake = 1) {
+    let d = this.open.get(seat);
+    if (on && !d) {
+      const builder = this.make([seat.x, seat.z]);
+      const { hooks } = builder.put(this.model, 0, seat.y, 0, seat.rot);
+      builder.finish();
+      builder.setAwake(awake);
+      builder.rescale(0.02);
+      seat.screen = hooks.screen;
+      d = { builder, want: 1 };
+      this.open.set(seat, d);
+    }
+    if (d) d.want = on ? 1 : 0;
+  }
+
+  update(dt: number) {
+    for (const [seat, d] of this.open) {
+      const now = d.builder.group.scale.x;
+      if (now === d.want) continue;
+      const s = Math.abs(d.want - now) < 0.02 ? d.want : now + (d.want - now) * Math.min(1, dt * 8);
+      if (s > 0) d.builder.rescale(s);
+      else {
+        d.builder.dispose();
+        seat.screen = undefined;
+        this.open.delete(seat);
+      }
+    }
+  }
+
+  setAwake(k: number) {
+    for (const d of this.open.values()) d.builder.setAwake(k);
+  }
+
+  dispose() {
+    for (const d of this.open.values()) d.builder.dispose();
+    this.open.clear();
   }
 }
 

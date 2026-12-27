@@ -10,7 +10,7 @@ const MAX = 400;
 export interface PanelHandle {
   /** Screens: mode and colour. Boards: how much is drawn, 0..1. */
   set(mode: number, color?: THREE.ColorRepresentation): void;
-  place(matrix: THREE.Matrix4, width: number, height: number): void;
+  place(matrix: THREE.Matrix4): void;
   remove(): void;
 }
 
@@ -48,12 +48,12 @@ class Panels {
     this.mesh.count = this.used;
     this.info.setXYZW(i, 0, width / Math.max(0.01, height), seed, shared.uTime.value);
     const m = new THREE.Matrix4();
-    const place = (at: THREE.Matrix4, w: number, h: number) => {
-      m.copy(at).scale(new THREE.Vector3(w, h, 1));
+    const place = (at: THREE.Matrix4) => {
+      m.copy(at).scale(new THREE.Vector3(width, height, 1));
       this.mesh.setMatrixAt(i, m);
       this.mesh.instanceMatrix.needsUpdate = true;
     };
-    place(matrix, width, height);
+    place(matrix);
     const c = new THREE.Color('#58c7f3');
     this.tint.setXYZ(i, c.r, c.g, c.b);
     this.info.needsUpdate = this.tint.needsUpdate = true;

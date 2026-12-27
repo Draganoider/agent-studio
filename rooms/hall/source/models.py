@@ -195,7 +195,7 @@ def bench():
 def lounge_sofa():
     blob((2.5, 1.08, 0.34), (0, 0.02, 0.1), NAVY, power=7, base=True, detail=24)
     for s in (-1, 1):
-        blob((1.0, 0.8, 0.2), (s * 0.5, -0.08, 0.34), NAVY_L, power=5.5, detail=22)
+        blob((1.0, 0.84, 0.2), (s * 0.5, -0.08, 0.4), NAVY_L, power=5.5, detail=22)
         blob((0.34, 1.05, 0.62), (s * 1.18, 0, 0.1), NAVY, power=5, base=True, detail=20)
         blob((1.02, 0.3, 0.68), (s * 0.5, 0.42, 0.7), NAVY_L, power=4.5, detail=22, rot=(-8, 0, 0))
         for y in (-0.38, 0.4):

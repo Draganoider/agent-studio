@@ -82,19 +82,23 @@ export async function openBrowser({ width = 1600, height = 900 } = {}) {
         logs,
         send: s,
         evaluate,
-        async ready(ms = 30000) {
+        async ready(ms = 15000) {
           const end = Date.now() + ms;
           while (Date.now() < end) {
             if (await evaluate('!!window.ready').catch(() => false)) return true;
+            if (logs.some((l) => l.startsWith('exception'))) break;
             await sleep(100);
           }
           logs.push('the page never said it was ready');
           return false;
         },
         async shot(file) {
+          // A page that draws as fast as it can leaves the browser no time for the picture.
+          await evaluate('window.pauseForShot?.(true)');
           const { data } = await s('Page.captureScreenshot', { format: file.endsWith('.jpg') ? 'jpeg' : 'png', ...(file.endsWith('.jpg') ? { quality: 88 } : {}) });
           mkdirSync(dirname(resolve(file)), { recursive: true });
           writeFileSync(file, Buffer.from(data, 'base64'));
+          await evaluate('window.pauseForShot?.(false)');
         },
         close: () => send('Target.closeTarget', { targetId }),
       };
@@ -140,4 +144,6 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   }
   await Promise.all(jobs);
   await browser.close();
+  // Chrome's helper processes keep the pipe open for a while; nothing is left to wait for.
+  process.exit(0);
 }

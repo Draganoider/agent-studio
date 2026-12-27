@@ -52,7 +52,7 @@ export class Builder {
   awake = 1;
   private movers: Mover[] = [];
   private emitters: { at: THREE.Vector3; mark: EffectMark }[] = [];
-  private panels: PanelHandle[] = [];
+  private panels: { handle: PanelHandle; local: THREE.Matrix4 }[] = [];
   private solid: Placed[] = [];
   private glass: Placed[] = [];
   private textured = new Map<THREE.Texture, Placed[]>();
@@ -122,15 +122,17 @@ export class Builder {
     }
     for (const e of part.effects) this.emitters.push({ at: e.at.clone().applyMatrix4(world), mark: e });
     for (const q of part.screens) {
-      const h = this.options.makers.screens.add(world.clone().multiply(q.matrix), q.width * scale, q.height * scale, this.seed);
+      const local = m.clone().multiply(q.matrix);
+      const h = this.options.makers.screens.add(this.world.clone().multiply(local), q.width * scale, q.height * scale, this.seed);
       h.set(SCREEN.rest, this.options.screenColor ?? '#58c7f3');
-      this.panels.push(h);
+      this.panels.push({ handle: h, local });
       if (this.hooks) this.hooks.screen ??= h;
     }
     for (const q of part.boards) {
-      const h = this.options.makers.boards.add(world.clone().multiply(q.matrix), q.width * scale, q.height * scale, this.seed);
+      const local = m.clone().multiply(q.matrix);
+      const h = this.options.makers.boards.add(this.world.clone().multiply(local), q.width * scale, q.height * scale, this.seed);
       h.set(0.55, this.options.color);
-      this.panels.push(h);
+      this.panels.push({ handle: h, local });
       if (this.hooks) this.hooks.board ??= h;
     }
     for (const q of part.initials) {
@@ -202,6 +204,15 @@ export class Builder {
     for (const m of this.materials) m.own.uAwake.value = k;
   }
 
+  /** Makes everything smaller or bigger, seen from the group's origin. */
+  rescale(k: number) {
+    this.group.scale.setScalar(Math.max(0.001, k));
+    const world = this.world.clone().scale(new THREE.Vector3(k, k, k));
+    for (const p of this.panels) p.handle.place(world.clone().multiply(p.local));
+    for (const l of this.lamps) l.lamp.power = l.power * this.awake * k;
+    this.options.stage.field.touch();
+  }
+
   /** Moves everything that turns, floats or steams. `live` is how lively it is, 0..1. */
   update(dt: number, time: number, effects: Effects, live = 1) {
     if (this.awake < 0.5) return;
@@ -218,7 +229,7 @@ export class Builder {
 
   dispose() {
     for (const l of this.lamps) this.options.stage.field.remove(l.lamp);
-    for (const p of this.panels) p.remove();
+    for (const p of this.panels) p.handle.remove();
     disposeTree(this.group);
     this.group.removeFromParent();
     this.lamps = [];
