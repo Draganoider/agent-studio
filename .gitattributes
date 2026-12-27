@@ -1,9 +1,5 @@
-# Store text as LF, whatever the editor or OS.
-* text=auto
-*.sh text eol=lf
-
-# 3D and image assets are binary: never convert or diff them as text.
+* text=auto eol=lf
 *.glb binary
+*.blend binary
 *.png binary
 *.jpg binary
-*.ktx2 binary

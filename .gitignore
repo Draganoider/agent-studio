@@ -21,3 +21,10 @@ Desktop.ini
 
 # Scratch work: experiments, renders, downloads
 /.scratch/
+
+# Rooms: only models built from the scripts next to them are kept
+*.blend1
+__pycache__/
+
+# Private data when the home folder cannot be used
+/.local/

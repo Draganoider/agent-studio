@@ -1,0 +1,70 @@
+{
+  "$comment": "The exact numbers every room and model must respect. Units are metres. Coordinates are x = right, y = up, z = towards the viewer (glTF). In Blender this is x, -y, z.",
+  "platform": { "apothem": 5.7, "height": 0.3, "spacing": 13.8 },
+  "models": {
+    "desk": {
+      "required": true, "size": [2.1, 2.0, 1.15], "triangles": 9000, "nodes": ["screen"],
+      "about": "Work desk. The top is at y = 0.74. The agent sits on the +z side, looks towards -z and types at (±0.17, 0.80, 0.24)."
+    },
+    "chair": {
+      "required": true, "size": [0.95, 1.5, 0.95], "triangles": 4000, "nodes": [],
+      "about": "Origin under the middle of the seat, seat top at y = 0.46, backrest on the +z side."
+    },
+    "helper_desk": {
+      "required": true, "size": [0.95, 1.2, 1.25], "triangles": 5000, "nodes": ["screen"],
+      "about": "A helper's own tiny desk with its stool in one model. Top at y = 0.44, centred at z = -0.2. Seat top at y = 0.27, centred at z = 0.35."
+    },
+    "cabinet": {
+      "required": true, "size": [1.5, 2.6, 0.9], "triangles": 9000, "nodes": ["drawer"],
+      "about": "Where agents look things up. The node 'drawer' slides 0.35 towards +z. Its handle is near (0, 1.0, 0.4)."
+    },
+    "machine": {
+      "required": true, "size": [1.8, 2.8, 1.3], "triangles": 12000, "nodes": ["lever"],
+      "about": "Runs commands. The node 'lever' has its origin at the pivot near (0.55, 0.85, 0.35) and its handle 0.5 above it. The agent stands at (0.3, 0, 1.15)."
+    },
+    "whiteboard": {
+      "required": true, "size": [2.8, 2.6, 0.9], "triangles": 6000, "nodes": ["board"],
+      "about": "Where agents think. The node 'board' is the flat writing surface facing +z, its middle near y = 1.4."
+    },
+    "sofa": {
+      "required": true, "size": [2.9, 1.9, 1.35], "triangles": 7000, "nodes": [],
+      "about": "Seat top at y = 0.42, free from x = -0.95 to 0.95 and z = -0.25 to 0.45. Two agents sit at x = ±0.55 or one lies along x."
+    },
+    "prop": {
+      "required": true, "size": [3.9, 5.0, 3.5], "triangles": 40000, "nodes": [],
+      "about": "The signature prop: the biggest thing in the room, recognisable from the other end of the hall."
+    },
+    "special_1": { "required": true, "size": [2.9, 3.6, 2.9], "triangles": 25000, "nodes": [], "about": "The special place, stage 1: nearly empty." },
+    "special_2": { "required": true, "size": [2.9, 3.6, 2.9], "triangles": 25000, "nodes": [], "about": "Stage 2." },
+    "special_3": { "required": true, "size": [2.9, 3.6, 2.9], "triangles": 25000, "nodes": [], "about": "Stage 3." },
+    "special_4": { "required": true, "size": [2.9, 3.6, 2.9], "triangles": 25000, "nodes": [], "about": "Stage 4." },
+    "special_5": { "required": true, "size": [2.9, 3.6, 2.9], "triangles": 25000, "nodes": [], "about": "Stage 5: finished." },
+    "worker": {
+      "required": true, "size": [1.7, 2.6, 1.5], "triangles": 14000, "nodes": ["head", "eyes", "body", "hand_l", "hand_r", "foot_l", "foot_r"],
+      "about": "The project's worker, 1.6 tall without hat."
+    },
+    "helper": {
+      "required": true, "size": [1.15, 1.7, 1.0], "triangles": 9000, "nodes": ["head", "eyes", "body", "hand_l", "hand_r", "foot_l", "foot_r"],
+      "about": "The worker's helper, 1.04 tall without hat."
+    }
+  },
+  "decor": { "size": [3.0, 4.5, 3.0], "triangles": 12000 },
+  "agents": {
+    "$comment": "Origins of the six pieces when the agent stands. A helper uses the same numbers times 0.65.",
+    "helperScale": 0.65,
+    "height": 1.6,
+    "rest": {
+      "head": [0, 0.92, 0], "body": [0, 0.26, 0],
+      "hand_l": [0.47, 0.55, 0.04], "hand_r": [-0.47, 0.55, 0.04],
+      "foot_l": [0.17, 0, 0.02], "foot_r": [-0.17, 0, 0.02]
+    },
+    "pieceSize": {
+      "head": [1.5, 1.7, 1.5], "body": [1.5, 1.0, 1.3],
+      "hand": [0.3, 0.3, 0.3], "foot": [0.32, 0.26, 0.42]
+    }
+  },
+  "materials": { "accent": "accent" },
+  "roomTriangles": 250000,
+  "roomMegabytes": 20,
+  "stages": [1, 10, 50, 200, 1000]
+}

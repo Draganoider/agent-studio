@@ -1,0 +1,182 @@
+/** Renderer, sun, sky and the frame loop. The studio and the kit's preview both use it. */
+import * as THREE from 'three';
+import { daylightAt, type Daylight } from './daylight.ts';
+import { LightField } from './lightfield.ts';
+import { shared } from './materials.ts';
+import { Post } from './post.ts';
+
+export class Stage {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(26, 1, 1, 400);
+  readonly renderer: THREE.WebGLRenderer;
+  readonly field = new LightField();
+  readonly post = new Post();
+  readonly sun = new THREE.DirectionalLight();
+  readonly ambient = new THREE.HemisphereLight();
+  /** The point the camera looks at; the sun's shadow follows it. */
+  readonly focus = new THREE.Vector3();
+  shadowRange = 45;
+  /** Fixed hour for screenshots, or null for the real time. */
+  hour: number | null = null;
+  light: Daylight = daylightAt(12);
+  /** Called before every drawn frame with the seconds since the last one. */
+  readonly onFrame: ((dt: number, time: number) => void)[] = [];
+  onLight: (light: Daylight) => void = () => {};
+  frames = 0;
+  /** Milliseconds of script work per frame, smoothed. */
+  cpu = 0;
+
+  private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  private time = 0;
+  private last = 0;
+  private lightAge = Infinity;
+  private raf = 0;
+  private maxPixels = 3_800_000;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    this.renderer = renderer;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.info.autoReset = false;
+
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.radius = 2.5;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.035;
+    this.scene.add(this.sun, this.sun.target, this.ambient);
+
+    this.sky = new THREE.Mesh(
+      new THREE.SphereGeometry(300, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: { uTop: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() } },
+        vertexShader: 'varying vec4 vP; void main() { vP = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = vP; }',
+        fragmentShader: 'varying vec4 vP; uniform vec3 uTop, uBottom; void main() { vec2 s = vP.xy / vP.w; float k = smoothstep(-0.9, 1.0, s.y); gl_FragColor = vec4(mix(uBottom, uTop, k), 1.0); }',
+      }),
+    );
+    this.sky.frustumCulled = false;
+    this.sky.renderOrder = -10;
+    this.scene.add(this.sky);
+    this.scene.environment = makeEnvironment(renderer);
+
+    addEventListener('resize', () => this.resize());
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.start()));
+    this.resize();
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth || innerWidth;
+    const h = this.canvas.clientHeight || innerHeight;
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(this.maxPixels / (w * h)));
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(w, h, false);
+    this.post.setSize(Math.round(w * ratio), Math.round(h * ratio));
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  start() {
+    if (this.raf || document.hidden) return;
+    this.last = performance.now();
+    const loop = (now: number) => {
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      this.frame(dt);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  frame(dt: number) {
+    const begin = performance.now();
+    this.time += dt;
+    this.frames++;
+    shared.uTime.value = this.time;
+    this.lightAge += dt;
+    if (this.lightAge > 5) this.updateLight();
+    for (const f of this.onFrame) f(dt, this.time);
+    this.placeSun();
+    this.renderer.info.reset();
+    this.renderer.shadowMap.needsUpdate = this.frames % 2 === 1;
+    this.field.render(this.renderer);
+    this.sky.position.copy(this.camera.position);
+    this.renderer.setRenderTarget(this.post.target);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.camera);
+    this.post.render(this.renderer, this.camera, this.light.exposure);
+    this.cpu += (performance.now() - begin - this.cpu) * 0.05;
+  }
+
+  updateLight() {
+    this.lightAge = 0;
+    const now = new Date();
+    const hour = this.hour ?? now.getHours() + now.getMinutes() / 60;
+    const l = daylightAt(hour);
+    this.light = l;
+    this.sun.color.copy(l.sun);
+    this.sun.intensity = l.sunPower;
+    this.ambient.color.copy(l.sky);
+    this.ambient.groundColor.copy(l.ground);
+    this.ambient.intensity = l.ambient;
+    this.scene.environmentIntensity = 0.16 + 0.3 * (1 - l.lamp);
+    shared.uLamp.value = l.lamp;
+    shared.uGlow.value = 0.75 + 0.45 * l.lamp;
+    this.sky.material.uniforms.uTop!.value.copy(l.top);
+    this.sky.material.uniforms.uBottom!.value.copy(l.bottom);
+    this.onLight(l);
+  }
+
+  private placeSun() {
+    const c = this.sun.shadow.camera;
+    const r = Math.round(this.shadowRange);
+    if (c.right !== r) {
+      c.left = c.bottom = -r;
+      c.right = c.top = r;
+      c.near = 1;
+      c.far = 220;
+      c.updateProjectionMatrix();
+    }
+    // Move the shadow camera in steps of whole texels, or shadow edges would crawl.
+    const step = (2 * r) / this.sun.shadow.mapSize.x;
+    const dir = this.light.sunDirection;
+    const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+    const up = dir.clone().cross(right);
+    const a = Math.round(this.focus.dot(right) / step) * step;
+    const b = Math.round(this.focus.dot(up) / step) * step;
+    const p = right.multiplyScalar(a).addScaledVector(up, b);
+    this.sun.target.position.copy(p);
+    this.sun.position.copy(p).addScaledVector(dir, 110);
+  }
+}
+
+/** Soft boxes of light around the scene. Only metals and polished things show them clearly. */
+function makeEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const s = new THREE.Scene();
+  const add = (color: string, power: number, size: [number, number, number], at: [number, number, number]) => {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(...size), m);
+    b.position.set(...at);
+    s.add(b);
+  };
+  s.background = new THREE.Color('#5b4c52');
+  add('#8a6f60', 1, [40, 0.5, 40], [0, -8, 0]);
+  add('#ffe9cc', 7, [9, 0.4, 5], [-5, 12, -4]);
+  add('#dfe9ff', 4, [6, 0.4, 8], [9, 11, 5]);
+  add('#ffd3a0', 5, [0.4, 5, 7], [-14, 3, 2]);
+  add('#cfd8ff', 3, [0.4, 6, 8], [14, 4, -2]);
+  add('#fff2dd', 3.5, [8, 5, 0.4], [2, 4, 14]);
+  const g = new THREE.PMREMGenerator(renderer);
+  const t = g.fromScene(s, 0.05).texture;
+  g.dispose();
+  return t;
+}

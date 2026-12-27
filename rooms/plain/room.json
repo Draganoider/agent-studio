@@ -1,0 +1,28 @@
+{
+  "name": "Plain",
+  "about": "The studio's own theme, for projects without a room of their own.",
+  "floor": { "pattern": "planks", "colors": ["#b98a62", "#cfa377", "#7d5638"], "scale": 1, "border": "#8a5f43" },
+  "side": "#5b4a4c",
+  "screen": "#62cfff",
+  "light": "#ffc58a",
+  "effect": { "kind": "code" },
+  "decor": {
+    "compact": [
+      { "model": "planter", "at": [2.05, -4.35], "scale": 0.9 },
+      { "model": "planter", "at": [-5.05, 2.35], "scale": 0.8 },
+      { "model": "boxes", "at": [-1.35, -5.0], "rot": 20, "scale": 0.8 }
+    ],
+    "show": [
+      { "model": "planter", "at": [-5.0, 2.95], "scale": 0.85 },
+      { "model": "planter", "at": [4.95, -1.6], "scale": 1 }
+    ],
+    "work": [
+      { "model": "boxes", "at": [-1.6, -4.4], "rot": 14, "scale": 0.9 },
+      { "model": "planter", "at": [4.9, 2.6], "scale": 0.9 }
+    ],
+    "work2": [
+      { "model": "planter", "at": [4.3, -3.0], "scale": 0.95 },
+      { "model": "planter", "at": [-5.0, 2.2], "scale": 0.85 }
+    ]
+  }
+}
