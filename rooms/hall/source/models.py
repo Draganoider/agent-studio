@@ -497,9 +497,11 @@ def lantern_out():
 
 @model
 def held_mug():
-    cyl(0.085, 0.17, (0, -0.1, -0.05), CREAM, sides=16, bevel=0.02)
-    cyl(0.07, 0.01, (0, -0.1, 0.115), mat("#5a3a26", rough=0.5), sides=14, bevel=0)
-    ring(0.05, 0.018, (0, -0.02, 0.03), CREAM, rot=(0, 90, 0), sides=12, tube_sides=6)
+    # bright, because many outfits are pale
+    cyl(0.1, 0.2, (0, -0.11, -0.06), CORAL, sides=16, bevel=0.02)
+    ring(0.098, 0.012, (0, -0.11, 0.09), CREAM, sides=16, tube_sides=6)
+    cyl(0.082, 0.01, (0, -0.11, 0.135), mat("#5a3a26", rough=0.5), sides=14, bevel=0)
+    ring(0.055, 0.02, (0, -0.02, 0.04), CORAL, rot=(0, 90, 0), sides=12, tube_sides=6)
 
 
 @model
@@ -525,8 +527,8 @@ def held_sign():
 
 @model
 def held_marker():
-    cyl(0.028, 0.24, (0, -0.06, -0.02), CORAL, rot=(70, 0, 0), sides=10, bevel=0.008)
-    cyl(0.018, 0.05, (0, -0.28, 0.06), DARK, rot=(70, 0, 0), sides=8, bevel=0)
+    cyl(0.038, 0.28, (0, -0.06, -0.02), CORAL, rot=(70, 0, 0), sides=10, bevel=0.008)
+    cyl(0.024, 0.06, (0, -0.32, 0.075), DARK, rot=(70, 0, 0), sides=8, bevel=0)
 
 
 @model
