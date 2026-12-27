@@ -71,11 +71,21 @@ usually spends it on details nobody can see. All twelve rooms made so far stay b
 | First look at 15 open sessions, with a history of 14 days | 2.6 s |
 | Every later look | 3 to 5 ms |
 | Size of the state sent to the page | 16 KB |
-| Memory | about 80 MB |
+| Memory | 75 MB at the start, 145 MB after an hour, see below |
 | Processor, nobody watching | 0.3% of one core |
 | Processor, page open | about 2% of one core |
 
 It looks once a second while a page is open and once a minute otherwise.
+
+**An hour with real sessions** (15 open ones, one page of ten rooms left open for 63 minutes and never reloaded):
+the page kept between 163 and 256 MB, 181 MB on average, without a trend, and wrote no message to the console. It
+drew 63 pictures a second, 240,000 in all. The server used 2 % of one core. Its memory rose in three steps: 77 MB
+at the start, 107 MB after half an hour, 143 MB after 50 minutes, where it stayed.
+
+**Those steps look like a leak and are none.** In fast motion, with 6,000 looks (100 minutes of work) at the same
+real files, what the server used after a forced cleanup stayed at 11 MB, while the process grew to 134 MB in one
+step and stopped there. The rest is space that Node keeps for the next big read. With made-up sessions that write a
+line of 6 MB every few seconds, far more than real ones do, it levelled out at about 220 MB, with 6 MB in use.
 
 ## Does the studio say the truth?
 
