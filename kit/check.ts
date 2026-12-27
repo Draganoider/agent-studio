@@ -308,6 +308,7 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
     const cells = m.footprint.map(([x, z]) => toRoom(d, x, z));
     const outside = cells.filter(([x, z]) => !within(x, z, poly)).length / Math.max(1, cells.length);
     if (outside > 0.12) error(at, `${name} stands over the edge of the platform (${Math.round(outside * 100)}% of it). Move it towards the middle.`);
+    else if (outside > 0.04) warning(at, `${name} lies over the glowing edge of the platform (${Math.round(outside * 100)}% of it). Move it a little towards the middle.`);
     // Things that hang or stand on something else may be anywhere.
     if (d.y) continue;
     for (const o of [...fixed, ...decor]) if (o && shared(own, o) > 0.05) warning(at, `${name} stands inside ${o.name} (${f(shared(own, o))} m² of the same floor).`);

@@ -111,7 +111,8 @@ Exact numbers are in `spec.json`. In script coordinates:
   so the keyboard belongs there. The screen stands at the back (y about 0.2), its middle at z about 1.24. Nothing
   tall in front of the screen. **Turn the monitor to the viewer**, who looks from the agent's right: build frame and
   screen inside `with to_viewer(0, 0.2):`. The same goes for the screen of `helper_desk`.
-- **chair**: seat at z = 0.46, back at y about +0.3. Its feet stay inside 0.95.
+- **chair**: seat at z = 0.46, back at y about +0.3 and not higher than z = 0.95, or it hides the agent's face. Its
+  feet stay inside 0.95.
 - **helper_desk**: top at z = 0.44 around y = 0.2, stool at y = −0.35, 0.27 high.
 - **cabinet**: at least one node `drawer`, its handle near (0, −0.4, 1.0).
 - **machine**: lever pivot near (0.55, −0.35, 0.85), its handle 0.5 above. The agent stands in front of it.
@@ -158,7 +159,8 @@ def helper():
 ![A big head carries the character](images/agent.jpg)
 
 - **The head is as big as the body.** 0.74 wide and 0.64 high without hat. It carries the character: a hood, a
-  helmet, horns, a crown, a screen for a face. It is seen from above, so the top of the head matters most.
+  helmet, horns, a crown, a screen for a face. It is seen from above, so the top of the head matters most. Hair and
+  brims that stick out to the front hide the face when the agent looks down at its desk.
 - **The body** is about 0.6 wide at the hip, 0.62 high, narrower at the shoulders. It must end above z = 0
   (its own zero), or the feet disappear in it.
 - **Eyes** are two dark ovals just outside the face: move them with `y` until they touch it. Other eyes: build
