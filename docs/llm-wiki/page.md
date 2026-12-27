@@ -27,6 +27,10 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 - **Lamps are not lights.** three.js point lights cost time for every pixel. Here all lamps are drawn as
   soft spots into a small picture of the hall seen from above, and every material reads it. A lamp more
   costs nothing, but its light ignores walls and falls off only sideways.
+- **The hall's lamps are switched off by day** with `Builder.setLit`, which dims everything that glows in that
+  builder. Whatever has to glow by day as well, a screen for example, does not belong in the same one.
+- **Sun patches on the hall's floor are painted by its shader**, not cast by the windows: the walls towards the
+  viewer fold down, so real light through them would come and go when the hall is turned.
 - **Shadows are drawn on every second frame.** Agents move slowly enough that nobody sees it.
 - **The shadow camera moves in whole texels** (`placeSun`), or the edges of shadows crawl.
 - **No reads of the picture while drawing.** Screens, boards and signs are never drawn from the page's text.
@@ -41,6 +45,9 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
   one Blender render made the page blurry for the rest of the day, and a 30 Hz monitor always did.
 - **Agents share the geometry of their outfit**, and it is freed when the room is gone and the last one took
   it off (`forgetAgents`). Freeing it earlier makes three.js upload it again and never free it.
+- **The opening view depends on the rooms and on the window** (`fitWindow`). Both it and the limit for zooming
+  out have to be worked out again when either changes, or outer rooms are cut off in a narrow window.
+- **Signs of other rooms are hidden when they would cover the open one.** That is on purpose, not a lost sign.
 - **The page stops drawing when it is hidden**, and draws about 60 pictures a second when the camera is
   still, even on a faster monitor.
 
@@ -50,6 +57,11 @@ An agent is six solid pieces, so a movement is a function that says where each p
 (`poses.ts`). To add one, add a function and its name there. `stations.ts` says where an agent stands and
 which way it looks, so hands meet the keyboard, the lever and the drawer in every room. That is why the
 furniture's sizes in [`kit/spec.json`](../../kit/spec.json) are fixed.
+
+A movement can turn the whole agent with `spin`, for example away from the whiteboard. `face` in its context says
+how far that is until it looks at the viewer, so it follows when the hall is turned; `view` is the same for the
+head alone, and stops where a neck would. An agent changes places only after the 9 seconds from
+[`DESIGN.md`](../DESIGN.md), so watch a new movement with a fresh agent, not with one that still stands elsewhere.
 
 ## Looking at it
 
@@ -71,4 +83,4 @@ Parameters for the address, for looking at one thing:
 graphics card. It pauses the page first: a page that draws as fast as it can leaves the browser no time,
 and one picture took 12 to 28 seconds instead of 3.
 
-`npm run test:page` drives the whole page against made-up sessions (about 50 seconds).
+`npm run test:page` drives the whole page against made-up sessions (about a minute).
