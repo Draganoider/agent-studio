@@ -32,7 +32,7 @@ looks. What went wrong in rooms that passed it:
 To find out, an agent that knew nothing about the studio got the kit and one sentence ("a model railway") and
 built `rooms/trains`. All 23 models were built at the first try, and the room took three rounds of pictures.
 It had to read the kit's source for the defaults of functions, which way `spin_` turns, how wide the free places
-are and what a shape costs. The guide says all of that now. Eight more rooms were made the same way.
+are and what a shape costs. The guide says all of that now. Nine more rooms were made the same way.
 
 What builders reported again and again, in the order of how much time it cost: too many triangles in small round
 parts, hats and hoods over faces, decor on seats or in ways, glow that turns white at night, and a dark, empty strip

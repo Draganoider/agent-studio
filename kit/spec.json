@@ -64,7 +64,7 @@
     }
   },
   "materials": { "accent": "accent" },
-  "roomTriangles": 250000,
-  "roomMegabytes": 20,
+  "roomTriangles": 150000,
+  "roomMegabytes": 10,
   "stages": [1, 10, 50, 200, 1000]
 }

@@ -79,7 +79,7 @@ for title, note, fns in GROUPS:
     out += ["", f"## {title}", ""] + ([note, ""] if note else [])
     for fn in fns:
         out += [f"- **`{signature(fn)}`**<br>", f"  {about(fn)}{where(fn)}"]
-out += ["", "## What shapes cost", "", "A whole spot of a room with its agents may have 130,000 triangles or so. When the check counts too many,", "look for many small parts: `seg=1`, `bevel=0` or fewer `sides` make them three to ten times cheaper.", "", "| Call | Triangles |", "|---|---|"]
+out += ["", "## What shapes cost", "", "One spot of a room with everything in it should stay below 150,000 triangles. When the check counts too many,", "look for many small parts: `seg=1`, `bevel=0` or fewer `sides` make them three to ten times cheaper.", "", "| Call | Triangles |", "|---|---|"]
 out += [f"| `{name}` | {triangles(make):,} |" for name, make in COSTS]
 path = os.path.join(k.KIT, "guide", "FUNCTIONS.md")
 with open(path, "w", encoding="utf-8", newline="\n") as f:

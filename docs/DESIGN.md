@@ -326,7 +326,9 @@ without touching the decisions above.
 
 ## Still to find out
 
-- How detailed a room may be before the page gets slow, and whether the kit should enforce a limit.
-- How many desks really fit in each room size, and how small rooms get on one screen once there are
-  three rings.
+- Whether the kit's limit for a room is right on a weak computer. Here, 36 finished rooms of about 100,000
+  triangles still run at 230 frames per second ([measurements](llm-wiki/measurements.md)), so the check only
+  warns above 150,000 in one spot or 10 MB, and nothing is refused.
+- Whether three rings are still readable on a small screen. At 2560x1440 a small room is 255 to 365 pixels wide
+  in a hall of two rings, and about 180 to 260 with three.
 - How to tell that a Codex session is still open. Until then it is a guess from its last answer.

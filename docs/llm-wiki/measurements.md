@@ -34,9 +34,9 @@ the models, uncapped at 2560x1440 in the evening:
 So on this computer 36 rooms still leave three quarters of the time for 60 frames per second free. What grows
 first is memory: about 12 MB for each different finished room.
 
-**Suggested limit:** the check reports more than 250,000 triangles or 20 MB in a room as an error. That is
-safe here. For a computer with a weak graphics card, stay below 130,000 triangles in one spot, which every
-room so far does.
+**Suggested limit:** 150,000 triangles in one spot and 10 MB for a room. The check warns above that and refuses
+nothing: here even three times as much would be fine, but a laptop may think otherwise, and a room that needs more
+usually spends it on details nobody can see. All twelve rooms made so far stay below 131,000 and 7.5 MB.
 
 ## The background process
 

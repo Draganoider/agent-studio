@@ -93,7 +93,7 @@ Used inside `piece(...)`, except `hands` and `feet`, which make their own pieces
 
 ## What shapes cost
 
-A whole spot of a room with its agents may have 130,000 triangles or so. When the check counts too many,
+One spot of a room with everything in it should stay below 150,000 triangles. When the check counts too many,
 look for many small parts: `seg=1`, `bevel=0` or fewer `sides` make them three to ten times cheaper.
 
 | Call | Triangles |
