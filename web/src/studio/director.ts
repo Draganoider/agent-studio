@@ -145,11 +145,13 @@ export class Director {
 
   /** Takes over the new state. `placed` puts everyone in place at once instead of letting them walk. */
   sync(sessions: SessionState[], placed: boolean) {
-    const seen = new Set<string>();
+    // Whoever leaves goes first, so that a new session can have the desk.
+    const seen = new Set(sessions.filter((s) => this.homes.has(s.project ?? 'visitors')).map((s) => s.id));
+    for (const [id, w] of this.workers) if (!seen.has(id)) this.dismiss(id, w);
+    for (const w of this.workers.values()) if (w.folding) this.betterDesk(w, placed);
     for (const s of sessions) {
       const home = this.homes.get(s.project ?? 'visitors');
       if (!home) continue;
-      seen.add(s.id);
       let w = this.workers.get(s.id);
       if (!w) {
         w = {
@@ -170,7 +172,6 @@ export class Director {
       this.think(w, placed);
       this.syncHelpers(w, placed);
     }
-    for (const [id, w] of this.workers) if (!seen.has(id)) this.dismiss(id, w);
   }
 
   private lasts(w: Worker): number {
@@ -208,6 +209,16 @@ export class Director {
       w.folding = true;
     }
     w.desk.users.add(w.session.id);
+  }
+
+  /** A real desk has become free: whoever sits at a folding desk moves over. */
+  private betterDesk(w: Worker, placed: boolean) {
+    if (!w.home.spots.some((s) => s.kind === 'desk' && s.users.size === 0)) return;
+    this.releaseDesk(w);
+    this.claimDesk(w);
+    if (!w.actor || w.where !== 'desk') return;
+    if (placed) w.actor.place(this.deskPose(w));
+    else w.actor.walkTo(this.deskPose(w));
   }
 
   private releaseDesk(w: Worker) {

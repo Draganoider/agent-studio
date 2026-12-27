@@ -28,6 +28,8 @@ export interface Hooks {
 interface Mover {
   object: THREE.Object3D;
   kind: 'spin' | 'bob' | 'sway' | 'pulse' | 'roll';
+  /** Big things look heavy when they turn at a fifth of the speed. */
+  slow: boolean;
   seed: number;
 }
 
@@ -171,7 +173,7 @@ export class Builder {
     };
     collect(node, new THREE.Matrix4());
     this.addMeshes(inner, solid, glass, textured);
-    if (kind) this.movers.push({ object: inner, kind, seed: (this.movers.length * 0.37) % 1 });
+    if (kind) this.movers.push({ object: inner, kind, slow: node.name.startsWith(`${kind}_slow`), seed: (this.movers.length * 0.37) % 1 });
     else if (node.name === 'lever' && this.hooks) this.hooks.lever = (a) => (inner.rotation.x = a);
     else if (this.hooks) this.hooks.drawer = (k) => (inner.position.z = 0.35 * k);
   }
@@ -218,8 +220,9 @@ export class Builder {
     if (this.awake < 0.5) return;
     for (const m of this.movers) {
       const t = time + m.seed * 20;
-      if (m.kind === 'spin') m.object.rotation.y += dt * 0.9 * live;
-      else if (m.kind === 'roll') m.object.rotation.z += dt * 1.4 * live;
+      const slow = m.slow ? 0.2 : 1;
+      if (m.kind === 'spin') m.object.rotation.y += dt * 0.9 * slow * live;
+      else if (m.kind === 'roll') m.object.rotation.z += dt * 1.4 * slow * live;
       else if (m.kind === 'bob') m.object.position.y = Math.sin(t * 1.3) * 0.06 * live;
       else if (m.kind === 'sway') m.object.rotation.z = Math.sin(t * 0.9) * 0.05 * live;
       else m.object.scale.setScalar(1 + Math.sin(t * 2.2) * 0.03 * live);
