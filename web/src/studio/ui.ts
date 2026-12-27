@@ -2,7 +2,8 @@
 import { cellKey, ringOf, type Cell } from '../../../shared/hex.ts';
 import type { Counts, Period, ProjectState, SessionState, StudioAction, StudioState } from '../../../shared/types.ts';
 import type { ActionResult } from '../../../shared/types.ts';
-import { freeCells, honeycomb, shapes, suggest, type MapRoom } from './map.ts';
+import { freeCells, shapes, suggest } from '../../../shared/place.ts';
+import { honeycomb, type MapRoom } from './map.ts';
 import { DOING, el, fill, plural, span } from './words.ts';
 
 export const PALETTE = ['#7fb2ff', '#48d0c4', '#8fe07a', '#ffd65c', '#ffb347', '#ff7a6b', '#ff9ec4', '#b48cff', '#c0c8d8'];

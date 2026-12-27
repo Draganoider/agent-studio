@@ -29,6 +29,16 @@ What to know before relying on it:
   project from `cwd` instead.
 - **Not every session belongs to a project.** Chats without a folder run in scratch workspaces
   under `AppData`, and worktrees sit in `.claude/worktrees/` inside their project.
+- **A process number can be used again.** The registry file stays when a session is killed. Compare the
+  start of the process with `startedAt` (`procStart` holds the same as Windows ticks).
+- **File dates only go one way.** Copied transcripts carry the date of the copy, so a date can be far
+  newer than the last record, but never older. An old date is proof, a new one is not.
+- **The turn's end is not in the transcript.** The registry's `status` is the only good sign, so an
+  agent rests when that says `idle`, whatever the last record was.
+- **The newest name** is in the registry (`name`), and in `custom-title` records that are repeated all
+  through the transcript, so the last 256 KB are enough to find it.
+- **Transcripts reach a gigabyte.** On 2026-12-27 one of an open session had 1.2 GB. Read the last
+  512 KB at the start and only what is added after that.
 - The `.key` files in `sessions/` were not opened. The app has no use for them and must not read
   them.
 
@@ -62,5 +72,14 @@ as if they had been copied. Use the timestamps inside the transcripts to tell ho
 
 - No per-process status file like Claude Code's turned up in a listing of the top folder, so
   "open" probably has to be worked out from recent writes.
+- **The date of an open file is late on Windows.** Three rollouts were dated 55 to 75 seconds before
+  their last record. Their size is always right, so watch that.
+- Older rollouts are compressed to `.jsonl.zst` (271 of 344 files). None of them can be open.
+- The first record is long (23 KB), but `cwd`, `id`, `source` and `thread_source` are within its first
+  2.5 KB.
+- Sessions of `codex exec` (`source` is `exec`) end with their task. Others can go on for days.
+- Names are in `session_index.jsonl` (`id`, `thread_name`), one line for each rename.
+- Most work is wrapped in one tool called `exec` whose input is code, so the name of the tool says
+  little. The input names what it calls (`image_gen`, `apply_patch` with `*** Update File:`).
 - `thread_source` separates a user's session (`user`) from an automatic one (`guardian_review`,
   8 of 58 files).

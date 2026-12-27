@@ -1,8 +1,9 @@
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 const repo = import.meta.dirname;
+const id = Date.now().toString(36);
 
 /** Puts the public rooms next to the page, so that the demo works without the server. */
 function publicRooms(): Plugin {
@@ -10,6 +11,8 @@ function publicRooms(): Plugin {
     name: 'public-rooms',
     apply: 'build',
     closeBundle() {
+      // The background process compares this with the page's own, to reload one that is out of date.
+      writeFileSync(join(repo, 'dist', 'build.txt'), id);
       const rooms = join(repo, 'rooms');
       for (const id of readdirSync(rooms)) {
         const from = join(rooms, id);
@@ -26,7 +29,7 @@ const server = `http://127.0.0.1:${process.env.AGENT_STUDIO_PORT ?? 4820}`;
 export default defineConfig({
   root: resolve(repo, 'web'),
   base: './',
-  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
+  define: { __BUILD__: JSON.stringify(id) },
   build: {
     outDir: resolve(repo, 'dist'),
     emptyOutDir: true,

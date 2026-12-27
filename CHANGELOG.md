@@ -7,6 +7,14 @@ What changed in Agent Studio, newest first. The format follows
 
 ### Added
 
+- The studio itself: a hall on a honeycomb with a lounge, a meeting room, a visitors area and a room
+  for every project, drawn with three.js. Agents sit, stand, walk along the carpets and use the
+  things in their room. A small map, a big map to arrange the rooms, name signs and a panel.
+- Demo mode (`?demo`) with made-up projects and sessions.
+- The background process: it follows the open Claude Code and Codex sessions with their helpers,
+  counts commits, keeps the settings in `~/.agent-studio`, packs old rooms away and reports what
+  was done for the meeting room.
+- `npm start`, which builds the page when needed and opens it.
 - The project skeleton: agent instructions, this changelog and the llm-wiki.
 - Rules for ignored folders and for counting the commits of added projects.
 - The main design document, `docs/DESIGN.md`. It replaces the design notes in the README.

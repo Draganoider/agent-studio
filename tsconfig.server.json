@@ -1,0 +1,6 @@
+{
+  // Node runs these files as they are, so they may only use types that can simply be left out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "erasableSyntaxOnly": true, "types": ["node"] },
+  "include": ["server", "shared", "tests", "kit"]
+}

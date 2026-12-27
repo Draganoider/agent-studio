@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { request } from 'node:http';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { Ignored, inside, projectRoot } from '../server/folders.ts';
+import { createStudioServer, safeJoin } from '../server/http.ts';
+import { StudioServer } from '../server/studio.ts';
+import type { StudioAction, StudioState } from '../shared/types.ts';
+import { FakeHome, line, NOW, result, stamp, use } from './fake.ts';
+
+let home: FakeHome;
+let now = NOW;
+const make = () => new StudioServer(home.paths, { processes: home.processes, now: () => now });
+beforeEach(() => {
+  home = new FakeHome();
+  now = NOW;
+  home.write(join(home.paths.repo, 'rooms', 'plain', 'room.json'), '{"name":"Plain"}');
+  home.write(join(home.paths.repo, 'rooms', 'plain', 'models', 'a.glb'), 'x');
+});
+afterEach(() => home.remove());
+
+const add = (path: string, cells: [number, number][] = [[1, 0]], more = {}): StudioAction => ({ type: 'add', path, name: 'Castle', color: '#112233', theme: 'plain', cells, counts: 'commits', period: 'total', ...more });
+
+test('comparing folders', () => {
+  assert.ok(inside('/a/b', '/a/b'));
+  assert.ok(inside('/a/b/', '/a/b/c'));
+  assert.ok(!inside('/a/b', '/a/bc'));
+  assert.ok(!inside('', '/a'));
+  const i = new Ignored(() => ['C:\\made up\\work']);
+  assert.ok(i.hasEncoded('C--made-up-work'));
+  assert.ok(i.hasEncoded('C--made-up-work-inner'));
+  assert.ok(!i.hasEncoded('C--made-up-workshop'));
+});
+
+test('a worktree belongs to its project, wherever it is', async () => {
+  const main = home.folder('castle');
+  home.folder('castle', '.git');
+  const tree = home.folder('elsewhere', 'tree');
+  home.write(join(tree, '.git'), `gitdir: ${join(main, '.git', 'worktrees', 'tree')}\n`);
+  assert.equal(projectRoot(join(tree)), main);
+  const s = make();
+  assert.deepEqual(await s.act(add(main)), { ok: true });
+  home.session(1, tree, 'aaa', 'busy', use('1', 'Bash', 2));
+  home.session(2, home.folder('castle', 'inner'), 'bbb', 'busy', use('1', 'Bash', 2));
+  home.session(3, home.root, 'ccc', 'busy', use('1', 'Bash', 2));
+  await s.refresh();
+  assert.deepEqual(s.state().sessions.map((x) => [x.id, x.project]), [['c-aaa', 'castle'], ['c-bbb', 'castle'], ['c-ccc', null]]);
+  assert.equal(s.state().visitors.length, 1);
+});
+
+test('rooms can be added, changed, packed away and removed, and this survives a restart', async () => {
+  const a = home.folder('a');
+  const b = home.folder('b');
+  let s = make();
+  assert.equal((await s.act(add(a))).ok, true);
+  assert.equal((await s.act(add(a, [[2, 0]]))).ok, false, 'the same folder twice');
+  assert.equal((await s.act(add(b))).ok, false, 'the spot is taken');
+  assert.equal((await s.act(add(b, [[0, 0]]))).ok, false, 'the lounge');
+  assert.equal((await s.act(add(b, [[2, 0], [-2, 0]]))).ok, false, 'two spots apart');
+  assert.equal((await s.act(add(join(home.root, 'nothing'), [[2, 0]]))).ok, false, 'no folder');
+  assert.equal((await s.act(add(b, [[2, 0], [2, -1]]))).ok, true);
+  assert.equal((await s.act({ type: 'update', id: 'castle', cells: [[2, 0]] })).ok, false);
+  assert.equal((await s.act({ type: 'update', id: 'castle', cells: [[1, 0], [1, -1]], name: 'Tower', pinned: true, color: 'red' })).ok, true);
+  s = make();
+  await s.refresh();
+  const [p, q] = s.state().projects;
+  assert.deepEqual([p!.name, p!.cells, p!.pinned, p!.color], ['Tower', [[1, 0], [1, -1]], true, '#112233']);
+  assert.equal(q!.id, 'castle-2');
+  assert.equal((await s.act({ type: 'archive', id: 'castle' })).ok, true);
+  assert.equal(s.state().projects[0]!.status, 'archived');
+  // Somebody else takes a part of its spot, so it comes back somewhere else.
+  assert.equal((await s.act({ type: 'update', id: 'castle-2', cells: [[1, 0]] })).ok, true);
+  assert.equal((await s.act({ type: 'unpack', id: 'castle' })).ok, true);
+  const back = s.state().projects[0]!;
+  assert.equal(back.cells.length, 2);
+  assert.ok(!back.cells.some((c) => c[0] === 1 && c[1] === 0));
+  assert.equal((await s.act({ type: 'remove', id: 'castle' })).ok, true);
+  assert.equal((await s.act({ type: 'remove', id: 'castle' })).ok, false);
+  assert.equal(make().settings.value.projects.length, 1);
+});
+
+test('a room without work becomes quiet, goes to the shelf, and comes back with new work', async () => {
+  const a = home.folder('a');
+  const s = make();
+  home.write(home.transcript(a, 'old'), line({ type: 'user', cwd: a, timestamp: stamp(0) }));
+  await s.act(add(a));
+  await s.act(add(home.folder('b'), [[2, 0]], { name: 'Pinned' }));
+  await s.act({ type: 'update', id: 'pinned', pinned: true });
+  const status = () => s.state().projects.map((p) => p.status);
+  assert.deepEqual(status(), ['active', 'active']);
+  now = NOW + 8 * 86_400_000;
+  await s.refresh();
+  assert.equal(status()[0], 'quiet');
+  now = NOW + 31 * 86_400_000;
+  await s.refresh();
+  assert.equal(status()[0], 'archived');
+  assert.notEqual(status()[1], 'archived');
+  home.session(1, a, 'aaa', 'busy', line({ type: 'assistant', timestamp: new Date(now).toISOString(), message: { content: [{ type: 'tool_use', id: '1', name: 'Bash', input: {} }] } }), { startedAt: now - 5000 });
+  await s.refresh();
+  assert.equal(status()[0], 'active');
+});
+
+test('an ignored folder gets no room, no visitor and no commit count', async () => {
+  const work = home.folder('work');
+  const s = make();
+  assert.equal((await s.act({ type: 'ignore', path: work })).ok, true);
+  assert.equal((await s.act(add(work))).ok, false);
+  home.session(1, work, 'aaa', 'busy', use('1', 'Bash', 2));
+  // A worktree of the ignored project that lies outside of it.
+  const tree = home.folder('tree');
+  home.write(join(tree, '.git'), `gitdir: ${join(work, '.git', 'worktrees', 'tree')}\n`);
+  home.session(2, tree, 'bbb', 'busy', use('1', 'Bash', 2));
+  await s.refresh();
+  assert.deepEqual(s.state().sessions, []);
+  assert.deepEqual(s.state().visitors, []);
+  await s.act({ type: 'unignore', path: work });
+  assert.equal(s.state().sessions.length, 2);
+  // From the visitors straight onto the list.
+  await s.act({ type: 'ignore', key: s.state().visitors[0]!.key });
+  assert.deepEqual(s.state().sessions, []);
+});
+
+test('counts commits, sessions and hours, and reports what was done', async () => {
+  const a = home.folder('a');
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: a, stdio: 'ignore' });
+  git('init');
+  for (let i = 0; i < 3; i++) git('commit', '--allow-empty', '-m', 'x');
+  now = Date.now();
+  const at = (min: number) => new Date(now - min * 60_000).toISOString();
+  const minutes = Array.from({ length: 61 }, (_, i) => line({ type: 'user', cwd: a, timestamp: at(90 - i) })).join('');
+  home.write(home.transcript(a, 's1'), minutes + line({ type: 'custom-title', customTitle: 'Draw the towers' }));
+  home.write(home.transcript(a, 's2'), line({ type: 'user', cwd: a, timestamp: at(20 * 24 * 60) }));
+  const s = make();
+  await s.act(add(a));
+  const count = async (counts: 'commits' | 'sessions' | 'hours', period: 'total' | 'week') => {
+    await s.act({ type: 'update', id: 'castle', counts, period });
+    return s.state().projects[0]!.count;
+  };
+  assert.equal(await count('commits', 'total'), 3);
+  assert.equal(await count('commits', 'week'), 3);
+  assert.equal(await count('sessions', 'total'), 2);
+  assert.equal(await count('sessions', 'week'), 1);
+  assert.equal(await count('hours', 'total'), 1);
+  const r = await s.report(now - 2 * 3_600_000);
+  assert.deepEqual(r.items.map((i) => [i.project, i.sessions, i.minutes, i.commits, i.titles]), [['castle', 1, 60, 3, ['Draw the towers']]]);
+  assert.deepEqual((await s.report(now - 1000)).items.map((i) => i.sessions), r.items.length && (await s.report(now - 1000)).items.length ? [0] : []);
+});
+
+test('a settings file that cannot be read is never written over', async () => {
+  const path = home.write(join(home.paths.data, 'settings.json'), '{"projects": [');
+  const s = make();
+  assert.equal((await s.act(add(home.folder('a')))).ok, false);
+  assert.equal(readFileSync(path, 'utf8'), '{"projects": [');
+  writeFileSync(path, '{"projects":[{"id":"x"},7,{"id":"ok","path":"/x","cells":[[1,0]],"color":"url(x)"}],"ignored":[4,"/y"]}');
+  assert.deepEqual(make().settings.value.projects.map((p) => [p.id, p.color]), [['ok', '#ffb648']]);
+  assert.deepEqual(make().settings.value.ignored, ['/y']);
+});
+
+test('nothing is written outside of the app folder', async () => {
+  const a = home.folder('a');
+  home.session(1, a, 'aaa', 'busy', use('1', 'Bash', 2) + result('1', 1));
+  const s = make();
+  await s.act(add(a));
+  await s.report(0);
+  assert.ok(existsSync(join(home.paths.data, 'settings.json')));
+  assert.deepEqual(execFileSync(process.execPath, ['-e', `console.log(require('fs').readdirSync(${JSON.stringify(a)}).length + require('fs').readdirSync(${JSON.stringify(join(home.paths.claude, 'sessions'))}).length)`]).toString().trim(), '1');
+});
+
+test('files outside of a folder cannot be reached', () => {
+  const root = join(home.root, 'a');
+  assert.equal(safeJoin(root, '../b'), null);
+  assert.equal(safeJoin(root, '../ab/x'), null);
+  assert.equal(safeJoin(root, 'x/y'), join(root, 'x', 'y'));
+});
+
+function call(port: number, path: string, headers: Record<string, string> = {}, body?: string): Promise<{ status: number; text: string }> {
+  return new Promise((done, fail) => {
+    const r = request({ host: '127.0.0.1', port, path, method: body === undefined ? 'GET' : 'POST', headers }, (res) => {
+      let text = '';
+      res.on('data', (d) => (text += d));
+      res.on('end', () => done({ status: res.statusCode!, text }));
+    });
+    r.on('error', fail);
+    r.end(body);
+  });
+}
+
+test('the page gets the state and every change of it, other pages get nothing', async () => {
+  const a = home.folder('a');
+  const server = createStudioServer({ port: 0, paths: home.paths, processes: home.processes, quiet: true });
+  await new Promise((r) => server.once('listening', r));
+  const { port, address } = server.address() as AddressInfo;
+  try {
+    assert.equal(address, '127.0.0.1');
+    assert.equal((await call(port, '/api/state', { Host: 'evil.example' })).status, 403);
+    assert.equal((await call(port, '/api/state', { Origin: 'https://evil.example' })).status, 403);
+    const json = { 'Content-Type': 'application/json' };
+    assert.equal((await call(port, '/api/action', { 'Content-Type': 'text/plain' }, JSON.stringify(add(a)))).status, 415);
+    assert.equal((await call(port, '/api/action', { ...json, Origin: 'https://evil.example' }, JSON.stringify(add(a)))).status, 403);
+    assert.equal((await call(port, '/api/action', json, '{"type":')).status, 400);
+    assert.equal((await call(port, '/rooms/plain/room.json')).text, '{"name":"Plain"}');
+    assert.equal((await call(port, '/rooms/plain/models/..%2f..%2f..%2fsettings.json')).status, 404);
+
+    const events: StudioState[] = [];
+    const seen = new Promise<void>((done, fail) => {
+      const timer = setTimeout(() => fail(new Error('no second state')), 8000);
+      const r = request({ host: '127.0.0.1', port, path: '/api/events' }, (res) => {
+        let text = '';
+        res.on('data', (d) => {
+          text += d;
+          for (let i = text.indexOf('\n\n'); i >= 0; i = text.indexOf('\n\n')) {
+            const m = /^data: (.*)$/m.exec(text.slice(0, i));
+            text = text.slice(i + 2);
+            if (m) events.push(JSON.parse(m[1]!) as StudioState);
+            if (events.length === 1 && m) void call(port, '/api/action', json, JSON.stringify(add(a)));
+            if (events.at(-1)?.projects.length) {
+              clearTimeout(timer);
+              r.destroy();
+              done();
+              return;
+            }
+          }
+        });
+        res.on('error', () => {});
+      });
+      r.on('error', () => {});
+      r.end();
+    });
+    await seen;
+    assert.equal(events[0]!.projects.length, 0);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

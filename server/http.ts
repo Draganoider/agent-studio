@@ -2,7 +2,10 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
+import type { StudioAction } from '../shared/types.ts';
 import { defaultPaths, type Paths } from './paths.ts';
+import type { Processes } from './processes.ts';
+import { StudioServer } from './studio.ts';
 
 export interface ServerOptions {
   port: number;
@@ -10,7 +13,10 @@ export interface ServerOptions {
   /** Extra folder that is served as a room, for the kit's preview: id -> folder. */
   extraRooms?: Record<string, string>;
   quiet?: boolean;
+  processes?: Processes;
 }
+
+const MAX_BODY = 32 * 1024;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -46,9 +52,72 @@ async function sendFile(req: IncomingMessage, res: ServerResponse, file: string 
   return true;
 }
 
+function sendJson(res: ServerResponse, value: unknown, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(value));
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  let size = 0;
+  const parts: Buffer[] = [];
+  for await (const p of req as AsyncIterable<Buffer>) {
+    size += p.length;
+    if (size > MAX_BODY) throw new Error('too large');
+    parts.push(p);
+  }
+  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+}
+
+/** Another page that is open in the browser must not be able to talk to the studio. */
+function sameOrigin(req: IncomingMessage): boolean {
+  const from = req.headers.origin;
+  if (from && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(from)) return false;
+  const site = req.headers['sec-fetch-site'];
+  return !site || site === 'same-origin' || site === 'none' || (site === 'same-site' && !!from);
+}
+
 export function createStudioServer(options: ServerOptions): Server {
   const paths = options.paths ?? defaultPaths();
   const dist = join(paths.repo, 'dist');
+  const studio = new StudioServer(paths, options);
+
+  async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+    if (!sameOrigin(req)) return void res.writeHead(403).end();
+    if (url.pathname === '/api/health') return sendJson(res, { app: 'agent-studio' });
+    if (url.pathname === '/api/state') {
+      await studio.refresh();
+      return sendJson(res, studio.state());
+    }
+    if (url.pathname === '/api/report') return sendJson(res, await studio.report(Number(url.searchParams.get('since')) || 0));
+    if (url.pathname === '/api/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write('retry: 2000\n\n');
+      let stop: (() => void) | null = null;
+      let gone = false;
+      // Something now and then, so that both sides notice when the other one is gone.
+      const beat = setInterval(() => res.write(': \n\n'), 25_000);
+      req.on('close', () => {
+        gone = true;
+        clearInterval(beat);
+        stop?.();
+      });
+      stop = await studio.listen((json) => res.write(`data: ${json}\n\n`));
+      if (gone) stop();
+      return;
+    }
+    if (url.pathname === '/api/action' && req.method === 'POST') {
+      if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return void res.writeHead(415).end();
+      let action: StudioAction;
+      try {
+        action = (await readBody(req)) as StudioAction;
+        if (!action || typeof action !== 'object') throw new Error('not an action');
+      } catch {
+        return sendJson(res, { ok: false, error: 'This cannot be read.' }, 400);
+      }
+      const result = await studio.act(action);
+      return sendJson(res, result, result.ok ? 200 : 409);
+    }
+    res.writeHead(404).end();
+  }
 
   const server = createServer(async (req, res) => {
     try {
@@ -58,6 +127,8 @@ export function createStudioServer(options: ServerOptions): Server {
         return;
       }
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
       const path = decodeURIComponent(url.pathname);
       const room = /^\/rooms\/([\w-]+)\/(room\.json|models\/[\w.-]+\.glb|textures\/[\w.-]+)$/.exec(path);
       if (room) {
@@ -74,6 +145,7 @@ export function createStudioServer(options: ServerOptions): Server {
       if (!options.quiet) console.error(e);
     }
   });
-  server.listen(options.port, '127.0.0.1');
+  server.on('close', () => studio.stop());
+  server.listen(options.port, '127.0.0.1', () => studio.start());
   return server;
 }
