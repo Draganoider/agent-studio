@@ -9,7 +9,7 @@
   "stages": [1, 10, 50, 100, 500],
   "decor": {
     "compact": [
-      { "model": "topiary", "at": [2.1, -4.4], "scale": 0.9 },
+      { "model": "topiary", "at": [2.25, -4.35], "scale": 0.9 },
       { "model": "topiary", "at": [-2.35, -4.75], "scale": 0.8 },
       { "model": "candles", "at": [-5.0, 2.4], "scale": 0.95 },
       { "model": "books", "at": [4.85, 0.15], "rot": -20, "scale": 0.9 }

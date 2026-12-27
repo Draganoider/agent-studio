@@ -13,6 +13,8 @@ export interface ServerOptions {
   /** Extra folder that is served as a room, for the kit's preview: id -> folder. */
   extraRooms?: Record<string, string>;
   quiet?: boolean;
+  /** Only files, no sessions: for looking at rooms. */
+  filesOnly?: boolean;
   processes?: Processes;
 }
 
@@ -127,7 +129,7 @@ export function createStudioServer(options: ServerOptions): Server {
         return;
       }
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (url.pathname.startsWith('/api/') && !options.filesOnly) return await api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
       const path = decodeURIComponent(url.pathname);
       const room = /^\/rooms\/([\w-]+)\/(room\.json|models\/[\w.-]+\.glb|textures\/[\w.-]+)$/.exec(path);
@@ -146,6 +148,8 @@ export function createStudioServer(options: ServerOptions): Server {
     }
   });
   server.on('close', () => studio.stop());
-  server.listen(options.port, '127.0.0.1', () => studio.start());
+  server.listen(options.port, '127.0.0.1', () => {
+    if (!options.filesOnly) studio.start();
+  });
   return server;
 }

@@ -14,6 +14,8 @@ What changed in Agent Studio, newest first. The format follows
 - The background process: it follows the open Claude Code and Codex sessions with their helpers,
   counts commits, keeps the settings in `~/.agent-studio`, packs old rooms away and reports what
   was done for the meeting room.
+- The room kit in `kit/`: guides for rooms and models, Blender helpers, a tool that builds, checks,
+  photographs and previews rooms, and the chess room as a finished example.
 - `npm start`, which builds the page when needed and opens it.
 - The project skeleton: agent instructions, this changelog and the llm-wiki.
 - Rules for ignored folders and for counting the commits of added projects.

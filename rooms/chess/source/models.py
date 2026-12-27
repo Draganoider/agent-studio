@@ -258,7 +258,7 @@ def machine():
     box((1.6, 0.92, 0.14), (0, 0, 0), WALNUT_D, base=True, bevel=0.03)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            ball(0.09, (sx * 0.7, sy * 0.36, 0.05), GOLD, detail=2)
+            ball(0.09, (sx * 0.7, sy * 0.36, 0.09), GOLD, detail=2)
     prism([(-0.74, 0), (0.74, 0), (0.68, 1.02), (0.5, 1.16), (-0.5, 1.16), (-0.68, 1.02)], 0.72, (0, 0.04, 0.14), WALNUT, bevel=0.05, seg=3)
     box((1.3, 0.76, 0.05), (0, 0.04, 0.24), GOLD_D, bevel=0.015)
     for s, kind in ((-1, "roll_left"), (1, "roll_right")):
@@ -364,7 +364,7 @@ def prop():
     on(pawn, 3, 0, 0.72, True)
     on(bishop, 1.05, 3, 0.8, True)
     # a pawn that was taken lies beside the board
-    with place((2.02, -1.2, 0.2), (0, 90, 118), 0.42):
+    with place((1.93, -1.2, 0.2), (0, 90, 118), 0.42):
         pawn(IVORY, GOLD)
     light((0, -0.5, 2.2), "#ffd28a", 0.9, 3.6)
 

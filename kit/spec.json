@@ -8,14 +8,14 @@
     },
     "chair": {
       "required": true, "size": [0.95, 1.5, 0.95], "triangles": 4000, "nodes": [],
-      "about": "Origin under the middle of the seat, seat top at y = 0.46, backrest on the +z side."
+      "about": "Origin under the middle of the seat, seat top at y = 0.46, backrest on the -z side: like every model it faces +z, and the studio turns it to the desk."
     },
     "helper_desk": {
       "required": true, "size": [0.95, 1.2, 1.25], "triangles": 5000, "nodes": ["screen"],
       "about": "A helper's own tiny desk with its stool in one model. Top at y = 0.44, centred at z = -0.2. Seat top at y = 0.27, centred at z = 0.35."
     },
     "cabinet": {
-      "required": true, "size": [1.5, 2.6, 0.9], "triangles": 9000, "nodes": ["drawer"],
+      "required": true, "size": [1.5, 2.6, 0.9], "triangles": 11000, "nodes": ["drawer"],
       "about": "Where agents look things up. The node 'drawer' slides 0.35 towards +z. Its handle is near (0, 1.0, 0.4)."
     },
     "machine": {
@@ -23,7 +23,7 @@
       "about": "Runs commands. The node 'lever' has its origin at the pivot near (0.55, 0.85, 0.35) and its handle 0.5 above it. The agent stands at (0.3, 0, 1.15)."
     },
     "whiteboard": {
-      "required": true, "size": [2.8, 2.6, 0.9], "triangles": 6000, "nodes": ["board"],
+      "required": true, "size": [2.8, 2.6, 0.9], "triangles": 7000, "nodes": ["board"],
       "about": "Where agents think. The node 'board' is the flat writing surface facing +z, its middle near y = 1.4."
     },
     "sofa": {

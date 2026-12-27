@@ -118,6 +118,27 @@ def node(name, at=(0, 0, 0)):
         _node[0] = parent
 
 
+def _real(r):
+    """A length after every surrounding place(): how big it really is in the room, in metres."""
+    m = _stack[-1]
+    return r * max(m.col[i].to_3d().length for i in range(3))
+
+
+def _sides(sides, r):
+    """Small round things get fewer sides, because nobody can see them: it keeps rooms fast."""
+    real = _real(r)
+    return min(sides, 8 if real < 0.03 else 12 if real < 0.075 else 16 if real < 0.15 else 22 if real < 0.3 else sides)
+
+
+def _detail(detail, r):
+    real = _real(r)
+    return min(detail, 1 if real < 0.018 else 2 if real < 0.09 else detail)
+
+
+def _seg(seg, width):
+    return 1 if _real(width) < 0.007 else seg
+
+
 def _add(bm, material, smooth=40, name="part", weighted=True):
     """Turn a bmesh into an object of the current model."""
     bmesh.ops.transform(bm, matrix=_stack[-1], verts=bm.verts)
@@ -153,6 +174,7 @@ def _add(bm, material, smooth=40, name="part", weighted=True):
 def _bevel(bm, width, segments=2, angle=30, edges=None):
     if width <= 0:
         return
+    segments = _seg(segments, width)
     if edges is None:
         edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(angle)]
     bmesh.ops.bevel(bm, geom=edges, offset=width, offset_type="OFFSET", segments=segments, profile=0.5, affect="EDGES", clamp_overlap=True)
@@ -186,6 +208,7 @@ def cyl(r, h, at=(0, 0, 0), m=None, rot=(0, 0, 0), r2=None, bevel=0.02, sides=24
     """A cylinder or cone standing on `at` (or centred on it when base=False). r2 = top radius."""
     bm = bmesh.new()
     top = r if r2 is None else r2
+    sides = _sides(sides, max(r, top))
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides, radius1=r, radius2=max(top, 0.0001), depth=h)
     if top < 0.001:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
@@ -201,10 +224,12 @@ def cyl(r, h, at=(0, 0, 0), m=None, rot=(0, 0, 0), r2=None, bevel=0.02, sides=24
 def ball(r, at=(0, 0, 0), m=None, scale=(1, 1, 1), rot=(0, 0, 0), detail=3, flat=False, squash=None):
     """A sphere. scale makes it an egg, detail 1..4 sets the roundness, flat=True shows the facets.
 
+    Small balls, cylinders, lathes and rings get less detail by themselves.
+
     squash=(bottom, top) flattens it: 0.5 cuts the lower half to half its height.
     """
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=r)
+    bmesh.ops.create_icosphere(bm, subdivisions=_detail(detail, r * max(scale)), radius=r)
     if squash:
         for v in bm.verts:
             v.co.z *= squash[0] if v.co.z < 0 else squash[1]
@@ -236,6 +261,7 @@ def lathe(profile, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, smooth=35, sca
     """Turn a profile [(radius, height), ...] around the vertical axis: vases, pawns, lamps."""
     bm = bmesh.new()
     rings = []
+    sides = _sides(sides, max(r for r, _ in profile))
     for r, z in profile:
         if r < 0.0005:
             rings.append([bm.verts.new((0, 0, z))])
@@ -341,6 +367,7 @@ def ring(R, r, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, tube_sides=10, fla
     """A torus lying flat. flat < 1 makes a low band, for example a scarf or a rug border."""
     bm = bmesh.new()
     rows = []
+    sides, tube_sides = _sides(sides, R), min(tube_sides, max(5, _sides(tube_sides, r * 2)))
     for i in range(sides):
         a = 2 * pi * i / sides
         rows.append([bm.verts.new(((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * flat * math.sin(b))) for b in (2 * pi * j / tube_sides for j in range(tube_sides))])
@@ -536,6 +563,9 @@ def finish(name, folder):
             child.parent = parent
             child.matrix_parent_inverse = Matrix.Identity(4)
             child.matrix_local = parent.matrix_world.inverted() @ w
+    if BLEND:
+        _collect(name)
+        return
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=False, export_extras=True, export_animations=False, export_cameras=False, export_lights=False, export_texcoords=False, export_attributes=False, export_vertex_color="NONE")
@@ -546,6 +576,63 @@ def finish(name, folder):
     for me in list(bpy.data.meshes):
         bpy.data.meshes.remove(me)
     _clear()
+
+
+BLEND = os.environ.get("AGENT_STUDIO_BLEND")
+
+
+def _collect(name):
+    """For "kit.ts blend": keep the finished model in a collection of its own instead of exporting it."""
+    c = bpy.data.collections.new(name)
+    bpy.context.scene.collection.children.link(c)
+    for o in list(bpy.context.scene.collection.objects):
+        bpy.context.scene.collection.objects.unlink(o)
+        c.objects.link(o)
+        # Blender adds .001 to names that are taken; the exporter takes it off again.
+    spec = SPEC["models"].get(name)
+    if spec:
+        w, h, d = spec["size"]
+        g = bpy.data.objects.new(f"_size_{name}", None)
+        g.empty_display_type = "CUBE"
+        g.empty_display_size = 0.5
+        g.scale = (w, d, h)
+        g.location = (0, 0, h / 2)
+        c.objects.link(g)
+    c.hide_viewport = name != "worker"
+    _clear()
+
+
+def export_collections(folder, only=()):
+    """For a .blend made by hand: writes every collection to <folder>/<collection>.glb.
+
+    Objects named like the parts in spec.json (screen, lever, head ...) keep their own origin.
+    Everything else is joined into the model. Collections and objects starting with _ are left out.
+    """
+    for c in [c for c in bpy.context.scene.collection.children if not c.name.startswith("_") and (not only or c.name in only)]:
+        c.hide_viewport = False
+        layer = bpy.context.view_layer.layer_collection.children[c.name]
+        layer.exclude = layer.hide_viewport = False
+        bpy.ops.object.select_all(action="DESELECT")
+        renamed = []
+        bpy.context.view_layer.update()
+        for o in [bpy.data.objects[n] for n in [o.name for o in c.all_objects if o]]:
+            if o.name.startswith("_"):
+                continue
+            base = o.name.rsplit(".", 1)[0] if o.name[-3:].isdigit() and "." in o.name else o.name
+            renamed.append((o, base))
+            o.hide_viewport = False
+            o.hide_set(False)
+            o.select_set(True)
+        taken = {}
+        for o, base in renamed:
+            other = bpy.data.objects.get(base)
+            if other and other is not o:
+                taken[other] = base
+                other.name = "_moved"
+            o.name = base
+        os.makedirs(folder, exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(folder, c.name + ".glb"), export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_extras=True, export_animations=False, export_cameras=False, export_lights=False, export_texcoords=True, export_attributes=False, export_vertex_color="NONE")
+        print(f"[kit] {c.name}.glb  from the .blend file")
 
 
 _models = {}
@@ -566,6 +653,10 @@ def build(folder):
         _clear()
         _models[n]()
         finish(n, folder)
+    if BLEND:
+        bpy.context.scene["about"] = "One collection per model. See kit/guide/MODELS.md, 'Modelling by hand'."
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND), compress=True)
+        print(f"[kit] saved {BLEND}")
 
 
 # --- agents ------------------------------------------------------------------------------------

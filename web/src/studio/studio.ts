@@ -106,7 +106,7 @@ export class Studio {
       options.demo,
     );
     this.ui.onSession = (id) => this.selectSession(id);
-    this.source = options.demo ? new DemoSource(options.build, q.has('still'), Number(q.get('more') ?? 0)) : new LiveSource();
+    this.source = options.demo ? new DemoSource(options.build, q.has('still'), Number(q.get('more') ?? 0), q.get('try')) : new LiveSource();
     this.listen(canvas);
   }
 

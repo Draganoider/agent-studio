@@ -28,3 +28,7 @@ __pycache__/
 
 # Private data when the home folder cannot be used
 /.local/
+
+# Pictures that the kit takes for checking a room
+/rooms/*/shots/
+/kit/guide/examples/models/

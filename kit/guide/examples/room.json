@@ -1,0 +1,6 @@
+{
+  "name": "Right and wrong",
+  "about": "Not a room: the pairs of models for the pictures in MODELS.md.",
+  "floor": { "pattern": "planks", "colors": ["#c99a70", "#dcb288", "#8f6645"] },
+  "screen": "#62cfff"
+}

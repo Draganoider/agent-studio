@@ -133,13 +133,13 @@ if (show === 'room') {
 } else if (show === 'agents') {
   const names: AnimationName[] = (q.get('play')?.split(',') as AnimationName[] | undefined) ?? ['stand', 'walk', 'type', 'lounge', 'nap', 'ask', 'lever', 'cheer'];
   const [worker, helper] = await Promise.all(['worker', 'helper'].map((n) => loadModel(`${base}models/${n}.glb`)));
-  const gap = 2;
+  const gap = 2.7;
   names.forEach((animation, i) => {
     const x = (i - (names.length - 1) / 2) * gap;
     const seat = { lounge: 0.42, nap: 0.42, type: 0.46 }[animation as string];
     const s = { x, z: 0, rot: num('face', 0), animation, seat, keys: [0.785, 0.55] as [number, number] };
     const a = addAgent(worker!, false, s, i % 2 ? 'codex' : 'claude', 0);
-    const b = addAgent(helper!, true, { ...s, z: 1.9 }, i % 2 ? 'codex' : 'claude', 0);
+    const b = addAgent(helper!, true, { ...s, x: x + 1.15, z: 0.9 }, i % 2 ? 'codex' : 'claude', 0);
     if (animation === 'walk' || animation === 'carry') stage.onFrame.push((dt) => [a, b].forEach((o) => (o.context.walked += dt * 1.6)));
   });
   for (const name of Object.keys(animations)) {
@@ -149,7 +149,7 @@ if (show === 'room') {
     bar.append(b);
   }
   info.textContent = `${theme.name}: worker ${worker!.triangles.toLocaleString('en')} and helper ${helper!.triangles.toLocaleString('en')} triangles`;
-  start({ distance: names.length * 2.5 + 4, tilt: 0.2, y: 0.8, z: 0.8 });
+  start({ distance: names.length * 3.1 + 4, tilt: 0.2, y: 0.8, x: 0.4, z: 0.4 });
 } else {
   const models = await Promise.all(show.split(',').map((n) => loadModel(`${base}models/${n}.glb`)));
   let x = 0;
