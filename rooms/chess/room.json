@@ -7,6 +7,7 @@
   "light": "#ffc27a",
   "effect": { "kind": "stars", "color": "#ffd873" },
   "stages": [1, 10, 50, 100, 500],
+  "workers": ["worker_2", "worker_3"],
   "decor": {
     "compact": [
       { "model": "topiary", "at": [2.25, -4.35], "scale": 0.9 },

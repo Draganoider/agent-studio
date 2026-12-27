@@ -70,7 +70,7 @@ with its defaults, and what shapes cost, is in [FUNCTIONS.md](FUNCTIONS.md).
 | `cyl(r, h, at, m, rot, r2, bevel)` | A cylinder standing on `at`, or a cone with `r2`. |
 | `ball(r, at, m, scale, rot, detail, squash)` | A ball or an egg. `flat=True` shows facets. |
 | `blob(size, at, m, power, taper, base, bulge)` | A soft block: `power` 2 is an egg, 3 to 4 a pillow, 8 nearly a box. For heads, bodies, cushions. A flat seat looks better as a `box` with `bevel=0.08, seg=3`. |
-| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. `bend=fn(x, y, z)` moves its points afterwards, for a leaning tip or a dent. It closes the top and bottom with a disc; `cap=False` leaves them open, for a ring or a cup. |
+| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. `bend=fn(x, y, z)` moves its points afterwards, for a leaning tip or a dent. It closes the top and bottom with a disc; `cap=False` leaves them open, for a ring or a cup. For a bowl whose inside shows, let the profile go up outside and back down inside: a single line can only be seen from outside. |
 | `prism([(x, z), ...], depth, at, m)` | A flat outline seen from the front, with depth: signs, gables, stars. |
 | `slab([(x, y), ...], h, at, m)` | The same lying on the floor. |
 | `tube([points], r, m, smooth_path, r2)` | A bar along points: pipes, cables, horns, branches. |

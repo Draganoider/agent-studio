@@ -84,7 +84,7 @@ Everything else is **decor**: as many extra models as you like, named in `room.j
 |---|---|
 | `floor.pattern` | `planks`, `checker`, `tiles`, `stone`, `grass`, `carpet`, `metal`, `blocks`, `concrete`, `sand`, `grid`, `dirt` |
 | `floor.colors` | Main colour, second colour, lines |
-| `floor.scale`, `gloss`, `border` | Size of the pattern, 0 to 1 how much it shines, the band along the edge |
+| `floor.scale`, `gloss`, `border` | Size of the pattern, 0 to 1 how much it shines, the band along the edge. Keep the band and `side` darker than the floor: a light one next to the glowing edge looks like one broad strip. |
 | `side` | The side of the platform. The glowing outline always has the project's own colour. |
 | `screen` | Colour of the code on the screens |
 | `light` | Colour of the room's lamps at night |

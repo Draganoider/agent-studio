@@ -24,6 +24,7 @@ BRONZE = mat("#c47a45", rough=0.38, metal=0.5)
 VELVET = mat("#a8324a", rough=0.95)
 VELVET_D = mat("#7d2238", rough=0.95)
 FELT = mat("#3c7d5d", rough=0.95)
+ROYAL = mat("#3b5a9c", rough=0.95)
 INK = mat("#201d2b", rough=0.5)
 SCREEN = mat("#0c1622", rough=0.4, name="screen")
 FLAME = mat("#ffc46b", glow=4.0)
@@ -423,7 +424,9 @@ def trophies(stage):
         cup(BRONZE, 0.7, (-0.36, y2, z2), 1)
         cup(SILVER, 0.72, (0.36, y2, z2), 1)
         cup(SILVER, 0.75, (0.0, y1, z1), 0)
-        crown((0, 0.74, 2.0), 0.2)
+        # a crown on its cushion, on top of the back wall
+        blob((0.44, 0.34, 0.14), (0, 0.8, 1.43), VELVET, power=3, base=True, detail=10)
+        crown((0, 0.8, 1.54), 0.19)
     if stage == 5:
         cup(GOLD, 0.92, (0.36, y3, z3), 0)
         cup(GOLD, 0.92, (-0.36, y3, z3), 0)
@@ -473,6 +476,58 @@ def worker():
             a = math.radians(-50 + i * 35)
             ball(0.022, (0.325 * math.cos(a), 0.035 + 0.31 * math.sin(a), 0.54), INK, scale=(0.8, 0.8, 1.5), detail=1)
         scarf(R=0.24, z=0.63, r=0.085, tail_y=-0.29, tail_len=0.27)
+    hands(IVORY)
+    feet(EBONY, sole=GOLD_D)
+
+
+def royal_body(cloak):
+    """The foot of a chess piece with a cloak and an ermine collar, as the king has it."""
+    lathe([(0, 0), (0.33, 0), (0.355, 0.03), (0.355, 0.1), (0.31, 0.14), (0.31, 0.175), (0.265, 0.22), (0.21, 0.42), (0.195, 0.58), (0, 0.6)], m=IVORY, sides=28)
+    ring(0.315, 0.028, (0, 0, 0.155), GOLD, sides=26, tube_sides=6)
+    cape(cloak, top=0.6, length=0.56, width=0.62, flare=1.5, back=0.285, wrap=0.6)
+    ring(0.27, 0.075, (0, 0.035, 0.53), IVORY, flat=0.75, scale=(1, 0.95, 1), rot=(6, 0, 0), sides=22, tube_sides=8)
+    scarf(R=0.24, z=0.63, r=0.085, tail_y=-0.29, tail_len=0.27)
+
+
+@model
+def worker_2():
+    """The queen: a tall coronet, lashes and a blue cloak."""
+    with piece("head"):
+        blob((0.7, 0.66, 0.62), (0, 0, 0), IVORY, power=2.5, base=True, detail=26, taper=0.95)
+        dot_eyes(y=-0.318, z=0.33)
+        for s_ in (-1, 1):
+            for k in range(2):
+                tube([(s_ * (0.185 + k * 0.02), -0.315, 0.385 - k * 0.04), (s_ * (0.25 + k * 0.02), -0.3, 0.425 - k * 0.055)], 0.014, INK, sides=5, r2=0.005)
+            ball(0.05, (s_ * 0.225, -0.275, 0.2), mat("#eeb3a4", rough=0.7), scale=(1.2, 0.35, 0.8), detail=2)
+        smile(y=-0.325, z=0.17, w=0.055)
+        ring(0.315, 0.05, (0, 0, 0.52), IVORY, sides=22, tube_sides=8)
+        crown((0, 0, 0.53), 0.33, jewel=ROYAL, points=9)
+        lathe([(0, 0), (0.29, 0), (0.24, 0.16), (0.1, 0.24), (0, 0.25)], (0, 0, 0.56), ROYAL, sides=22)
+        ball(0.075, (0, 0, 0.86), GOLD, detail=3)
+    with piece("body"):
+        royal_body(ROYAL)
+    hands(IVORY)
+    feet(EBONY, sole=GOLD_D)
+
+
+@model
+def worker_3():
+    """The bishop: a mitre with its cut, round glasses and a green cloak."""
+    with piece("head"):
+        blob((0.7, 0.66, 0.6), (0, 0, 0), IVORY, power=2.6, base=True, detail=26, taper=0.96)
+        dot_eyes(y=-0.322, z=0.32)
+        for s_ in (-1, 1):
+            ring(0.095, 0.014, (s_ * 0.145, -0.345, 0.32), GOLD, rot=(90, 0, s_ * 10), sides=18, tube_sides=5)
+        box((0.09, 0.02, 0.018), (0, -0.36, 0.335), GOLD, bevel=0)
+        smile(y=-0.33, z=0.15, w=0.05)
+        ring(0.315, 0.055, (0, 0, 0.49), GOLD, sides=22, tube_sides=8)
+        # the mitre with the slanted cut that every bishop has
+        lathe([(0, 0), (0.29, 0), (0.315, 0.1), (0.3, 0.22), (0.23, 0.37), (0.12, 0.47), (0, 0.5)], (0, 0, 0.5), IVORY, sides=26, smooth=70)
+        with place((0.13, -0.08, 0.83), (0, 38, -30)):
+            box((0.05, 0.5, 0.26), (0, 0, 0), VELVET, bevel=0.012)
+        ball(0.065, (0, 0, 1.03), GOLD, detail=3)
+    with piece("body"):
+        royal_body(FELT)
     hands(IVORY)
     feet(EBONY, sole=GOLD_D)
 
