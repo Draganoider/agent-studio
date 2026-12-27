@@ -123,7 +123,7 @@ export class Hall {
             c *= mix(0.62, 1.0, smoothstep(-0.2, 1.6, d));
             c *= 1.0 - uShade * (1.0 - smoothstep(-0.4, 0.4, wall(p + uSun * 3.4)));
             c += texture2D(uField, (p - uFieldArea.xy) * uFieldArea.zw).rgb * uLamp * (c * 1.5 + 0.02);
-            gl_FragColor = vec4(c, 1.0 - smoothstep(13.0, 34.0, d));
+            gl_FragColor = vec4(c, 1.0 - smoothstep(20.0, 52.0, d));
           }`,
       }),
     );
@@ -412,6 +412,18 @@ export class Hall {
       taken.push({ x, z, r: 0.9 });
       builder.put(model, x, -0.12, z, turn, size);
       shades.push(model === m.tree_out ? { x, z, r: 1.55 * size, h: 2.6 * size } : model === m.pine_out ? { x, z, r: 1.15 * size, h: 1.3 * size } : { x, z, r: 1.0 * size, h: 0.45 * size });
+    }
+    // A wood behind the hall, thicker with every step, so that the picture does not end in empty haze.
+    for (let i = 0; i < 260; i++) {
+      const a = -Math.PI * (rnd() * 1.16 - 0.08);
+      const d = this.wallAt(a) + PATH + 11 + Math.sqrt(rnd()) * 30;
+      const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+      const size = 0.95 + rnd() * 0.65;
+      if (!free(x, z, 1.25)) continue;
+      taken.push({ x, z, r: 1.1 });
+      const pine = rnd() < 0.58;
+      builder.put(pine ? m.pine_out : m.tree_out, x, -0.12, z, rnd() * 6, size);
+      shades.push(pine ? { x, z, r: 1.15 * size, h: 1.3 * size } : { x, z, r: 1.55 * size, h: 2.6 * size });
     }
     for (let i = 0; i < 90; i++) {
       const a = rnd() * Math.PI * 2;
