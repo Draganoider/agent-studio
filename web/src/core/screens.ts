@@ -29,11 +29,11 @@ class Panels {
       uniforms: { uTime: shared.uTime, uLamp: shared.uLamp, uGlow: shared.uGlow, ...uniforms },
       vertexShader: /* glsl */ `
         attribute vec4 info; attribute vec3 tint;
-        varying vec2 vUv; varying vec4 vInfo; varying vec3 vTint; varying vec3 vN;
+        varying vec2 vUv; flat varying vec4 vInfo; flat varying vec3 vTint; flat varying vec3 vN;
         void main() { vUv = uv; vInfo = info; vTint = tint; vN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0));
           gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vUv; varying vec4 vInfo; varying vec3 vTint; varying vec3 vN;
+        varying vec2 vUv; flat varying vec4 vInfo; flat varying vec3 vTint; flat varying vec3 vN;
         uniform float uTime, uLamp, uGlow;
         float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         ${fragment}`,
