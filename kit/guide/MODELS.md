@@ -104,7 +104,7 @@ Exact numbers are in `spec.json`. In script coordinates:
 - **desk**: top at z = 0.74. The agent sits at the front (y = −0.8), its hands type at (±0.17, −0.24, 0.80),
   so the keyboard belongs there. The screen stands at the back (y about 0.2), its middle at z about 1.24. Nothing
   tall in front of the screen. **Turn the monitor to the viewer**, who looks from the agent's right: build frame and
-  screen inside `with place((0, 0.2, 0), (0, 0, VIEW)):`. The same goes for the screen of `helper_desk`.
+  screen inside `with to_viewer(0, 0.2):`. The same goes for the screen of `helper_desk`.
 - **chair**: seat at z = 0.46, back at y about +0.3. Its feet stay inside 0.95.
 - **helper_desk**: top at z = 0.44 around y = 0.2, stool at y = −0.35, 0.27 high.
 - **cabinet**: at least one node `drawer`, its handle near (0, −0.4, 1.0).

@@ -90,7 +90,7 @@ def _matrix(at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
 
 
 # Degrees that a monitor turns to the agent's right, because the viewer looks from there:
-# with place((0, 0.2, 0), (0, 0, VIEW)): ...frame and screen...
+# see to_viewer().
 VIEW = 24
 
 
@@ -102,6 +102,13 @@ def place(at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
         yield
     finally:
         _stack.pop()
+
+
+@contextmanager
+def to_viewer(x=0, y=0.2, by=VIEW):
+    """Turns what is built inside around the point (x, y), towards the viewer. For monitors."""
+    with place((x, y, 0), (0, 0, by)), place((-x, -y, 0)):
+        yield
 
 
 @contextmanager
