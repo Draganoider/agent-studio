@@ -41,4 +41,9 @@ GitHub, so design details do not go there.
 
 ## Lessons
 
-Mistakes that cost real time, each with the habit that prevents it. None yet.
+Mistakes that cost real time, each with the habit that prevents it.
+
+- **Hidden is not the same as untouched.** Sessions of an ignored worktree were not shown, but their files had
+  been opened first. Ask the ignore list before opening a file, and test what is opened, not what is shown.
+- **Checks and tests do not see.** Chairs stood backwards in every room, and three rounds of pictures passed
+  before somebody looked closely. After a visual change, look at it from close up, by day and by night.

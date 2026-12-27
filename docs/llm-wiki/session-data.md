@@ -54,6 +54,15 @@ counts from its first record to the last write to its file.
 
 So a desk needs room for about 8 helpers, and a way to group the rest.
 
+### Which files belong to living sessions
+
+- `sessions/<pid>.json` stays behind after a crash or a power cut, and any program can get that number later.
+  So the studio compares the start of the process with `startedAt`. Services and programs with more rights do
+  not tell their start (187 of 549 processes here): such a one counts only when its name is Claude's.
+- The same session can be open in two terminals, which gives two files with one `sessionId`.
+- The folder in `cwd` can be a git worktree far away from its repository. Its `.git` file names the main
+  folder. The ignore list has to be asked with both **before** a transcript is opened.
+
 ### How many projects there are
 
 Counted from the `cwd` in Claude Code's stored transcripts on 2026-12-27, with worktrees merged into

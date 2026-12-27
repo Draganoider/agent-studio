@@ -32,6 +32,15 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 - **No reads of the picture while drawing.** Screens, boards and signs are never drawn from the page's text.
 - **`textureLod` in loops.** Reading a texture with automatic detail inside a loop makes Windows' shader
   compiler warn (X3595) and compile slowly.
+- **The shaders' clock starts again every hour**, and hashes take small numbers. A graphics card has about
+  seven digits: after 10 hours of `uTime` every line of code on the screens had the same length. Compare two
+  moments with `mod(uTime - then, HOUR)`.
+- **Buffers for many equal things grow.** Lamps and screens had a fixed number of places. Nothing complained
+  when it was used up; with 36 finished rooms the outer ones simply stayed dark.
+- **The picture gets less sharp only while that helps** (`Stage.adapt`). Its first version never went back, so
+  one Blender render made the page blurry for the rest of the day, and a 30 Hz monitor always did.
+- **Agents share the geometry of their outfit**, and it is freed when the room is gone and the last one took
+  it off (`forgetAgents`). Freeing it earlier makes three.js upload it again and never free it.
 - **The page stops drawing when it is hidden**, and draws about 60 pictures a second when the camera is
   still, even on a faster monitor.
 
