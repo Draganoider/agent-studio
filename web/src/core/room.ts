@@ -81,6 +81,8 @@ export class Room {
   private rimColor: THREE.Color;
   private rimLamps: Lamp[] = [];
   private screenLamps: Lamp[] = [];
+  /** Rugs, rails and painted lines: agents walk over them, but nothing grows through them. */
+  private flat: { spot: Spot; model: Model }[] = [];
   private helperDesks!: HelperDesks;
   private sheets: THREE.Mesh | null = null;
   private sheetAge = 10;
@@ -233,6 +235,7 @@ export class Room {
         const place = { at: d.at, rot: d.rot ?? 0, scale: d.scale ?? 1 };
         put(model, at, place, d.y ?? 0);
         if (!d.y && model.bounds.max.y > 0.25) this.obstacles.push(blockOf(spot('stand', place), model));
+        else if (model.bounds.max.y <= 0.25) this.flat.push({ spot: spot('stand', place), model });
       }
       this.base.addLamp(at[0], at[1], 8, theme.light ?? '#ffc58a', 0.42);
     }
@@ -296,7 +299,7 @@ export class Room {
           const x = this.origin[0] + at[0] + (rnd() - 0.5) * 12.5;
           const z = this.origin[1] + at[1] + (rnd() - 0.5) * 13;
           if (!insidePolygon(x, z, this.outline) || edgeDistance(x, z, this.outline) < (s.edge ?? 0.4)) continue;
-          if (this.obstacles.some((o) => insideRect(x, z, o, wide * 0.25))) continue;
+          if (this.obstacles.some((o) => insideRect(x, z, o, wide * 0.25)) || this.flat.some((f) => covers(f, x, z, wide * 0.4))) continue;
           this.base.put(model, x - this.origin[0], PLATFORM_HEIGHT, z - this.origin[1], rnd() * 6.28, small + rnd() * (big - small));
           i++;
         }
@@ -406,6 +409,28 @@ export class Room {
     this.special?.dispose();
     this.base.dispose();
   }
+}
+
+/** Whether a flat thing lies under a small round one. */
+function covers({ spot, model }: { spot: Spot; model: Model }, x: number, z: number, radius: number): boolean {
+  const b = model.root.opaque;
+  if (!b) return false;
+  const c = Math.cos(spot.rot);
+  const s = Math.sin(spot.rot);
+  return [[0, 0], [radius, 0], [-radius, 0], [0, radius], [0, -radius]].some(([ox, oz]) => {
+    const dx = (x + ox! - spot.x) / spot.scale;
+    const dz = (z + oz! - spot.z) / spot.scale;
+    const px = dx * c - dz * s;
+    const pz = dx * s + dz * c;
+    if (px < model.bounds.min.x || px > model.bounds.max.x || pz < model.bounds.min.z || pz > model.bounds.max.z) return false;
+    const side = (i: number, j: number) => (px - b.position[j * 3]!) * (b.position[i * 3 + 2]! - b.position[j * 3 + 2]!) - (b.position[i * 3]! - b.position[j * 3]!) * (pz - b.position[j * 3 + 2]!);
+    for (let t = 0; t < b.index.length; t += 3) {
+      const [i, j, k] = [b.index[t]!, b.index[t + 1]!, b.index[t + 2]!];
+      const [p, q, r] = [side(i, j), side(j, k), side(k, i)];
+      if ((p > 0 && q > 0 && r > 0) || (p < 0 && q < 0 && r < 0)) return true;
+    }
+    return false;
+  });
 }
 
 /** The small desks that appear when a helper sits down and vanish when it leaves. */

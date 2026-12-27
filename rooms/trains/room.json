@@ -1,0 +1,368 @@
+{
+  "name": "Tiny Trains",
+  "about": "A model railway grown to life size: moles drive the engines and hand lanterns help them. For anything about trains, transport or tinkering.",
+  "floor": {
+    "pattern": "grass",
+    "colors": [
+      "#618942",
+      "#6f9a4d",
+      "#4d7236"
+    ],
+    "scale": 1,
+    "gloss": 0,
+    "border": "#6b4630"
+  },
+  "side": "#6b4630",
+  "screen": "#ffc766",
+  "light": "#ffc27a",
+  "effect": {
+    "kind": "embers",
+    "color": "#ffb45c"
+  },
+  "stages": [
+    1,
+    10,
+    50,
+    200,
+    1000
+  ],
+  "decor": {
+    "compact": [
+      {
+        "model": "signal",
+        "at": [
+          2.25,
+          -4.35
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "firs",
+        "at": [
+          -2.3,
+          -4.35
+        ],
+        "rot": 0,
+        "scale": 0.85
+      },
+      {
+        "model": "lamp",
+        "at": [
+          -5.0,
+          2.5
+        ],
+        "rot": 0,
+        "scale": 0.9
+      },
+      {
+        "model": "luggage",
+        "at": [
+          4.85,
+          0.15
+        ],
+        "rot": -20,
+        "scale": 0.8
+      },
+      {
+        "model": "track",
+        "at": [
+          4.114,
+          2.375
+        ],
+        "rot": 60,
+        "y": 0.004
+      },
+      {
+        "model": "stop",
+        "at": [
+          -3.359,
+          3.359
+        ],
+        "rot": -135,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "flowers",
+        "at": [
+          3.116,
+          3.585
+        ],
+        "rot": 41,
+        "scale": 1,
+        "y": 0.02
+      }
+    ],
+    "show": [
+      {
+        "model": "lamp",
+        "at": [
+          -4.85,
+          3.1
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "signal",
+        "at": [
+          4.9,
+          -1.6
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "firs",
+        "at": [
+          3.1,
+          -4.0
+        ],
+        "rot": 0,
+        "scale": 0.85
+      },
+      {
+        "model": "track",
+        "at": [
+          4.114,
+          2.375
+        ],
+        "rot": 60,
+        "y": 0.004
+      },
+      {
+        "model": "stop",
+        "at": [
+          -3.359,
+          3.359
+        ],
+        "rot": -135,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "flowers",
+        "at": [
+          3.116,
+          3.585
+        ],
+        "rot": 41,
+        "scale": 1,
+        "y": 0.02
+      }
+    ],
+    "work": [
+      {
+        "model": "tower",
+        "at": [
+          -1.6,
+          -4.4
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "lamp",
+        "at": [
+          4.9,
+          2.6
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "track",
+        "at": [
+          4.114,
+          2.375
+        ],
+        "rot": 60,
+        "y": 0.004
+      },
+      {
+        "model": "track",
+        "at": [
+          -4.114,
+          2.375
+        ],
+        "rot": -60,
+        "y": 0.004
+      },
+      {
+        "model": "track",
+        "at": [
+          -4.75,
+          0.0
+        ],
+        "rot": -90,
+        "y": 0.004
+      },
+      {
+        "model": "stop",
+        "at": [
+          4.588,
+          1.229
+        ],
+        "rot": 165,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "stop",
+        "at": [
+          -4.588,
+          -1.229
+        ],
+        "rot": -195,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "flowers",
+        "at": [
+          -4.732,
+          0.414
+        ],
+        "rot": -85,
+        "scale": 1,
+        "y": 0.02
+      }
+    ],
+    "work2": [
+      {
+        "model": "signal",
+        "at": [
+          4.3,
+          -3.0
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "lamp",
+        "at": [
+          -5.0,
+          2.2
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "firs",
+        "at": [
+          -1.8,
+          -4.6
+        ],
+        "rot": 0,
+        "scale": 0.8
+      },
+      {
+        "model": "track",
+        "at": [
+          4.114,
+          2.375
+        ],
+        "rot": 60,
+        "y": 0.004
+      },
+      {
+        "model": "track",
+        "at": [
+          4.75,
+          0.0
+        ],
+        "rot": 90,
+        "y": 0.004
+      },
+      {
+        "model": "stop",
+        "at": [
+          -3.359,
+          3.359
+        ],
+        "rot": -135,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "flowers",
+        "at": [
+          4.678,
+          0.825
+        ],
+        "rot": 80,
+        "scale": 1,
+        "y": 0.02
+      },
+      {
+        "model": "stop",
+        "at": [
+          4.588,
+          -1.229
+        ],
+        "rot": 195,
+        "scale": 1,
+        "y": 0.02
+      }
+    ],
+    "any": [
+      {
+        "model": "track",
+        "at": [
+          0.0,
+          4.75
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "track",
+        "at": [
+          2.375,
+          4.114
+        ],
+        "rot": 30,
+        "y": 0.004
+      },
+      {
+        "model": "track",
+        "at": [
+          -2.375,
+          4.114
+        ],
+        "rot": -30,
+        "y": 0.004
+      }
+    ]
+  },
+  "scatter": [
+    {
+      "model": "tuft",
+      "count": 26,
+      "scale": [
+        0.8,
+        1.4
+      ],
+      "edge": 0.3
+    },
+    {
+      "model": "daisies",
+      "count": 12,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "edge": 0.4
+    },
+    {
+      "model": "pebble",
+      "count": 10,
+      "scale": [
+        0.6,
+        1.2
+      ],
+      "edge": 0.4
+    }
+  ]
+}

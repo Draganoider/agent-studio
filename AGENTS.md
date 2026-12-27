@@ -2,7 +2,7 @@
 
 A 3D place where every project has its own room and the AI agents working on it sit at their desks.
 It is for watching only. Read [`docs/DESIGN.md`](docs/DESIGN.md) before designing or building
-anything: it holds every decision made so far.
+anything: it holds every decision made so far. To make a room, [`kit/README.md`](kit/README.md) is enough.
 
 This file is the single source of rules for every agent (Claude Code, Codex, Cursor and others).
 `CLAUDE.md` only imports it, so put rules here.

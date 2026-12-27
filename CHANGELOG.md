@@ -12,6 +12,7 @@ What changed in Agent Studio, newest first. The format follows
   things in their room. A small map, a big map to arrange the rooms, name signs and a panel.
 - Agents who rest take a walk to a bench now and then, name signs hang on the front edge of their
   platform, and screens and faces turn towards the viewer.
+- The page tries downloads again and says what is wrong when it cannot open.
 - Four looks for plain workers, and `workers` in `room.json` for rooms that want more than one.
 - `npm run test:page`: drives the real page in a real browser against made-up sessions.
 - A garden around the hall: a path with lanterns, two ponds, flowers, and shadows under the trees.
@@ -21,6 +22,9 @@ What changed in Agent Studio, newest first. The format follows
   was done for the meeting room.
 - The room kit in `kit/`: guides for rooms and models, Blender helpers, a tool that builds, checks,
   photographs and previews rooms, and the chess room as a finished example.
+- A second room in the repository, a model railway, made by an agent that knew nothing but the kit. What it
+  missed there is in the kit now: a list of all functions with their defaults and costs, `kit.ts free` for
+  the places where decor fits, and bigger rugs and rails, which nothing grows through.
 - `npm start`, which builds the page when needed and opens it.
 - The project skeleton: agent instructions, this changelog and the llm-wiki.
 - Rules for ignored folders and for counting the commits of added projects.

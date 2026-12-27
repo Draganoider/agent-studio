@@ -110,7 +110,7 @@ export class Studio {
       options.demo,
     );
     this.ui.onSession = (id) => this.selectSession(id);
-    this.source = options.demo ? new DemoSource(options.build, q.has('still'), Number(q.get('more') ?? 0), q.get('try')) : new LiveSource();
+    this.source = options.demo ? new DemoSource(options.build, q.has('still'), Number(q.get('more') ?? 0), q.get('try'), q.get('tryName'), q.get('tryColor')) : new LiveSource();
     this.listen(canvas);
   }
 

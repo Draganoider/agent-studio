@@ -13,12 +13,14 @@ folder with one settings file, the models (GLB files) and the Blender script tha
 |---|---|
 | [`guide/ROOMS.md`](guide/ROOMS.md) | From a project to a finished room, step by step. **Start here.** |
 | [`guide/MODELS.md`](guide/MODELS.md) | How to build workers, helpers, furniture and props in the studio's style. |
-| [`kit.ts`](kit.ts) | The tool: `new`, `build`, `check`, `shot`, `preview`, `use`, `list`, `blend`. |
+| [`guide/FUNCTIONS.md`](guide/FUNCTIONS.md) | Every function of the kit with its defaults, and what shapes cost. |
+| [`kit.ts`](kit.ts) | The tool: `new`, `build`, `check`, `free`, `shot`, `preview`, `use`, `list`, `blend`. |
 | [`blender/studio_kit.py`](blender/studio_kit.py) | The shapes, materials, agent parts and marks for your script. |
 | [`blender/base.blend`](blender/base.blend) | The plain room's models in Blender, one collection each, for modelling by hand. |
 | [`spec.json`](spec.json) | The exact sizes, part names and limits. The check reads the same file. |
 | [`floor-plans.json`](floor-plans.json) | Where everything stands, for each size of room. |
 | [`../rooms/chess/`](../rooms/chess/) | A finished room with its script. Read it before you write yours. |
+| [`../rooms/trains/`](../rooms/trains/) | Another one, made with nothing but this kit. |
 
 ## Quick start
 

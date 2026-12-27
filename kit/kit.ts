@@ -5,11 +5,14 @@
  *   node kit/kit.ts build <room> [model ...]           runs the room's Blender script (or --blend=file.blend)
  *   node kit/kit.ts blend <room> [--out=file.blend]    puts all models into a .blend file for modelling by hand
  *   node kit/kit.ts check <room>                       says what is wrong and how to fix it
- *   node kit/kit.ts shot <room> [set ...] [--out=dir]  pictures: room, night, close, agents, models, stages, sizes, hall,
+ *   node kit/kit.ts free <room>                        where decor still fits, and how wide it may be
+ *   node kit/kit.ts shot <room> [set ...] [--out=dir]  pictures: room, night, close, agents, stages, hall; also models (one by
+ *                                                      one, best while modelling), sizes, all, a single picture (size-2),
  *                                                      or a view of your own such as "show=desk&distance=5"
  *   node kit/kit.ts preview <room>                     opens the room in the browser
  *   node kit/kit.ts use <room> <project>               gives the room to a project of the running studio
  *   node kit/kit.ts list                               all rooms
+ *   node kit/kit.ts functions                          writes guide/FUNCTIONS.md again, after the kit was changed
  *
  * <room> is a room's id, or a path to its folder.
  */
@@ -19,7 +22,7 @@ import type { AddressInfo } from 'node:net';
 import { basename, join, resolve } from 'node:path';
 import { createStudioServer } from '../server/http.ts';
 import { defaultPaths } from '../server/paths.ts';
-import { checkRoom } from './check.ts';
+import { checkRoom, freePlaces } from './check.ts';
 
 const KIT = import.meta.dirname;
 const paths = defaultPaths();
@@ -66,8 +69,10 @@ function newRoom() {
   const theme = JSON.parse(readFileSync(join(plain, 'room.json'), 'utf8')) as { name: string; about: string };
   writeFileSync(join(folder, 'room.json'), JSON.stringify({ ...theme, name, about: '' }, null, 2) + '\n');
   mkdirSync(join(folder, 'source'));
-  const script = readFileSync(join(plain, 'source', 'models.py'), 'utf8');
-  writeFileSync(join(folder, 'source', 'models.py'), script.replace(/^""".*?"""/s, `"""${name}. This began as a copy of the plain room: every model has to become this room's own."""`).replace('os.path.join(HERE, "..", "..", "..", "kit", "blender")', JSON.stringify(join(KIT, 'blender').replaceAll('\\', '/'))));
+  let script = readFileSync(join(plain, 'source', 'models.py'), 'utf8').replace(/^""".*?"""/s, `"""${name}. This began as a copy of the plain room: every model has to become this room's own."""`);
+  // A private room lives far away from the kit. A public one must not tell where this computer keeps it.
+  if (!options.has('public')) script = script.replace('os.path.join(HERE, "..", "..", "..", "kit", "blender")', JSON.stringify(join(KIT, 'blender').replaceAll('\\', '/')));
+  writeFileSync(join(folder, 'source', 'models.py'), script);
   cpSync(join(plain, 'models'), join(folder, 'models'), { recursive: true });
   console.log(`Made ${folder}\n\n1. Read ${join(KIT, 'guide', 'ROOMS.md')} and MODELS.md\n2. Edit source/models.py and room.json\n3. node kit/kit.ts build ${target}\n4. node kit/kit.ts check ${target}\n5. node kit/kit.ts shot ${target}`);
 }
@@ -123,8 +128,9 @@ function newest(dir: string): number {
 const color = () => (options.get('color') ?? '#ffb648').replace('#', '');
 
 /** Sets of pictures, each looking at one thing that can be wrong. */
-function sets(id: string, extra: string[]): Record<string, [string, string][]> {
+function sets(id: string, extra: string[], name = id): Record<string, [string, string][]> {
   const room = `preview.html?room=${id}&color=${color()}`;
+  const hall = `?demo&still&try=${id}&tryName=${encodeURIComponent(name)}&tryColor=${color()}`;
   const chunks: string[][] = [];
   for (let i = 0; i < extra.length; i += 4) chunks.push(extra.slice(i, i + 4));
   return {
@@ -153,9 +159,9 @@ function sets(id: string, extra: string[]): Record<string, [string, string][]> {
       ['quiet', `${room}&quiet=1&hour=13`],
     ],
     hall: [
-      ['hall-day', `?demo&still&try=${id}&hour=13`],
-      ['hall-night', `?demo&still&try=${id}&hour=21`],
-      ['hall-room', `?demo&still&try=${id}&room=crown&hour=13`],
+      ['hall-day', `${hall}&hour=13`],
+      ['hall-night', `${hall}&hour=21`],
+      ['hall-room', `${hall}&room=crown&hour=13`],
     ],
   };
 }
@@ -163,10 +169,10 @@ function sets(id: string, extra: string[]): Record<string, [string, string][]> {
 async function shot() {
   const folder = folderOf(target);
   const id = basename(folder);
-  const room = JSON.parse(readFileSync(join(folder, 'room.json'), 'utf8')) as { decor?: Record<string, { model: string }[]>; scatter?: { model: string }[] };
+  const room = JSON.parse(readFileSync(join(folder, 'room.json'), 'utf8')) as { decor?: Record<string, { model: string }[]>; scatter?: { model: string }[]; name?: string };
   const extra = [...new Set([...Object.values(room.decor ?? {}).flat(), ...(room.scatter ?? [])].map((d) => d.model))];
-  const all = sets(id, extra);
-  const wanted = rest.length ? rest : ['room', 'night', 'close', 'agents', 'stages', 'hall'];
+  const all = sets(id, extra, room.name);
+  const wanted = rest.includes('all') ? Object.keys(all) : rest.length ? rest : ['room', 'night', 'close', 'agents', 'stages', 'hall'];
   // Anything with a "=" in it is a view of the user's own: "show=desk&distance=5".
   wanted.filter((w) => w.includes('=')).forEach((w) => (all[w] = [[w.replace(/[^\w.-]+/g, '_'), `preview.html?room=${id}&${w}&color=${color()}&hour=13`]]));
   // One picture of a set can be taken alone: "size-2".
@@ -205,6 +211,11 @@ async function use() {
   process.exitCode = result.ok ? 0 : 1;
 }
 
+function free() {
+  for (const [plan, places] of Object.entries(freePlaces(folderOf(target)))) console.log(`${plan.padEnd(8)} ${places.map((p) => `[${p.at.join(', ')}] ${p.wide} m`).join('   ')}`);
+  console.log('\nThe middle of each free place and how wide a round thing may be there. Tall things belong at the back.');
+}
+
 function list() {
   for (const [what, root] of [['private', privateRooms], ['public', publicRooms]] as const) {
     for (const id of existsSync(root) ? readdirSync(root) : []) {
@@ -212,6 +223,13 @@ function list() {
       if (id !== 'hall' && existsSync(f)) console.log(`${what.padEnd(8)} ${id.padEnd(28)} ${(JSON.parse(readFileSync(f, 'utf8')) as { name: string }).name}`);
     }
   }
+}
+
+/** Writes the list of the kit's functions again, after one of them was changed. */
+function functions(): boolean {
+  const child = spawnSync(findBlender(), ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(KIT, 'blender', 'reference.py')], { encoding: 'utf8' });
+  console.log(`${child.stdout}\n${child.stderr}`.split(/\r?\n/).filter((l) => child.status !== 0 || l.startsWith('[kit]')).join('\n'));
+  return child.status === 0;
 }
 
 switch (command) {
@@ -222,7 +240,9 @@ switch (command) {
   case 'shot': await shot(); break;
   case 'preview': await preview(); break;
   case 'use': await use(); break;
+  case 'free': free(); break;
   case 'list': list(); break;
+  case 'functions': process.exitCode = functions() ? 0 : 1; break;
   default:
     console.log(readFileSync(import.meta.filename, 'utf8').split('*/')[0]!.replace(/^\/\*\*\n?|^ \* ?/gm, ''));
     process.exitCode = command ? 1 : 0;

@@ -1,7 +1,7 @@
 /** Says what is wrong with a room before it is used, and how to put it right. */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { outline } from '../shared/hex.ts';
+import { edgeDistance, outline } from '../shared/hex.ts';
 import { PLANS, type CellPlanName, type DecorPlace, type Place, type RoomFile } from '../shared/theme.ts';
 import { CELL, readGlb, type Glb, type Vec3 } from './glb.ts';
 
@@ -94,7 +94,11 @@ export function checkRoom(folder: string): CheckResult {
   for (const name of decor) {
     const m = models.get(name);
     if (!m) error('room.json', `The decor names a model "${name}", but there is no models/${name}.glb.`);
-    else if (!SPEC.models[name]) checkModel(name, m, { required: false, nodes: [], about: '', ...SPEC.decor }, error, warning);
+    else if (!SPEC.models[name]) {
+      // Something flat may run through the whole room, like a rug or rails.
+      const size: Vec3 = m.max[1]! - m.min[1]! <= 0.25 ? [7, 0.25, 7] : SPEC.decor.size;
+      checkModel(name, m, { required: false, nodes: [], about: '', ...SPEC.decor, size }, error, warning);
+    }
   }
   for (const name of workers) {
     const m = models.get(name);
@@ -280,10 +284,9 @@ function round(name: string, place: Place, x: number, z: number, radius: number)
   return { name, cells };
 }
 
-function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>, error: Say, warning: Say) {
+/** What stands on one spot of the room, what agents need there, and the seats of helpers. */
+function floorOf(plan: CellPlanName, models: Map<string, Glb>) {
   const p = PLANS[plan];
-  const list: (DecorPlace & { rot: number })[] = [...(room.decor?.[plan] ?? []), ...(room.decor?.any ?? [])].map((d) => ({ ...d, rot: d.rot ?? 0 }));
-  const poly = outline([[0, 0]], 5.7);
   const fixed: (Footprint | null)[] = [];
   const free: Footprint[] = [];
   for (const n of ['prop', 'whiteboard', 'cabinet', 'machine', 'sofa'] as const) if (p[n]) fixed.push(footprint(`the ${n}`, p[n], models.get(n)));
@@ -297,7 +300,46 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
   if (p.machine) free.push(round('the place in front of the machine', p.machine, 0.3, 1.15, 0.35));
   if (p.sofa) free.push(round('the place in front of the sofa', p.sofa, 0, 0.9, 0.4));
   // Subagents take these seats in turn, the first ones most often.
-  const seats = p.helpers.map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
+  const seats = p.helpers.slice(0, 6).map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
+  return { fixed, free, seats };
+}
+
+const decorOf = (room: RoomFile, plan: CellPlanName): (DecorPlace & { rot: number })[] => [...(room.decor?.[plan] ?? []), ...(room.decor?.any ?? [])].map((d) => ({ ...d, rot: d.rot ?? 0 }));
+
+/** The widest free places of every floor plan, with the furniture that the room has now. */
+export function freePlaces(folder: string): Record<CellPlanName, { at: [number, number]; wide: number }[]> {
+  const room = JSON.parse(readFileSync(join(folder, 'room.json'), 'utf8')) as RoomFile;
+  const models = new Map<string, Glb>();
+  for (const n of readdirSync(join(folder, 'models'))) if (n.endsWith('.glb')) models.set(n.slice(0, -4), readGlb(join(folder, 'models', n)));
+  const poly = outline([[0, 0]], 5.5);
+  const plans = ['compact', 'show', 'work', 'work2'] as const;
+  return Object.fromEntries(
+    plans.map((plan) => {
+      const { fixed, free, seats } = floorOf(plan, models);
+      const decor = decorOf(room, plan).filter((d) => !d.y && (models.get(d.model)?.max[1] ?? 0) > 0.12);
+      const taken = [...fixed, ...free, ...seats, ...decor.map((d) => footprint(d.model, d, models.get(d.model)))].flatMap((o) => [...(o?.cells ?? [])]);
+      const points = [...new Set(taken)].map((c) => c.split(',').map((n) => (Number(n) + 0.5) * CELL) as [number, number]);
+      const places: { at: [number, number]; wide: number }[] = [];
+      for (let x = -6; x <= 6; x += 0.1) {
+        for (let z = -6; z <= 6; z += 0.1) {
+          if (!within(x, z, poly)) continue;
+          let r = edgeDistance(x, z, poly);
+          for (const [px, pz] of points) r = Math.min(r, Math.hypot(x - px, z - pz) - CELL * 0.6);
+          if (r > 0.3) places.push({ at: [Number(x.toFixed(2)), Number(z.toFixed(2))], wide: Math.floor(r * 20) / 10 });
+        }
+      }
+      places.sort((a, b) => b.wide - a.wide);
+      const best: typeof places = [];
+      for (const c of places) if (best.length < 6 && best.every((o) => Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1]) > (o.wide + c.wide) / 2)) best.push(c);
+      return [plan, best];
+    }),
+  ) as Record<CellPlanName, { at: [number, number]; wide: number }[]>;
+}
+
+function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>, error: Say, warning: Say) {
+  const list = decorOf(room, plan);
+  const poly = outline([[0, 0]], 5.7);
+  const { fixed, free, seats } = floorOf(plan, models);
   const decor: Footprint[] = [];
   for (const d of list) {
     const m = models.get(d.model);
@@ -313,7 +355,7 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
     if (d.y) continue;
     for (const o of [...fixed, ...decor]) if (o && shared(own, o) > 0.05) warning(at, `${name} stands inside ${o.name} (${f(shared(own, o))} m² of the same floor).`);
     // Rugs and floor lines are fine under a helper, so only things with some height count.
-    if (m.max[1]! - m.min[1]! > 0.12) for (const o of seats.slice(0, 6)) if (shared(own, o) > 0.05) warning(at, `${name} stands on ${o.name}: a helper would sit in it.`);
+    if (m.max[1]! - m.min[1]! > 0.12) for (const o of seats) if (shared(own, o) > 0.05) warning(at, `${name} stands on ${o.name}: a helper would sit in it.`);
     for (const o of free) if (shared(own, o) > 0.02) error(at, `${name} blocks ${o.name}, so agents would walk into it.`);
     decor.push(own);
   }

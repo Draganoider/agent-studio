@@ -27,6 +27,17 @@ looks. What went wrong in rooms that passed it:
 - Bounding boxes call a small thing lying beside the prop a collision. The check therefore compares the
   floor squares that a model really covers between ankle and head height.
 
+## Is the kit enough?
+
+To find out, an agent that knew nothing about the studio got the kit and one sentence ("a model railway") and
+built `rooms/trains`. All 23 models were built at the first try, and the room took three rounds of pictures.
+It had to read the kit's source for the defaults of functions, which way `spin_` turns, how wide the free places
+are and what a shape costs. The guide says all of that now. Eight more rooms were made the same way.
+
+What builders reported again and again, in the order of how much time it cost: too many triangles in small round
+parts, hats and hoods over faces, decor on seats or in ways, glow that turns white at night, and a dark, empty strip
+where the cells of a bigger room meet.
+
 ## Costs
 
 A finished room has 60,000 to 130,000 triangles and 3 to 5 MB of models, and is drawn with about 10 to 25

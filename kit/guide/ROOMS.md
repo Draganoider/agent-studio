@@ -22,7 +22,8 @@ Pick **five to seven colours**: a dark, a middle and a light one of the main mat
 one metal, one light neutral. Check that the floor is clearly lighter or darker than the furniture.
 
 Look at the rooms that exist (`node kit/kit.ts list`, then `shot`) and be different from them in the main
-colour, the floor and the outline of the prop.
+colour, the floor and the outline of the prop. The names of private rooms tell what somebody works on, so they
+do not belong into a public room.
 
 Use original designs only. Nothing may be copied from an existing game, film or brand.
 
@@ -109,18 +110,20 @@ x goes right, z comes towards the viewer. `rot` is where the front points: 0 to 
 
 A room has to look good in all three sizes, because the user can change the size at any time. The
 furniture stands in the same places in every room (see [`floor-plans.json`](../floor-plans.json)), so that
-agents find their way. **Your decor goes into the gaps.** Good places in most plans:
+agents find their way. **Your decor goes into the gaps.** `node kit/kit.ts free <id>` lists them for your furniture, with
+how wide each one is. Good places in most plans, and the width that nearly always fits:
 
 | Plan | Free places `[x, z]` |
 |---|---|
-| `compact` | `[2.25, -4.35]`, `[-2.35, -4.75]` behind, `[-5.0, 2.4]` left, `[4.85, 0.15]` right (flat or small) |
-| `show` | `[-4.85, 3.1]`, `[4.9, -1.6]`, `[2.75, -4.1]` |
-| `work` | `[-1.6, -4.5]`, `[4.9, 2.6]` |
-| `work2` | `[4.3, -3.0]`, `[-5.0, 2.2]` |
+| `compact` | `[2.2, -4.5]` and `[-2.4, -4.5]` behind (0.9 m), `[-4.8, 2.4]` left (0.9 m), `[2.9, 3.7]` in front, low (1.5 m) |
+| `show` | `[3.8, -2.4]` (2.0 m), `[-2.9, -3.8]` (1.2 m), `[-0.6, 4.8]` low (1.8 m) |
+| `work` | `[0.9, 4.1]` low (2.5 m), `[4.1, 0.9]` (2.3 m), `[-1.8, -4.0]` and `[1.7, -4.3]` (1.6 m) |
+| `work2` | `[2.1, -3.6]` (2.3 m), `[4.2, 0.6]` (2.2 m), `[-1.7, -4.2]` (1.7 m), `[0, 5.0]` low (1.6 m) |
 
 Flat things such as a rug, a painted circle or a puddle may lie under furniture and agents: give them `"y": 0.004`.
-A room's cells can be joined in any direction, so the strip between two cells stays free of decor; `scatter`
-(tufts, crumbs, bones) does reach it.
+They may be up to 7 m long. `scatter` keeps off them, and off everything that stands. A room's cells can be joined in
+any direction, so the strip between two cells stays free of decor; `scatter` (tufts, crumbs, bones) does reach it.
+Put something with a `light` near the strip in `show` and `work`, or it is a dark gap at night.
 
 The viewer looks down from the front at about 40 degrees. Tall things belong at the back (small z), and
 the front of the room (z above 3) stays low, or it hides the agents.
@@ -140,6 +143,9 @@ the front of the room (z above 3) stays low, or it hides the agents.
    - At night (`room-night.png`): is there warm light in the room? Is anything a white spot?
    - Stages (`stages.png`): is every stage clearly more than the one before?
    - Sizes 2 and 3 (`shot <id> sizes`): are there large empty floors? Add decor to those plans.
+
+Plain `shot` takes the pictures that show the whole room. While you model, `shot <id> models` is better: it shows every
+model alone. `shot <id> all` takes everything, and a name such as `size-2` or `models-prop` takes just that one.
 
 ## 7. Put it into the studio
 

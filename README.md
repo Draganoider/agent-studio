@@ -17,7 +17,9 @@ like real employees. You watch; you do not control anything.
 
 | | |
 |---|---|
-| ![The chess room at night](docs/images/room-chess.jpg) | ![The lounge in the evening](docs/images/lounge.jpg) |
+| ![The chess room at night](docs/images/room-chess.jpg) | ![The model railway by day](docs/images/room-trains.jpg) |
+
+![The lounge in the evening](docs/images/lounge.jpg)
 
 ## Start it
 

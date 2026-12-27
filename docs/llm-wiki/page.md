@@ -61,7 +61,7 @@ Parameters for the address, for looking at one thing:
 | `demo` | Made-up projects and sessions, no server needed |
 | `still` | With `demo`: nothing changes by itself, so that two pictures can be compared |
 | `more=18` | With `demo`: that many extra sessions |
-| `try=<room>` | With `demo`: puts that room in the place of the chess room |
+| `try=<room>` | With `demo`: puts that room in the place of the chess room (`tryName`, `tryColor`) |
 | `hour=21.5` | A fixed time of day |
 | `room=<id>`, `session=<id>`, `map` | Starts there; `lounge`, `meeting` and `visitors` are rooms too |
 | `news=480` | Starts the meeting for the last 480 minutes |

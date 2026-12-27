@@ -50,7 +50,7 @@ Daylight makes colours lighter than their number, floors most of all. Choose the
 
 ![A few related colours](images/colour.jpg)
 
-**Made to be seen from above.** The camera looks down at 45 degrees. A roof hides everything below it. Put
+**Made to be seen from above.** The camera looks down at about 40 degrees. A roof hides everything below it. Put
 the content on open steps, tilt it to the viewer, and give the top of each thing something to look at.
 
 ![The camera looks from above](images/roof.jpg)
@@ -60,7 +60,9 @@ be a crystal ball in a stand, a chair a throne, a cabinet a tomb with drawers.
 
 ## The shapes
 
-Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it is the middle of the bottom.
+Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it is the middle of the bottom. **`cyl` and
+`rock` are the other way round:** they stand on `at`, so a cylinder that lies on its side needs `base=False`. Every function
+with its defaults, and what shapes cost, is in [FUNCTIONS.md](FUNCTIONS.md).
 
 | Function | Makes |
 |---|---|
@@ -73,7 +75,7 @@ Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it 
 | `slab([(x, y), ...], h, at, m)` | The same lying on the floor. |
 | `tube([points], r, m, smooth_path, r2)` | A bar along points: pipes, cables, horns, branches. |
 | `ring(R, r, at, m, rot, flat)` | A torus: tyres, handles, collars. |
-| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. Keep some `thick`: with 0 it can only be seen from one side. |
+| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. Keep some `thick`: with 0 it can only be seen from one side. It gets thicker to one side only. |
 | `loft(fn, nu, nv, m)` | A closed body from `fn(u, v)`: `u` goes along it, `v` around it. Animals, bottles, boats. |
 | `rock(size, at, m, seed, rough)` | A faceted stone or a bush. |
 | `quad(w, h, at, m)` | A flat plate: only for `screen` and `board`. |
@@ -81,7 +83,8 @@ Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it 
 | `arc(R, a0, a1, n)` | Points on a circle, for prism, slab and tube. |
 | `curve(points, steps, closed)` | A smooth line through your points, for the same three. |
 
-`with place(at, rot, scale):` moves, turns and scales everything inside it, and can be nested.
+`with place(at, rot, scale):` moves, turns and scales everything inside it, and can be nested. Inside `with node(name, at):`
+you still use the coordinates of the whole model; `at` is only the point that the part turns around.
 Write small functions for things you use twice (`cup(...)`, `bone(...)`) and build them with a random
 size and angle: ten different books look alive, ten equal ones look like a mistake. Use
 `rnd = random.Random(3)` so that every build is the same.
@@ -98,14 +101,15 @@ behind glass look dull: give them a little glow (0.2 to 0.4).
 | `with node("board", at): quad(...)` | The same for the whiteboard, `name="board"`. |
 | `with node("lever", pivot):` | The machine's lever. Agents pull it at (0.55, −0.35, 1.35), and it turns around the pivot. |
 | `with node("drawer", at):` | The cabinet's drawer: slides 0.35 to the front. |
-| `with node("spin_x", pivot):` | Turns around the upright axis by itself. Also `roll_` (like a wheel seen from the front), `bob_` (floats up and down), `sway_` (like a plant), `pulse_` (grows and shrinks). Two or three per room. A `roll_` part turns around the front axis of the whole model, so a fan that is tilted would wobble. Agents have no such parts. |
+| `with node("spin_x", pivot):` | Turns around the upright axis by itself, once in 7 s, against the clock seen from above: a train on it drives that way. Also `roll_` (like a wheel seen from the front, against the clock, 4.5 s), `bob_` (floats 6 cm up and down), `sway_` (like a plant, 3 degrees), `pulse_` (grows and shrinks by 3%). Two or three per room. A `roll_` part turns around the front axis of the whole model, so a fan that is tilted would wobble. Agents have no such parts. |
 | `light(at, color, power, radius)` | A lamp: lights the floor and everything near it when it is dark. Free. Power 0.5 to 1.5, radius 2 to 5. Put one at everything that glows. |
-| `effect(kind, at, color, rate)` | Particles that come out here. One or two per room. |
+| `effect(kind, at, color, rate)` | Particles that come out here. One or two per room. `confetti` has its own colours. |
 | `mat(..., name="project")` | Takes the project's colour, also `project_dark`, `project_light`. |
 
 ## Furniture: what has to fit
 
-Exact numbers are in `spec.json`. In script coordinates:
+Exact numbers are in `spec.json`. Of a desk, a chair and the machine the viewer sees the +x side, of the sofa the −x
+side: put the nice things there. In script coordinates:
 
 - **desk**: top at z = 0.74. The agent sits at the front (y = −0.8), its hands type at (±0.17, −0.24, 0.80),
   so the keyboard belongs there. The screen stands at the back (y about 0.2), its middle at z about 1.24. Nothing
@@ -160,11 +164,13 @@ def helper():
 
 - **The head is as big as the body.** 0.74 wide and 0.64 high without hat. It carries the character: a hood, a
   helmet, horns, a crown, a screen for a face. It is seen from above, so the top of the head matters most. Hair and
-  brims that stick out to the front hide the face when the agent looks down at its desk.
+  brims that stick out to the front hide the face when the agent looks down at its desk. The "?" sign is held in front
+  of the head: a hat that reaches more than 0.25 from the middle there sticks through it.
 - **The body** is about 0.6 wide at the hip, 0.62 high, narrower at the shoulders. It must end above z = 0
   (its own zero), or the feet disappear in it.
 - **Eyes** are two dark ovals just outside the face: move them with `y` until they touch it. Other eyes: build
   your own inside `with eyes_node(z=0.3):`.
+- **A belt** made with `ring` sinks into a `blob` body. A flat `blob` a little wider than the body works better.
 - **The scarf** is worn by every agent, because it shows the tool: orange for Claude Code, teal for Codex. It
   has to be seen from all sides. If there is a cape, hair or a hood, make the scarf thicker or put it on top.
 - **Hands** are balls of 0.115, or your own shape: `hands(METAL, kind=lambda side: box(...))`. The same for feet.
@@ -186,7 +192,7 @@ cheering, resting, and from behind.
 | A prop nobody recognises | Too many small parts. Make its most typical shape 30% bigger and drop the rest. |
 | A white spot at night | Glow above 4, or a large white surface next to a lamp. |
 | Dark, dull room at night | No `light(...)`. Give the prop, the special place and one decor model one each. |
-| The check counts too many triangles | Many small copies of a round thing. Give it fewer `sides`. The kit lowers detail for small things by itself. |
+| The check counts too many triangles | Many small copies of a round thing. Give it fewer `sides`, `seg=1` or `bevel=0` ([costs](FUNCTIONS.md#what-shapes-cost)). The number is for one spot (one cell) with its furniture and decor. |
 
 ## Modelling by hand
 

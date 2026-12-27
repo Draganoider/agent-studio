@@ -36,7 +36,7 @@ const PROJECTS: Plan[] = [
   ['crown', 'Castle and Crown', '#7fb2ff', 'chess', [[1, 0]], 128, 'active'],
   ['boats', 'Paper Boats', '#ffb347', 'plain', [[-1, 0], [-2, 0]], 640, 'active'],
   ['moon', 'Moon Garden', '#b48cff', 'plain', [[-1, 1]], 32, 'active'],
-  ['trains', 'Tiny Trains', '#ff7a6b', 'plain', [[1, -1]], 210, 'active'],
+  ['trains', 'Tiny Trains', '#ff7a6b', 'trains', [[1, -1]], 210, 'active'],
   ['reef', 'Pixel Reef', '#48d0c4', 'plain', [[2, 0], [1, 1]], 1400, 'active'],
   ['owl', 'Owl Radio', '#ffd65c', 'plain', [[-1, 2]], 12, 'active'],
   ['kite', 'Weather Kite', '#8fe07a', 'plain', [[2, -1]], 74, 'active'],
@@ -91,12 +91,14 @@ export class DemoSource implements Source {
     more = 0,
     /** Shows this room in the place of the chess room, for trying it out. */
     tryRoom: string | null = null,
+    tryName: string | null = null,
+    tryColor: string | null = null,
   ) {
     let seed = 20;
     this.rnd = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647);
     const now = Date.now();
     this.projects = PROJECTS.map(([id, name, color, theme, cells, count, status]) => ({
-      id, name, color, theme: id === 'crown' && tryRoom ? tryRoom : theme, themeVersion: '1', cells, pinned: id === 'crown', status, count, counts: 'commits', period: 'total',
+      id, theme: id === 'crown' && tryRoom ? tryRoom : theme, name: id === 'crown' && tryName ? tryName : name, color: id === 'crown' && tryColor ? `#${tryColor}` : color, themeVersion: '1', cells, pinned: id === 'crown', status, count, counts: 'commits', period: 'total',
       lastWorkAt: now - (status === 'active' ? 0 : status === 'quiet' ? 9 * DAY : 40 * DAY),
     }));
     const extra: Seat[] = Array.from({ length: more }, (_, i) => {

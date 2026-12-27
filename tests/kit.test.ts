@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkRoom } from '../kit/check.ts';
+import { checkRoom, freePlaces } from '../kit/check.ts';
 
 const rooms = join(import.meta.dirname, '..', 'rooms');
 
@@ -21,7 +22,41 @@ function copy(change: (folder: string, room: Record<string, unknown>) => void) {
 }
 
 test('the rooms in the repository pass the check', () => {
-  for (const id of ['chess', 'plain']) assert.deepEqual(checkRoom(join(rooms, id)).findings.filter((f) => f.level === 'error'), [], id);
+  const all = readdirSync(rooms).filter((id) => id !== 'hall' && existsSync(join(rooms, id, 'room.json')));
+  assert.ok(all.length >= 3);
+  for (const id of all) assert.deepEqual(checkRoom(join(rooms, id)).findings.filter((f) => f.level === 'error'), [], id);
+});
+
+test('the scripts of the rooms in the repository find the kit on every computer', () => {
+  for (const id of readdirSync(rooms)) {
+    const f = join(rooms, id, 'source', 'models.py');
+    if (existsSync(f)) assert.doesNotMatch(readFileSync(f, 'utf8'), /[A-Z]:[\\/]|\/(Users|home)\//, id);
+  }
+});
+
+test('a new room is a copy of the plain one that knows where the kit is', () => {
+  const home = mkdtempSync(join(tmpdir(), 'agent-studio-home-'));
+  const run = spawnSync(process.execPath, [join(rooms, '..', 'kit', 'kit.ts'), 'new', 'moon-base', '--name=Moon base'], { encoding: 'utf8', env: { ...process.env, AGENT_STUDIO_HOME: home } });
+  const folder = join(home, 'rooms', 'moon-base');
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal((JSON.parse(readFileSync(join(folder, 'room.json'), 'utf8')) as { name: string }).name, 'Moon base');
+  const script = readFileSync(join(folder, 'source', 'models.py'), 'utf8');
+  assert.ok(/\/kit\/blender"\)/.test(script) && !script.includes('"kit", "blender"'), 'the script needs the full path of the kit');
+  assert.deepEqual(checkRoom(folder).findings.filter((f) => f.level === 'error'), []);
+  rmSync(home, { recursive: true });
+});
+
+test('decor that keeps to the free places passes the check', () => {
+  const places = freePlaces(join(rooms, 'chess'));
+  for (const plan of ['compact', 'show', 'work', 'work2'] as const) {
+    const [widest] = places[plan];
+    assert.ok(widest && widest.wide > 1.2, plan);
+    const findings = copy((_, room) => {
+      const decor = room.decor as Record<string, unknown[]>;
+      decor[plan] = [...(decor[plan] ?? []), { model: 'topiary', at: widest.at }];
+    });
+    assert.deepEqual(findings.filter((f) => f.where.endsWith(plan)), [], plan);
+  }
 });
 
 test('a folder without settings, or with broken ones, is explained instead of crashing', () => {
