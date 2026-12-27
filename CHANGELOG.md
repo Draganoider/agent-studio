@@ -15,6 +15,8 @@ What changed in Agent Studio, newest first. The format follows
 - An opening view that shows all rooms as large as possible, sun patches that wander over the floor by day,
   lamps that go on at dusk, and a shelf with books and toys until projects are archived.
 - The page tries downloads again and says what is wrong when it cannot open.
+- Clicks, the keyboard's place and half-filled forms survive redraws, a new project's folder is checked at once,
+  and the buttons of a form are always in sight.
 - Four looks for plain workers, and `workers` in `room.json` for rooms that want more than one.
 - `npm run test:page`: drives the real page in a real browser against made-up sessions.
 - A garden around the hall: a path with lanterns, two ponds, flowers, and shadows under the trees.

@@ -322,6 +322,8 @@ without touching the decisions above.
   that two plain rooms can be told apart.
 - Archived projects stand on the shelf as a tiny version of their signature prop.
 - On both maps and in lists, a hexagon is a project, a pulsing dot is work and a moon is rest.
+- The folder of a new project is checked before its form opens. A form with changes is still there when the
+  map is closed and opened again; "All rooms" drops it. Esc is pressed too easily to lose work.
 - In the big map a click on a room jumps to it. Changing it is behind its own button, so that nobody
   moves a room by accident.
 

@@ -33,8 +33,8 @@ npm start
 The first start builds the page and opens `http://127.0.0.1:4820`. Only your own computer can open it.
 To look around with made-up projects first, run `npm start -- --demo`.
 
-Sessions of folders that you have not added yet sit in the visitors area. Open the map (top right, or the
-button at the top) to give a folder a room, or to ignore it. Ignored folders are left alone completely:
+Sessions of folders that you have not added yet sit in the visitors area. Open the map with the
+button at the top to give a folder a room, or to ignore it. Ignored folders are left alone completely:
 their session files are not opened.
 
 Set `AGENT_STUDIO_PORT` to use another port. Your projects, settings and own rooms are kept in

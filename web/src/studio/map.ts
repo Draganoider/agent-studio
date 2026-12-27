@@ -38,8 +38,8 @@ function lines(name: string, limit: number): string[] {
   let a = words.shift() ?? '';
   while (words.length && (a + ' ' + words[0]).length <= limit) a += ' ' + words.shift();
   let b = words.join(' ');
-  if (a.length > limit + 3) a = a.slice(0, limit + 2) + '…';
-  if (b.length > limit + 3) b = b.slice(0, limit + 2) + '…';
+  if (a.length > limit + 2) a = a.slice(0, limit) + '…';
+  if (b.length > limit + 2) b = b.slice(0, limit).trimEnd() + '…';
   return b ? [a, b] : [a];
 }
 
@@ -52,15 +52,20 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
       const k = cellKey(c);
       if (used.has(k) || RESERVED.has(k)) continue;
       const open = o.pick?.free.has(k);
-      root.append(svg('path', { d: path(outline([c], 5.4)), class: open ? 'cell open' : 'cell', onclick: open ? () => o.pick!.onPick(c) : undefined }));
+      root.append(svg('path', { d: path(outline([c], 5.4)), key: k, class: open ? 'cell open' : 'cell', onclick: open ? () => o.pick!.onPick(c) : undefined }));
     }
   }
+  // The small map is a button itself, which opens the big one.
+  const go = (id: string) => (e: Event) => {
+    e.stopPropagation();
+    o.onRoom?.(id);
+  };
   const place = (c: Cell, name: string) => {
     const [x, z] = cellCenter(c);
     const id = name.toLowerCase();
-    const look = { class: `cell place${o.selected === id ? ' selected' : ''}`, onclick: o.pick ? undefined : () => o.onRoom?.(id) };
+    const look = { key: id, class: `cell place${o.selected === id ? ' selected' : ''}`, onclick: o.pick ? undefined : go(id) };
     root.append(name === 'Lounge' ? svg('circle', { cx: 0, cy: 0, r: 5.6, ...look }) : svg('path', { d: path(outline([c], 5.4)), ...look }));
-    if (o.names) root.append(svg('text', { x, y: z + 0.5, class: 'place' }, name));
+    if (o.names) root.append(svg('text', { x, y: z + 0.5, key: `${id}-name`, class: 'place' }, name));
   };
   place(LOUNGE, 'Lounge');
   place(MEETING, 'Meeting');
@@ -68,7 +73,7 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
   for (const { project: p, busy, resting } of o.rooms) {
     if (p.status === 'archived') continue;
     const off = o.match ? !o.match.has(p.id) : false;
-    const g = svg('g', { class: `room ${p.status}${busy ? ' busy' : ''}${off ? ' off' : ''}${o.selected === p.id ? ' selected' : ''}${o.pick ? ' still' : ''}`, style: `--c:${p.color}`, onclick: o.pick ? undefined : () => o.onRoom?.(p.id) });
+    const g = svg('g', { key: `room-${p.id}`, class: `room ${p.status}${busy ? ' busy' : ''}${off ? ' off' : ''}${o.selected === p.id ? ' selected' : ''}${o.pick ? ' still' : ''}`, style: `--c:${p.color}`, onclick: o.pick ? undefined : go(p.id) });
     g.append(svg('path', { d: path(outline(p.cells)) }));
     if (o.names) {
       const { x, z, wide } = middle(p.cells);
@@ -85,7 +90,7 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
   if (o.pick?.chosen.length) {
     const { x, z, wide } = middle(o.pick.chosen);
     const words = lines(o.pick.name, wide ? 16 : 10);
-    root.append(svg('g', { class: 'chosen' }, svg('path', { d: path(outline(o.pick.chosen)) }), ...words.map((w, i) => svg('text', { x, y: z + 0.6 + (i - (words.length - 1) / 2) * 1.9 }, w))));
+    root.append(svg('g', { key: 'chosen', class: 'chosen' }, svg('path', { d: path(outline(o.pick.chosen)) }), ...words.map((w, i) => svg('text', { x, y: z + 0.6 + (i - (words.length - 1) / 2) * 1.9 }, w))));
   }
   return root;
 }

@@ -86,6 +86,18 @@ let page: Awaited<ReturnType<typeof browser.page>>;
 const js = <T,>(code: string): Promise<T> => page.evaluate(code) as Promise<T>;
 const click = (selector: string, words = '') =>
   js(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.textContent.includes(${JSON.stringify(words)})); if (!e) throw new Error('nothing to click: ${selector} ${words}'); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); })()`);
+const type = (field: string, text: string) =>
+  js(`(() => { const i = document.querySelector('.big-map input[name=${field}]'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+const submit = () => js(`document.querySelector('.big-map input[name=path]').form.requestSubmit()`);
+/** A click as a hand makes it: the button is down for a moment. */
+async function slowClick(selector: string, hold: number) {
+  const [x, y] = await js<[number, number]>(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+  const mouse = (t: string, o = {}) => page.send('Input.dispatchMouseEvent', { type: t, x, y, ...o });
+  await mouse('mouseMoved');
+  await mouse('mousePressed', { button: 'left', buttons: 1, clickCount: 1 });
+  await sleep(hold);
+  await mouse('mouseReleased', { button: 'left', clickCount: 1 });
+}
 async function until(what: string, code: string, seconds = 12) {
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
@@ -145,16 +157,41 @@ try {
     assert.equal(settings().projects[0]!.name, 'Paper boats');
   });
   await step('a second project is added by its folder', async () => {
-    await js(`(() => { const i = document.querySelector('.big-map input[name=path]'); i.value = ${JSON.stringify(garden)}; i.form.requestSubmit(); })()`);
+    // Windows copies a path with quotes around it.
+    await type('path', `"${garden}"`);
+    await submit();
+    await until('the form is there', `document.querySelector('.editor input[name=name]')?.value === 'Moon garden'`);
     await click('.big-map button', 'Large');
     await click('.big-map button', 'Build the room');
     await until('the room is there', `studio.rooms.has('moon-garden') && !document.querySelector('.editor')`);
     assert.equal(settings().projects[1]!.cells.length, 3);
   });
   await step('a folder that does not exist is refused with words', async () => {
-    await js(`(() => { const i = document.querySelector('.big-map input[name=path]'); i.value = ${JSON.stringify(join(root, 'nowhere'))}; i.form.requestSubmit(); })()`);
-    await click('.big-map button', 'Build the room');
+    await type('path', join(root, 'nowhere'));
+    await submit();
     await until('an error is shown', `document.querySelector('.big-map .error')`);
+    assert.equal(await js(`document.querySelector('.editor')`), null, 'nobody fills in a form for it');
+    assert.equal(await js(`document.querySelector('.big-map input[name=path]').value`), join(root, 'nowhere'), 'what was typed is still there');
+    await type('path', garden);
+    await submit();
+    await until('it says that there is a room already', `document.querySelector('.big-map .error')?.textContent.includes('already')`);
+  });
+  await step('a slow click, the keyboard and a half-filled form survive the redraws', async () => {
+    await js(`document.activeElement.blur()`);
+    await js(`document.querySelector('.big-map .edit').focus()`);
+    // The first room, and long enough for several redraws while the button is down.
+    await slowClick('.big-map .comb g.room path', 2600);
+    await until('the click counts', `!document.querySelector('.big-map.on') && document.querySelector('.panel.on')`, 3);
+    await slowClick('.panel .actions button', 2600);
+    await until('the editor opens', `document.querySelector('.big-map.on .editor')`, 3);
+    await type('name', 'Half a name');
+    await js(`document.querySelector('.editor .themes button').focus()`);
+    await sleep(2200);
+    assert.ok(await js(`document.activeElement.matches('.editor .themes button')`), 'the keyboard is where it was');
+    await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await until('the map is closed', `!document.querySelector('.big-map.on')`);
+    await click('button', 'Map');
+    assert.equal(await js(`document.querySelector('.editor input[name=name]')?.value`), 'Half a name');
     await click('.big-map button', 'All rooms');
   });
   await step('a room is made bigger, moved, renamed and pinned', async () => {

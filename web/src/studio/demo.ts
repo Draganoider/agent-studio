@@ -209,6 +209,7 @@ export class DemoSource implements Source {
   }
 
   async act(a: StudioAction): Promise<ActionResult> {
+    if (a.type === 'check') return { ok: true };
     const p = 'id' in a ? this.projects.find((x) => x.id === a.id) : undefined;
     if (a.type === 'add') {
       const id = `new-${++this.n}`;

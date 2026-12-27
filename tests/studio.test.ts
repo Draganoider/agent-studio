@@ -148,6 +148,22 @@ test('an ignored folder gets no room, no visitor and no commit count', async () 
   assert.deepEqual(s.state().sessions, []);
 });
 
+test('a folder is judged before anybody fills in a form for it', async () => {
+  const work = home.folder('work');
+  const boats = home.folder('paper-boats');
+  const s = make();
+  await s.act({ type: 'ignore', path: work });
+  const check = (path: string) => s.act({ type: 'check', path });
+  assert.deepEqual(await check(boats), { ok: true });
+  assert.deepEqual(await check(` "${boats}" `), { ok: true }, 'as Windows copies it');
+  assert.match((await check(join(boats, 'nowhere'))).error!, /no such folder/);
+  assert.match((await check(work)).error!, /ignore list/);
+  assert.match((await check(join(work, 'nowhere'))).error!, /ignore list/, 'the disk is not asked about an ignored folder');
+  assert.equal(s.state().projects.length, 0);
+  await s.act(add(boats));
+  assert.match((await check(boats)).error!, /already has a room/);
+});
+
 test('a settings file that cannot be read shows nothing instead of forgetting the ignore list', async () => {
   const work = home.folder('work');
   const first = make();

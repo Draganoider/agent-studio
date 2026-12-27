@@ -648,7 +648,10 @@ export class Studio {
     if (this.stage.frames % 15 === 0) this.signs.covered = this.ui.covered();
     if (document.body.dataset.at !== (this.selected ?? '')) document.body.dataset.at = this.selected ?? '';
     this.signs.update(this.stage.camera, turn, distance, innerWidth, innerHeight, dt);
-    this.ui.setZoomed(distance < (this.homeView.distance ?? 100) * 0.72);
+    const home = this.homeView;
+    const zoomed = distance < (home.distance ?? 100) * 0.72;
+    const away = Math.abs(turn - (home.turn ?? 0)) > 0.3 || Math.hypot(this.rig.view.x - (home.x ?? 0), this.rig.view.z - (home.z ?? 0)) > 9;
+    this.ui.setZoomed(zoomed, zoomed || away);
     this.hoverAge += dt;
     if (this.hoverAge > 0.08) {
       this.hoverAge = 0;

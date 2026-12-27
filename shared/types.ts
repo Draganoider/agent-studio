@@ -103,6 +103,8 @@ export interface Report {
 
 /** Changes the page may ask for. They only touch the app's own settings. */
 export type StudioAction =
+  /** Changes nothing: may this folder get a room? */
+  | { type: 'check'; path: string }
   | { type: 'add'; key?: string; path?: string; name: string; color: string; theme: string; cells: Cell[]; counts: Counts; period: Period }
   | { type: 'update'; id: string; name?: string; color?: string; theme?: string; cells?: Cell[]; pinned?: boolean; counts?: Counts; period?: Period }
   | { type: 'archive'; id: string }

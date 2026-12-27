@@ -47,6 +47,9 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
   it off (`forgetAgents`). Freeing it earlier makes three.js upload it again and never free it.
 - **The opening view depends on the rooms and on the window** (`fitWindow`). Both it and the limit for zooming
   out have to be worked out again when either changes, or outer rooms are cut off in a narrow window.
+- **Redraws keep the elements that are there** (`fill` in `words.ts`). Panel and map are described anew about once a
+  second, and at first replaced every button. A click whose button went away between press and release did
+  nothing (6 of 40 on the big map), and the keyboard lost its place. Things in a list that changes need a `key`.
 - **Signs of other rooms are hidden when they would cover the open one.** That is on purpose, not a lost sign.
 - **The page stops drawing when it is hidden**, and draws about 60 pictures a second when the camera is
   still, even on a faster monitor.

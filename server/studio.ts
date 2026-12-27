@@ -7,7 +7,7 @@ import { freeCells, MAX_RINGS, RESERVED, suggest } from '../shared/place.ts';
 import type { ActionResult, FolderInfo, ProjectState, Report, ReportItem, SessionState, StudioAction, StudioState } from '../shared/types.ts';
 import { ClaudeReader } from './claude.ts';
 import { CodexReader } from './codex.ts';
-import { folderName, Ignored, inside, isScratch, norm, rootOf, validFolder } from './folders.ts';
+import { folderName, Ignored, inside, isScratch, norm, rootOf, typedPath, validFolder } from './folders.ts';
 import { Commits } from './git.ts';
 import { History } from './history.ts';
 import type { Paths } from './paths.ts';
@@ -312,6 +312,10 @@ export class StudioServer {
   async act(a: StudioAction): Promise<ActionResult> {
     this.changedElsewhere();
     if (this.settings.broken) return { ok: false, error: `The settings file cannot be read: ${this.settings.path}` };
+    if (a.type === 'check') {
+      const found = this.newFolder(a);
+      return 'error' in found ? { ok: false, error: found.error } : { ok: true };
+    }
     const result = await this.change(a);
     if (result.ok) {
       this.settings.save();
@@ -327,17 +331,27 @@ export class StudioServer {
 
   private folder(a: { key?: string; path?: string }): string | null {
     if (typeof a.key === 'string') return this.folders.get(a.key) ?? null;
-    return typeof a.path === 'string' && !this.ignored.has(a.path.trim()) ? validFolder(a.path) : null;
+    return typeof a.path === 'string' ? validFolder(a.path) : null;
   }
 
-  private async change(a: StudioAction): Promise<ActionResult> {
+  /** Why this folder cannot get a room, or its path. An ignored one is not even looked for on the disk. */
+  private newFolder(a: { key?: string; path?: string }): { path: string } | { error: string } {
+    const ignored = { error: 'This folder is on the ignore list.' };
+    if (typeof a.path === 'string' && this.ignored.has(typedPath(a.path))) return ignored;
+    const path = this.folder(a);
+    if (!path) return { error: 'There is no such folder.' };
+    if (this.ignored.has(path)) return ignored;
+    if (this.settings.value.projects.some((p) => norm(p.path) === norm(path))) return { error: 'This project already has a room.' };
+    return { path };
+  }
+
+  private async change(a: Exclude<StudioAction, { type: 'check' }>): Promise<ActionResult> {
     const s = this.settings.value;
     const no = (error: string): ActionResult => ({ ok: false, error });
     if (a.type === 'add') {
-      const path = this.folder(a);
-      if (!path) return no('There is no such folder.');
-      if (this.ignored.has(path)) return no('This folder is on the ignore list.');
-      if (s.projects.some((p) => norm(p.path) === norm(path))) return no('This project already has a room.');
+      const found = this.newFolder(a);
+      if ('error' in found) return no(found.error);
+      const { path } = found;
       if (!isCells(a.cells) || !this.free(a.cells)) return no('This spot is taken.');
       const name = String(a.name ?? '').trim().slice(0, 40) || folderName(path);
       const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'project';
@@ -348,7 +362,7 @@ export class StudioServer {
       return { ok: true };
     }
     if (a.type === 'ignore') {
-      const path = typeof a.key === 'string' ? this.folders.get(a.key) : typeof a.path === 'string' ? a.path.trim() : undefined;
+      const path = typeof a.key === 'string' ? this.folders.get(a.key) : typeof a.path === 'string' ? typedPath(a.path) : undefined;
       if (!path || !/[\\/]/.test(path)) return no('There is no such folder.');
       if (!s.ignored.some((p) => norm(p) === norm(path))) s.ignored.push(path);
       this.claude.reset();

@@ -46,13 +46,17 @@ export class Ui {
     {},
     el('h2', {}, 'This studio has no rooms yet'),
     el('p', {}, 'Every project you add gets its own room, and its agents work there. Sessions that are open already sit with the visitors.'),
-    el('button.main', { type: 'button', onclick: () => this.openMap() }, 'Add your first project'),
+    el('button.main', { type: 'button', onclick: () => this.openMap('path') }, 'Add your first project'),
   );
   private state: StudioState | null = null;
   private selection: Selection = null;
   private zoomed = false;
   private search = '';
+  /** What was typed as the folder of a new project. */
+  private path = '';
   private draft: Draft | null = null;
+  /** The form as it was opened, to see whether something would be lost. */
+  private untouched = '';
   private shape = 0;
   private message = '';
   mapOpen = false;
@@ -83,7 +87,7 @@ export class Ui {
     this.showSmall();
     this.showPanel();
     this.hello.classList.toggle('on', !state.projects.length);
-    if (this.mapOpen && !this.map.contains(document.activeElement?.closest('input') ?? null)) this.showMap();
+    if (this.mapOpen) this.showMap();
   }
 
   showStrip() {
@@ -94,7 +98,8 @@ export class Ui {
     const key = `${busy}/${resting}`;
     if (this.strip.dataset.key === key) return;
     this.strip.dataset.key = key;
-    this.strip.replaceChildren(
+    fill(
+      this.strip,
       el('span.brand', {}, 'Agent Studio', this.demo && el('em', {}, 'demo')),
       el('span.count', {}, el('i.busy'), el('b', {}, String(busy)), ' working'),
       el('span.count', {}, el('i.rest'), el('b', {}, String(resting)), ' resting'),
@@ -124,11 +129,12 @@ export class Ui {
 
   // --- small map ----------------------------------------------------------------------------------------
 
-  setZoomed(on: boolean) {
+  /** `away` is any view that is not the opening one, also without having come closer. */
+  setZoomed(on: boolean, away: boolean) {
+    this.overview.classList.toggle('on', away);
     if (on === this.zoomed) return;
     this.zoomed = on;
     this.small.classList.toggle('on', on);
-    this.overview.classList.toggle('on', on);
     this.showSmall();
   }
 
@@ -136,7 +142,8 @@ export class Ui {
     if (!this.zoomed) return;
     const s = this.selection;
     const here = s?.kind === 'room' ? s.id : this.state?.sessions.find((x) => x.id === s?.id)?.project;
-    this.small.replaceChildren(
+    fill(
+      this.small,
       honeycomb({
         rooms: this.rooms(),
         rings: this.rings(),
@@ -145,7 +152,6 @@ export class Ui {
         onRoom: (id) => this.hooks.flyTo(id),
       }),
     );
-    this.small.querySelectorAll('g.room').forEach((g) => g.addEventListener('click', (e) => e.stopPropagation()));
   }
 
   // --- tooltip ----------------------------------------------------------------------------------------------
@@ -164,7 +170,7 @@ export class Ui {
 
   select(s: Selection) {
     this.selection = s;
-    this.panel.dataset.key = '';
+    this.panel.scrollTop = 0;
     this.showPanel();
     this.showSmall();
   }
@@ -214,7 +220,7 @@ export class Ui {
   private sessionRow(x: SessionState, visitors: boolean, now: number) {
     return el(
       'li',
-      {},
+      { key: x.id },
       el(
         'button',
         { type: 'button', onclick: () => this.onSession(x.id) },
@@ -227,38 +233,55 @@ export class Ui {
 
   // --- big map ----------------------------------------------------------------------------------------------
 
-  openMap() {
+  openMap(field: 'search' | 'path' = 'search') {
     this.mapOpen = true;
-    this.draft = null;
     this.message = '';
+    this.search = '';
     this.map.classList.add('on');
     this.showMap();
-    this.map.querySelector<HTMLInputElement>('input[type=search]')?.focus();
+    this.map.querySelector<HTMLInputElement>(`input[name=${this.draft ? 'name' : field}]`)?.focus();
   }
 
+  /** A form with changes stays as it is until the map is opened again: Esc is pressed too easily. */
   closeMap() {
     this.mapOpen = false;
-    this.draft = null;
+    if (this.draft && JSON.stringify(this.draft) === this.untouched) this.draft = null;
     this.map.classList.remove('on');
+    if (this.map.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }
 
-  private edit(p: ProjectState) {
-    if (!this.mapOpen) this.openMap();
-    this.draft = { id: p.id, name: p.name, color: p.color, theme: p.theme, cells: p.cells, counts: p.counts, period: p.period, original: p.cells };
+  private open(d: Draft) {
+    this.draft = d;
+    this.untouched = JSON.stringify(d);
     this.shape = 0;
     this.message = '';
     this.showMap();
+  }
+
+  private edit(p: ProjectState) {
+    // Changes to the same room that were not saved are still there.
+    if (!this.mapOpen && this.draft?.id !== p.id) this.draft = null;
+    if (!this.mapOpen) this.openMap();
+    if (this.draft?.id === p.id) return;
+    this.open({ id: p.id, name: p.name, color: p.color, theme: p.theme, cells: p.cells, counts: p.counts, period: p.period, original: p.cells });
   }
 
   private add(name: string, key?: string, path?: string) {
     const free = freeCells(this.state!.projects, this.rings(1));
     const used = new Set(this.state!.projects.map((p) => p.color));
-    this.draft = {
+    this.open({
       id: null, key, path, name, color: PALETTE.find((c) => !used.has(c)) ?? PALETTE[this.state!.projects.length % PALETTE.length]!, theme: 'plain',
       cells: suggest(1, free) ?? [], counts: 'commits', period: 'total', original: [],
-    };
-    this.shape = 0;
-    this.message = '';
+    });
+  }
+
+  /** Asks about the folder first, so that nobody fills in a form for one that does not exist. */
+  private async addPath() {
+    const path = this.path.trim().replace(/^"|"$/g, '').trim();
+    if (!path) return;
+    const r = await this.hooks.act({ type: 'check', path });
+    if (r.ok) return this.add(nice(path.split(/[\\/]/).filter(Boolean).pop() ?? path), undefined, path);
+    this.message = r.error ?? 'That did not work.';
     this.showMap();
   }
 
@@ -291,16 +314,7 @@ export class Ui {
     });
     const side = d ? this.editor(d, free!) : this.list(state, rooms, match);
     const box = el('div.box', {}, el('div.comb-box', {}, comb), side, el('button.close', { type: 'button', ariaLabel: 'Close the map', onclick: () => this.closeMap() }, '×'));
-    const focused = document.activeElement instanceof HTMLInputElement && this.map.contains(document.activeElement) ? document.activeElement : null;
-    const keep = focused && { name: focused.name, at: focused.selectionStart };
-    const scroll = this.map.querySelector('.scroll')?.scrollTop ?? 0;
-    this.map.replaceChildren(box);
-    this.map.querySelector('.scroll')!.scrollTop = scroll;
-    if (keep) {
-      const again = this.map.querySelector<HTMLInputElement>(`input[name="${keep.name}"]`);
-      again?.focus();
-      if (keep.at !== null && again?.type !== 'color') again?.setSelectionRange(keep.at, keep.at);
-    }
+    fill(this.map, box);
   }
 
   private pick(c: Cell, free: Set<string>) {
@@ -323,38 +337,48 @@ export class Ui {
     const shown = rooms.filter((r) => r.project.status !== 'archived' && (!match || match.has(r.project.id)));
     const archived = rooms.filter((r) => r.project.status === 'archived' && (!match || match.has(r.project.id)));
     shown.sort((a, b) => b.busy - a.busy || a.project.name.localeCompare(b.project.name));
-    const path = el('input', { name: 'path', placeholder: 'Another project: C:\\path\\to\\it', ariaLabel: 'Folder of another project' });
+    const q = this.search.trim().toLowerCase();
+    const visitors = state.visitors.filter((v) => v.name.toLowerCase().includes(q));
+    const ignored = q ? state.ignored.filter((f) => f.toLowerCase().includes(q)) : state.ignored;
+    const go = (id: string) => {
+      this.closeMap();
+      this.hooks.flyTo(id);
+    };
+    const nothing = !shown.length && (match ? !archived.length && !visitors.length && !ignored.length && 'Nothing has this name.' : 'No rooms yet. Add your first project below.');
     return el(
       'div.side',
-      {},
-      el('input', { type: 'search', name: 'search', placeholder: 'Search projects and sessions', value: this.search, oninput: (e: Event) => ((this.search = (e.target as HTMLInputElement).value), this.showMap()) }),
-      this.message && el('p.error', {}, this.message),
+      { key: 'list' },
+      el('input', {
+        type: 'search', name: 'search', placeholder: 'Search projects and sessions', value: this.search,
+        oninput: (e: Event) => ((this.search = (e.target as HTMLInputElement).value), this.showMap()),
+        onkeydown: (e: Event) => q && shown[0] && (e as KeyboardEvent).key === 'Enter' && go(shown[0].project.id),
+      }),
       el(
         'div.scroll',
         {},
-        el('h3', {}, 'Rooms'),
-        shown.length === 0 && el('p.hint', {}, match ? 'No room matches.' : 'No rooms yet. Add your first project below.'),
+        (shown.length > 0 || !match) && el('h3', {}, 'Rooms'),
+        nothing && el('p.hint', {}, nothing),
         el(
           'ul.projects',
           {},
           ...shown.map(({ project: p, busy, resting }) =>
             el(
               'li',
-              { style: `--c:${p.color}` },
-              el('button.go', { type: 'button', onclick: () => (this.closeMap(), this.hooks.flyTo(p.id)) }, el('i'), el('span', {}, p.name, el('em', {}, statusLine(p, busy, resting)))),
+              { key: p.id, style: `--c:${p.color}` },
+              el('button.go', { type: 'button', onclick: () => go(p.id) }, el('i'), el('span', {}, p.name, el('em', {}, statusLine(p, busy, resting)))),
               el('button.edit.later', { type: 'button', title: `Change ${p.name}`, onclick: () => this.edit(p) }, 'Change'),
             ),
           ),
         ),
-        state.visitors.length > 0 && el('h3', {}, 'Visitors without a room'),
-        state.visitors.length > 0 &&
+        visitors.length > 0 && el('h3', {}, 'Visitors without a room'),
+        visitors.length > 0 &&
           el(
             'ul.projects',
             {},
-            ...state.visitors.map((v) =>
+            ...visitors.map((v) =>
               el(
                 'li',
-                { style: '--c:#c9c3d6' },
+                { key: v.key, style: '--c:#c9c3d6' },
                 el('div.go', {}, el('i'), el('span', {}, v.name, el('em', {}, plural(v.sessions, 'session')))),
                 el('button.edit.later', { type: 'button', onclick: () => this.send({ type: 'ignore', key: v.key }), title: `Never show ${v.name}` }, 'Ignore'),
                 el('button.edit.main', { type: 'button', onclick: () => this.add(nice(v.name), v.key), title: `Give ${v.name} a room` }, 'Add'),
@@ -367,28 +391,36 @@ export class Ui {
             'ul.projects',
             {},
             ...archived.map(({ project: p }) =>
-              el('li', { style: `--c:${p.color}` }, el('div.go', {}, el('i'), el('span', {}, p.name, el('em', {}, 'archived'))), el('button.edit', { type: 'button', onclick: () => this.send({ type: 'unpack', id: p.id }) }, 'Unpack')),
+              el('li', { key: p.id, style: `--c:${p.color}` }, el('div.go', {}, el('i'), el('span', {}, p.name, el('em', {}, 'archived'))), el('button.edit', { type: 'button', onclick: () => this.send({ type: 'unpack', id: p.id }) }, 'Unpack')),
             ),
           ),
-        state.ignored.length > 0 && el('h3', {}, 'Ignored folders'),
-        state.ignored.length > 0 &&
+        ignored.length > 0 && el('h3', {}, 'Ignored folders'),
+        ignored.length > 0 &&
           el(
             'ul.projects',
             {},
-            ...state.ignored.map((f) => el('li', { style: '--c:#6d6880' }, el('div.go', {}, el('i'), el('span', {}, f)), el('button.edit.later', { type: 'button', onclick: () => confirm(`Show sessions from ${f} again?`) && this.send({ type: 'unignore', path: f }) }, 'Show again'))),
+            ...ignored.map((f) => el('li', { key: f, style: '--c:#6d6880' }, el('div.go', {}, el('i'), el('span', {}, f)), el('button.edit.later', { type: 'button', onclick: () => confirm(`Show sessions from ${f} again?`) && this.send({ type: 'unignore', path: f }) }, 'Show again'))),
           ),
       ),
       el(
-        'form.row.foot',
+        'form.foot',
         {
           onsubmit: (e: Event) => {
             e.preventDefault();
-            const v = path.value.trim();
-            if (v) this.add(nice(v.split(/[\\/]/).filter(Boolean).pop() ?? v), undefined, v);
+            void this.addPath();
           },
         },
-        path,
-        el('button.edit.main', { type: 'submit' }, 'Add'),
+        this.message && el('p.error', { role: 'alert' }, this.message),
+        el(
+          'div.row',
+          {},
+          el('input', {
+            name: 'path', value: this.path, ariaLabel: 'Folder of a new project',
+            placeholder: `${state.projects.length ? 'Another project' : 'Its folder'}: C:\\path\\to\\it`,
+            oninput: (e: Event) => (this.path = (e.target as HTMLInputElement).value),
+          }),
+          el('button.edit.main', { type: 'submit' }, 'Add'),
+        ),
       ),
     );
   }
@@ -404,64 +436,73 @@ export class Ui {
     const size = String(d.cells.length || 1);
     const moved = d.cells.map(cellKey).sort().join('|') !== d.original.map(cellKey).sort().join('|');
     return el(
-      'div.side.editor.scroll',
-      { style: `--c:${d.color}` },
-      el('button.link', { type: 'button', onclick: () => ((this.draft = null), this.showMap()) }, '‹ All rooms'),
+      'div.side.editor',
+      { key: `editor-${d.id}`, style: `--c:${d.color}` },
+      el('button.link', { type: 'button', onclick: () => ((this.draft = null), (this.message = ''), this.showMap()) }, '‹ All rooms'),
       el('h2', {}, d.id ? `Change ${p?.name ?? d.name}` : 'A new room'),
-      this.message && el('p.error', {}, this.message),
-      el('label', {}, 'Name', el('input', { name: 'name', value: d.name, maxLength: 40, oninput: (e: Event) => (d.name = (e.target as HTMLInputElement).value) })),
-      el('span.label', {}, 'Size'),
-      choice([['1', 'Small'], ['2', 'Medium'], ['3', 'Large']], size, (v) => {
-        const n = Number(v);
-        const start = d.cells[0];
-        const next = (start && (n < d.cells.length ? shapes(start, n, new Set(d.cells.map(cellKey)))[0] : shapes(start, n, free)[0])) || suggest(n, free, d.cells);
-        if (next) {
-          this.message = '';
-          set({ cells: next });
-        } else {
-          this.message = 'There is no place that big.';
-          this.showMap();
-        }
-      }),
-      el('p.hint', {}, d.cells.length > 1 ? 'Click a free spot on the map to put it there. Click again to turn it.' : 'Click a free spot on the map to put it there.'),
-      el('span.label', {}, 'Colour'),
-      el('div.colors', {}, ...PALETTE.map((c) => el('button', { type: 'button', style: `--c:${c}`, className: c === d.color ? 'on' : '', ariaLabel: c, onclick: () => set({ color: c }) })), el('input', { type: 'color', name: 'color', value: d.color, ariaLabel: 'Another colour', onchange: (e: Event) => set({ color: (e.target as HTMLInputElement).value }) })),
-      el('span.label', {}, 'Theme'),
-      el('div.themes', {}, ...this.state!.themes.map((t) => el('button', { type: 'button', className: t.id === d.theme ? 'on' : '', onclick: () => set({ theme: t.id }) }, el('b', {}, t.name), el('em', {}, t.about)))),
-      el('span.label', {}, 'The special place grows with'),
-      choice([['commits', 'Commits'], ['sessions', 'Sessions'], ['hours', 'Hours']], d.counts, (counts) => set({ counts })),
-      choice([['total', 'In total'], ['week', 'Per week']], d.period, (period) => set({ period })),
       el(
-        'div.actions',
+        'div.scroll',
         {},
-        el(
-          'button.main',
-          {
-            type: 'button',
-            disabled: !d.cells.length,
-            onclick: () => {
-              const { name, color, theme, cells, counts, period } = d;
-              if (!name.trim()) {
-                this.message = 'The room needs a name.';
-                this.showMap();
-                return;
-              }
-              if (d.id) void this.send({ type: 'update', id: d.id, name: name.trim(), color, theme, counts, period, ...(moved ? { cells } : {}) }, () => (this.draft = null));
-              else void this.send({ type: 'add', key: d.key, path: d.path, name: name.trim(), color, theme, cells, counts, period }, () => (this.draft = null));
-            },
-          },
-          d.id ? (moved ? 'Save and move' : 'Save') : 'Build the room',
-        ),
-        p && el('button', { type: 'button', onclick: () => this.send({ type: 'update', id: p.id, pinned: !p.pinned }) }, p.pinned ? 'Unpin' : 'Pin'),
-        p && el('button', { type: 'button', title: 'Pack the room into a tiny model on the shelf', onclick: () => this.send({ type: 'archive', id: p.id }, () => (this.draft = null)) }, 'Archive'),
-        p &&
-          el(
-            'button.bad',
-            { type: 'button', onclick: () => confirm(`Remove ${p.name} from the studio? The project itself is not touched, and its models stay on disk.`) && this.send({ type: 'remove', id: p.id }, () => (this.draft = null)) },
-            'Remove',
-          ),
+        el('label', {}, 'Name', el('input', { name: 'name', value: d.name, maxLength: 40, oninput: (e: Event) => set({ name: (e.target as HTMLInputElement).value }) })),
+        d.path && el('p.hint.path', {}, d.path),
+        el('span.label', {}, 'Size'),
+        choice([['1', 'Small'], ['2', 'Medium'], ['3', 'Large']], size, (v) => {
+          const n = Number(v);
+          const start = d.cells[0];
+          const next = (start && (n < d.cells.length ? shapes(start, n, new Set(d.cells.map(cellKey)))[0] : shapes(start, n, free)[0])) || suggest(n, free, d.cells);
+          if (next) {
+            this.message = '';
+            set({ cells: next });
+          } else {
+            this.message = 'There is no place that big.';
+            this.showMap();
+          }
+        }),
+        el('p.hint', {}, d.cells.length > 1 ? 'Click a free spot on the map to put it there. Click again to turn it.' : 'Click a free spot on the map to put it there.'),
+        el('span.label', {}, 'Colour'),
+        el('div.colors', {}, ...PALETTE.map((c) => el('button', { type: 'button', style: `--c:${c}`, className: c === d.color ? 'on' : '', ariaLabel: c, onclick: () => set({ color: c }) })), el('input', { type: 'color', name: 'color', value: d.color, ariaLabel: 'Another colour', oninput: (e: Event) => set({ color: (e.target as HTMLInputElement).value }) })),
+        el('span.label', {}, 'Theme'),
+        el('div.themes', {}, ...this.state!.themes.map((t) => el('button', { type: 'button', className: t.id === d.theme ? 'on' : '', onclick: () => set({ theme: t.id }) }, el('b', {}, t.name), el('em', {}, t.about)))),
+        el('span.label', {}, 'The special place grows with'),
+        choice([['commits', 'Commits'], ['sessions', 'Sessions'], ['hours', 'Hours']], d.counts, (counts) => set({ counts })),
+        choice([['total', 'In total'], ['week', 'Per week']], d.period, (period) => set({ period })),
+        p && el('p.hint', {}, p.pinned ? 'Pinned: this room is never archived by itself.' : 'After 30 days without work the room moves to the shelf. Pin it to keep it.'),
       ),
-      p && el('p.hint', {}, p.pinned ? 'Pinned: this room is never archived by itself.' : 'After 30 days without work the room moves to the shelf. Pin it to keep it.'),
+      el(
+        'div.foot',
+        {},
+        this.message && el('p.error', { role: 'alert' }, this.message),
+        el(
+          'div.actions',
+          {},
+          el(
+            'button.main',
+            {
+              type: 'button',
+              disabled: !d.cells.length,
+              onclick: () => {
+                const { name, color, theme, cells, counts, period } = d;
+                if (!name.trim()) {
+                  this.message = 'The room needs a name.';
+                  this.showMap();
+                  return;
+                }
+                if (d.id) void this.send({ type: 'update', id: d.id, name: name.trim(), color, theme, counts, period, ...(moved ? { cells } : {}) }, () => (this.draft = null));
+                else void this.send({ type: 'add', key: d.key, path: d.path, name: name.trim(), color, theme, cells, counts, period }, () => ((this.draft = null), (this.path = '')));
+              },
+            },
+            d.id ? (moved ? 'Save and move' : 'Save') : 'Build the room',
+          ),
+          p && el('button', { type: 'button', onclick: () => this.send({ type: 'update', id: p.id, pinned: !p.pinned }) }, p.pinned ? 'Unpin' : 'Pin'),
+          p && el('button', { type: 'button', title: 'Pack the room into a tiny model on the shelf', onclick: () => this.send({ type: 'archive', id: p.id }, () => (this.draft = null)) }, 'Archive'),
+          p &&
+            el(
+              'button.bad',
+              { type: 'button', onclick: () => confirm(`Remove ${p.name} from the studio? The project itself is not touched, and its models stay on disk.`) && this.send({ type: 'remove', id: p.id }, () => (this.draft = null)) },
+              'Remove',
+            ),
+        ),
+      ),
     );
   }
 }

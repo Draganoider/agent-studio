@@ -87,8 +87,11 @@ export function rootOf(cwd: string): string {
   return root;
 }
 
+/** A path as a person gives it: Windows copies paths with quotes around them. */
+export const typedPath = (path: string) => path.trim().replace(/^"|"$/g, '').trim();
+
 export function validFolder(path: string): string | null {
-  const p = path.trim().replace(/^"|"$/g, '');
+  const p = typedPath(path);
   if (!isAbsolute(p) || !existsSync(p) || !statSync(p).isDirectory()) return null;
   return resolve(p);
 }
