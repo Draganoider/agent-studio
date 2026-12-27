@@ -109,6 +109,17 @@ async function until(what: string, code: string, seconds = 12) {
 }
 const settings = () => JSON.parse(readFileSync(join(root, 'studio', 'settings.json'), 'utf8')) as { projects: { id: string; cells: number[][]; pinned: boolean; archived?: boolean; name: string }[] };
 const WORKERS = '[...studio.director.workers.values()]';
+const VIEW = `(({ x, z, turn, distance }) => ({ x, z, turn, distance }))(studio.rig.view)`;
+type View = { x: number; z: number; turn: number; distance: number };
+/** Holds a key down. The letter is a Russian one: only the place on the keyboard counts. */
+async function hold(code: string, ms: number, modifiers = 0): Promise<[View, View]> {
+  const before = await js<View>(VIEW);
+  await page.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key: 'ц', modifiers });
+  await sleep(ms);
+  await page.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key: 'ц', modifiers });
+  await until('the camera has come to rest', `Math.hypot(studio.rig.goal.x - studio.rig.view.x, studio.rig.goal.z - studio.rig.view.z) < 0.01`, 3);
+  return [before, await js<View>(VIEW)];
+}
 
 let failed = false;
 async function step(name: string, run: () => Promise<void>) {
@@ -256,6 +267,42 @@ try {
     await until('the panel shows the room', `document.querySelector('.panel.on h2')`);
     await sleep(1200);
     await page.shot(join(SHOTS, '4-room.png'));
+  });
+  await step('W, A, S and D move the camera as seen from it, and nothing else does', async () => {
+    await js(`studio.flyTo('lounge')`);
+    for (const turn of [0, 2]) {
+      await js(`studio.rig.jump({ x: 0, z: 0, distance: 31, turn: ${turn} })`);
+      const ways: [string, number, number][] = [['KeyW', 0, 1], ['KeyS', 0, -1], ['KeyD', 1, 0], ['KeyA', -1, 0]];
+      for (const [code, right, ahead] of ways) {
+        const [p, q] = await hold(code, 300);
+        const [dx, dz] = [q.x - p.x, q.z - p.z];
+        const went = [dx * Math.cos(turn) - dz * Math.sin(turn), -dx * Math.sin(turn) - dz * Math.cos(turn)];
+        const far = Math.hypot(dx, dz);
+        assert.ok(far > 1.5 && far < 14, `${code} went ${far} m`);
+        assert.ok(went[0]! * right + went[1]! * ahead > far * 0.98, `${code} at ${turn} went ${went}`);
+        assert.ok(Math.abs(q.distance - p.distance) < 0.1 && Math.abs(q.turn - p.turn) < 0.01, 'only the place changes');
+      }
+    }
+    const still = ([p, q]: [View, View]) => Math.hypot(p.x - q.x, p.z - q.z) < 0.05;
+    assert.ok(still(await hold('KeyS', 300, 2)), 'Ctrl+S is not for the camera');
+    // However long it is held, the hall stays in sight.
+    await hold('KeyW', 4000);
+    assert.ok(await js(`Math.hypot(studio.rig.view.x, studio.rig.view.z) <= studio.hall.half + 0.1`), 'it stays in the hall');
+    await click('button', 'Map');
+    await js(`document.querySelector('.big-map input[name=search]').focus()`);
+    assert.ok(still(await hold('KeyS', 300)), 'typing in the search does not move it');
+    await js(`document.activeElement.blur()`);
+    assert.ok(still(await hold('KeyS', 300)), 'neither does anything while the map is open');
+    await click('.big-map button.close');
+    assert.ok(!still(await hold('KeyS', 300)), 'it works again afterwards');
+    // Whoever moved away by hand is not pulled back when the window changes its size.
+    await js(`studio.overview(true)`);
+    const [, there] = await hold('KeyD', 500);
+    await js(`void dispatchEvent(new Event('resize'))`);
+    await sleep(900);
+    assert.ok(still([there, await js<View>(VIEW)]), 'it stays where it was');
+    await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await until('Esc shows everything again', `!document.querySelector('.back.on')`);
   });
   await step('a session that ends leaves through the door', async () => {
     a.end();

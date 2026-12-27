@@ -45,7 +45,7 @@ Set `AGENT_STUDIO_PORT` to use another port. Your projects, settings and own roo
 | | |
 |---|---|
 | Drag, scroll | Turn and tilt, zoom |
-| Right button and drag | Move sideways |
+| W, A, S, D, or right button and drag | Move over the floor |
 | Click a room or an agent | Fly there and see what is going on |
 | Esc | See everything again |
 | Map | Add, move, resize, pin, archive or remove rooms |

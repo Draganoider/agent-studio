@@ -194,7 +194,7 @@ the activity lasts. Short ones are shown at the desk.
   room jumps to it, and rooms are added, moved, resized, pinned and archived here.
 - **Hover:** the session's title, what it is doing and for how long.
 - **Click:** the camera moves in and a panel shows the helpers and recent steps, as short labels.
-- **Camera:** drag to rotate, scroll to zoom, Esc to see everything again. Rotation and tilt have
+- **Camera:** drag to rotate, scroll to zoom, W, A, S and D to move, Esc to see everything again. Rotation and tilt have
   limits, so you cannot get lost or look from under the floor.
 
 ## Look

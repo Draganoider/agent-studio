@@ -50,6 +50,9 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 - **Redraws keep the elements that are there** (`fill` in `words.ts`). Panel and map are described anew about once a
   second, and at first replaced every button. A click whose button went away between press and release did
   nothing (6 of 40 on the big map), and the keyboard lost its place. Things in a list that changes need a `key`.
+- **Keys are read by their place** (`code`, not `key`), or W, A, S and D would do nothing on a Russian keyboard.
+- **`moved` is not `dragged`** (`camera.ts`). `dragged` only stops the end of a drag from being a click. `moved` stays
+  until the camera flies somewhere, and keeps the page from going back to the opening view by itself.
 - **Signs of other rooms are hidden when they would cover the open one.** That is on purpose, not a lost sign.
 - **The page stops drawing when it is hidden**, and draws about 60 pictures a second when the camera is
   still, even on a faster monitor.

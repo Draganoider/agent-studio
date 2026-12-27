@@ -383,7 +383,7 @@ export class Studio {
       this.rig.reach = this.hall.half;
     }
     this.fitWindow();
-    if (this.selected === null && !(this.rig.dragged && !this.first)) this.overview(this.first);
+    if (this.selected === null && !(this.rig.moved && !this.first)) this.overview(this.first);
   }
 
   private buildNav() {
@@ -504,6 +504,7 @@ export class Studio {
   // --- pointer --------------------------------------------------------------------------------------------------------
 
   private listen(canvas: HTMLElement) {
+    this.rig.keysOn = () => !this.ui.mapOpen;
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (this.ui.mapOpen) this.ui.closeMap();
@@ -511,7 +512,7 @@ export class Studio {
     });
     addEventListener('resize', () => {
       this.fitWindow();
-      if (this.selected === null && !this.rig.dragged) this.overview();
+      if (this.selected === null && !this.rig.moved) this.overview();
     });
     canvas.addEventListener('pointermove', (e) => (this.pointer = { x: e.clientX, y: e.clientY }));
     canvas.addEventListener('pointerleave', () => (this.pointer = null));
@@ -613,7 +614,7 @@ export class Studio {
 
   private frame(dt: number, time: number) {
     const w = this.selected ? this.director.workers.get(this.selected) : null;
-    if (w?.actor && w.actor.walking && !this.rig.dragged) Object.assign(this.rig.goal, { x: w.actor.x, z: w.actor.z });
+    if (w?.actor && w.actor.walking && !this.rig.moved) Object.assign(this.rig.goal, { x: w.actor.x, z: w.actor.z });
     this.rig.update(dt);
     this.stage.moving = this.rig.moving;
     const { turn, distance } = this.rig.view;

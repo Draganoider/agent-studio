@@ -12,6 +12,11 @@ export interface View {
   tilt: number;
 }
 
+/** W, A, S and D by their place on the keyboard, so that they work in every language: to the right, ahead. */
+const KEYS: Record<string, [number, number]> = { KeyW: [0, 1], KeyA: [-1, 0], KeyS: [0, -1], KeyD: [1, 0] };
+/** How far a held key moves in a second, as a part of the distance. Far away everything moves faster. */
+const KEY_SPEED = 0.45;
+
 export class CameraRig {
   readonly view: View;
   readonly goal: View;
@@ -21,10 +26,13 @@ export class CameraRig {
   maxTilt = 1.32;
   /** How far the camera's target may leave the middle. */
   reach = 40;
-  /** Called when the user moves the camera. */
-  onUser: () => void = () => {};
   /** Set while a drag is going on, so that it does not count as a click. */
   dragged = false;
+  /** The user has moved away by hand since the camera last flew somewhere, so it must not go anywhere by itself. */
+  moved = false;
+  /** Whether keys move the camera right now. */
+  keysOn: () => boolean = () => true;
+  private keys = new Set<string>();
   private speed = 5;
   private pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
@@ -49,6 +57,7 @@ export class CameraRig {
     }
     Object.assign(this.goal, to);
     this.speed = speed;
+    this.moved = false;
     this.limit();
   }
 
@@ -59,6 +68,7 @@ export class CameraRig {
   }
 
   update(dt: number) {
+    this.walk(dt);
     const k = 1 - Math.exp(-dt * this.speed);
     const v = this.view as unknown as Record<string, number>;
     const g = this.goal as unknown as Record<string, number>;
@@ -68,7 +78,7 @@ export class CameraRig {
   }
 
   get moving(): boolean {
-    return this.pointers.size > 0 || Math.abs(this.goal.distance / this.view.distance - 1) > 0.002 || Math.hypot(this.goal.x - this.view.x, this.goal.z - this.view.z) > 0.02 || Math.abs(this.goal.turn - this.view.turn) > 0.001;
+    return this.pointers.size > 0 || this.keys.size > 0 || Math.abs(this.goal.distance / this.view.distance - 1) > 0.002 || Math.hypot(this.goal.x - this.view.x, this.goal.z - this.view.z) > 0.02 || Math.abs(this.goal.turn - this.view.turn) > 0.001;
   }
 
   private apply() {
@@ -112,7 +122,42 @@ export class CameraRig {
     this.goal.z -= (-dx * s + ry * c) * k;
   }
 
+  /** Moves over the floor while keys are held, as seen from the camera. */
+  private walk(dt: number) {
+    if (!this.keys.size) return;
+    if (!this.keysOn()) return this.keys.clear();
+    let right = 0;
+    let ahead = 0;
+    for (const k of this.keys) {
+      right += KEYS[k]![0];
+      ahead += KEYS[k]![1];
+    }
+    const length = Math.hypot(right, ahead);
+    if (!length) return;
+    const step = (this.view.distance * KEY_SPEED * dt) / length;
+    const s = Math.sin(this.view.turn);
+    const c = Math.cos(this.view.turn);
+    this.goal.x += (right * c - ahead * s) * step;
+    this.goal.z -= (right * s + ahead * c) * step;
+    this.speed = 10;
+    this.moved = true;
+    this.limit();
+  }
+
+  private listenToKeys() {
+    addEventListener('keydown', (e) => {
+      // Ctrl+S, Ctrl+W and so on belong to the browser. Some systems never tell when a letter is let go next to them.
+      if (e.ctrlKey || e.metaKey || e.altKey) return this.keys.clear();
+      const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
+      if (KEYS[e.code] && !typing && this.keysOn()) this.keys.add(e.code);
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    // A key that is let go in another window is never heard of.
+    addEventListener('blur', () => this.keys.clear());
+  }
+
   private listen() {
+    this.listenToKeys();
     const el = this.canvas;
     let button = 0;
     let moved = 0;
@@ -135,6 +180,7 @@ export class CameraRig {
       moved += Math.abs(dx) + Math.abs(dy);
       if (moved < 5) return;
       this.dragged = true;
+      this.moved = true;
       this.speed = 12;
       if (this.pointers.size === 2) {
         const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
@@ -148,7 +194,6 @@ export class CameraRig {
         this.goal.tilt += dy * 0.004;
       }
       this.limit();
-      this.onUser();
     });
     const up = (e: PointerEvent) => {
       this.pointers.delete(e.pointerId);
@@ -172,7 +217,6 @@ export class CameraRig {
         }
         this.speed = 9;
         this.limit();
-        this.onUser();
       },
       { passive: false },
     );
