@@ -68,7 +68,7 @@ export class CameraRig {
   }
 
   get moving(): boolean {
-    return Math.abs(this.goal.distance / this.view.distance - 1) > 0.002 || Math.hypot(this.goal.x - this.view.x, this.goal.z - this.view.z) > 0.02 || Math.abs(this.goal.turn - this.view.turn) > 0.001;
+    return this.pointers.size > 0 || Math.abs(this.goal.distance / this.view.distance - 1) > 0.002 || Math.hypot(this.goal.x - this.view.x, this.goal.z - this.view.z) > 0.02 || Math.abs(this.goal.turn - this.view.turn) > 0.001;
   }
 
   private apply() {

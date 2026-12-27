@@ -571,6 +571,7 @@ export class Studio {
     const w = this.selected ? this.director.workers.get(this.selected) : null;
     if (w?.actor && w.actor.walking && !this.rig.dragged) Object.assign(this.rig.goal, { x: w.actor.x, z: w.actor.z });
     this.rig.update(dt);
+    this.stage.moving = this.rig.moving;
     const { turn, distance } = this.rig.view;
     this.stage.shadowRange = Math.min(this.hall.half + 3, Math.max(13, distance * 0.52));
     this.hall.update(dt, turn);

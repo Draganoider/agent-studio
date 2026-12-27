@@ -8,7 +8,7 @@ export interface Page {
   shot(file: string): Promise<void>;
   close(): Promise<unknown>;
 }
-export function openBrowser(size?: { width?: number; height?: number }): Promise<{
+export function openBrowser(options?: { width?: number; height?: number; flags?: string[] }): Promise<{
   page(url: string, size?: { width: number; height: number }): Promise<Page>;
   close(): Promise<void>;
 }>;

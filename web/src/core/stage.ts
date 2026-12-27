@@ -32,6 +32,10 @@ export class Stage {
   private lightAge = Infinity;
   private raf = 0;
   private maxPixels = 3_800_000;
+  private slow = { time: 0, frames: 0 };
+  private tooSlow = 0;
+  /** Every picture the monitor can show while the camera moves; otherwise about 60 a second, to save power. */
+  moving = true;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -84,13 +88,31 @@ export class Stage {
   start() {
     if (this.raf || document.hidden) return;
     this.last = performance.now();
+    this.slow = { time: 0, frames: 0 };
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.1, (now - this.last) / 1000);
+      const since = (now - this.last) / 1000;
+      if (!this.moving && since < 1 / 75) return;
       this.last = now;
-      this.frame(dt);
+      this.frame(Math.min(0.1, since));
+      this.adapt(since);
     };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  /** A computer that cannot keep up gets a slightly less sharp picture. */
+  private adapt(since: number) {
+    // One long pause, such as while a room loads, says nothing about the computer.
+    if (since > 0.12) return;
+    this.slow.time += since;
+    if (++this.slow.frames < 120) return;
+    const average = this.slow.time / this.slow.frames;
+    this.slow = { time: 0, frames: 0 };
+    this.tooSlow = average > 1 / 38 ? this.tooSlow + 1 : 0;
+    if (this.tooSlow < 3 || this.maxPixels < 1_200_000) return;
+    this.tooSlow = 0;
+    this.maxPixels = Math.min(this.maxPixels, this.canvas.width * this.canvas.height) * 0.72;
+    this.resize();
   }
 
   stop() {

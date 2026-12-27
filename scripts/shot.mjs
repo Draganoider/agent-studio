@@ -21,11 +21,11 @@ const BROWSERS = [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function openBrowser({ width = 1600, height = 900 } = {}) {
+export async function openBrowser({ width = 1600, height = 900, flags = [] } = {}) {
   const exe = BROWSERS.find((b) => b && existsSync(b));
   if (!exe) throw new Error('No Chrome or Edge found. Set the CHROME variable to its path.');
   const profile = mkdtempSync(join(tmpdir(), 'agent-studio-shot-'));
-  const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', ...flags, `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const endpoint = await new Promise((ok, fail) => {
     let text = '';
     child.stderr.on('data', (d) => {
