@@ -44,6 +44,15 @@ counts from its first record to the last write to its file.
 
 So a desk needs room for about 8 helpers, and a way to group the rest.
 
+### How many projects there are
+
+Counted from the `cwd` in Claude Code's stored transcripts on 2026-12-27, with worktrees merged into
+their project and temporary folders left out: 46 folders, of which 17 were used in the past week and
+9 in the past day. Some are parent folders or subfolders of another project.
+
+The files' modification dates are unreliable beyond a week: many folders share the same few dates,
+as if they had been copied. Use the timestamps inside the transcripts to tell how old a project is.
+
 ## Codex (`~/.codex`)
 
 | Need | Source |

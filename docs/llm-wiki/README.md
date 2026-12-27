@@ -1,8 +1,8 @@
 # LLM wiki
 
 In-depth reference for whoever touches this repository next, human or AI: how things work and
-what was measured or learned. Rules go in [`AGENTS.md`](../../AGENTS.md), changes in
-[`CHANGELOG.md`](../../CHANGELOG.md).
+what was measured or learned. Rules go in [`AGENTS.md`](../../AGENTS.md), design decisions in
+[`DESIGN.md`](../DESIGN.md) and changes in [`CHANGELOG.md`](../../CHANGELOG.md).
 
 | Page | What is in it | Read it when |
 |---|---|---|

@@ -1,8 +1,8 @@
 # Agent Studio: instructions for AI coding agents
 
-A 3D studio building that shows every project as an office, with the AI agents working on it
-sitting at their desks. It is for watching only. [`README.md`](README.md) has the idea and the
-proposed design.
+A 3D place where every project has its own room and the AI agents working on it sit at their desks.
+It is for watching only. Read [`docs/DESIGN.md`](docs/DESIGN.md) before designing or building
+anything: it holds every decision made so far.
 
 This file is the single source of rules for every agent (Claude Code, Codex, Cursor and others).
 `CLAUDE.md` only imports it, so put rules here.
@@ -22,10 +22,12 @@ This file is the single source of rules for every agent (Claude Code, Codex, Cur
 
 | What | Where | Write to it when |
 |---|---|---|
+| What we are building and what was decided | [`docs/DESIGN.md`](docs/DESIGN.md) | A design decision is made or changed |
 | What changed | [`CHANGELOG.md`](CHANGELOG.md) | With the change, under `[Unreleased]` |
 | How things work, what was measured or learned | [`docs/llm-wiki/`](docs/llm-wiki/README.md) | The day you learn it, failed attempts included |
 
-Neither is loaded into every session; read the page you need.
+None of these is loaded into every session; read the one you need. `README.md` is for people on
+GitHub, so design details do not go there.
 
 ## Conventions
 
