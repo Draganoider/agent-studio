@@ -239,7 +239,8 @@ Rooms keep one place free for this from the start, so adding it later does not m
 1. A rough hall with plain boxes and made-up sessions, to settle the sizes, the camera and the maps.
 2. Live Claude Code sessions in it, then Codex.
 3. The room kit and one finished room, to settle the skeleton, the animations and the style.
-4. Rooms for the personal projects used in the past week. Work projects are left out.
+4. Rooms for the personal projects used in the past week, at least five of them in the first version.
+   Work projects are left out.
 5. The meeting room and special places.
 
 Sizes and the skeleton come before the models, because changing them later means redoing every room.
