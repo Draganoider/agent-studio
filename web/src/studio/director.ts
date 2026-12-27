@@ -23,7 +23,7 @@ const LOUNGE_AFTER = 10 * 60;
 const SLEEPY_AFTER = 25 * 60;
 /** Somebody who rests, but is not sleepy yet, takes a walk to a bench every few minutes. Seconds. */
 const STROLL_EVERY = 150;
-const STROLL_FOR = 45;
+const STROLL_FOR = 75;
 const HOME_AFTER = 60 * 60;
 export const MAX_HELPERS = 8;
 
