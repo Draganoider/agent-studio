@@ -1,6 +1,6 @@
 /** Puts everything together: loads the hall and the rooms, follows the state, and draws. */
 import * as THREE from 'three';
-import { cellKey, ringOf, type Point } from '../../../shared/hex.ts';
+import { cellKey, outline, ringOf, type Point } from '../../../shared/hex.ts';
 import { stageFor, type RoomFile } from '../../../shared/theme.ts';
 import { MEETING, VISITORS, type ProjectState, type StudioState } from '../../../shared/types.ts';
 import { forgetAgents, type HeldModels } from '../core/agent.ts';
@@ -359,7 +359,7 @@ export class Studio {
     const cells = open.flatMap((p) => p.cells);
     const rings = Math.max(2, ...cells.map(ringOf));
     const used = new Set([...cells, MEETING, VISITORS].map(cellKey));
-    this.hall.build(rings, used);
+    this.hall.build(rings, used, open.map((p) => outline(p.cells)));
     this.director.door = this.hall.door;
     this.navDirty = true;
     if (rings !== this.rings) {

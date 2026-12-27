@@ -56,6 +56,12 @@ i.rest { background: var(--rest); }
 .banner { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 80px); transition: transform 0.4s; background: #7a3b35; padding: 9px 18px; border-radius: 12px; font-weight: 700; }
 .banner.on { transform: translate(-50%, 0); }
 
+.hello { position: fixed; left: 50%; bottom: 34px; width: min(430px, calc(100vw - 32px)); transform: translate(-50%, 30px); opacity: 0; pointer-events: none; transition: opacity 0.4s, transform 0.4s; padding: 16px 20px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 34px #0006; }
+.hello.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.hello h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.hello p { margin: 0 0 14px; color: var(--soft); }
+.hello button { border: 0; background: #ffb84f; color: #2b1d10; padding: 8px 16px; border-radius: 10px; font-weight: 800; }
+
 /* small map */
 .small-map {
   position: fixed; right: 16px; top: 14px; width: 190px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 18px;

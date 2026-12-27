@@ -1,0 +1,260 @@
+/**
+ * Drives the real page in a real browser against a real server that only sees made-up sessions.
+ * It needs a graphics card and Chrome or Edge, so it is not part of "npm test":
+ *
+ *   npm run test:page
+ */
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { encoded } from '../../server/folders.ts';
+import { openBrowser } from '../../scripts/shot.mjs';
+
+const REPO = join(import.meta.dirname, '..', '..');
+const SHOTS = join(REPO, '.scratch', 'shots', 'page');
+const PORT = 4899;
+const BASE = `http://127.0.0.1:${PORT}`;
+const root = mkdtempSync(join(tmpdir(), 'agent-studio-page-'));
+const children: ChildProcess[] = [];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function project(name: string, commits: number): string {
+  const p = join(root, 'projects', name);
+  mkdirSync(p, { recursive: true });
+  const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=Nobody', '-c', 'user.email=nobody@example.com', '-C', p, ...a], { stdio: 'ignore' });
+  git('init', '-q');
+  for (let i = 0; i < commits; i++) git('commit', '-q', '--allow-empty', '-m', `Step ${i + 1}`);
+  return p;
+}
+
+/** An open Claude Code session: a real process that does nothing, with made-up files. */
+class FakeSession {
+  readonly child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1e6)'], { stdio: 'ignore' });
+  readonly startedAt = Date.now() + 500;
+  readonly transcript: string;
+  readonly id: string;
+  readonly cwd: string;
+  readonly name: string;
+  constructor(id: string, cwd: string, name: string, status = 'busy') {
+    this.id = id;
+    this.cwd = cwd;
+    this.name = name;
+    children.push(this.child);
+    this.transcript = join(root, 'claude', 'projects', encoded(cwd), `${id}.jsonl`);
+    this.status(status);
+    this.write({ type: 'user', message: { role: 'user', content: 'made up' } });
+  }
+  status(status: string) {
+    const file = join(root, 'claude', 'sessions', `${this.child.pid}.json`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ pid: this.child.pid, sessionId: this.id, cwd: this.cwd, status, startedAt: this.startedAt, name: this.name }));
+  }
+  write(v: Record<string, unknown>, file = this.transcript) {
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, JSON.stringify({ timestamp: new Date().toISOString(), ...v }) + '\n');
+  }
+  use(name: string, input: Record<string, unknown> = {}, file = this.transcript) {
+    this.write({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `t${Math.random()}`, name, input }] } }, file);
+  }
+  end() {
+    this.child.kill();
+    rmSync(join(root, 'claude', 'sessions', `${this.child.pid}.json`), { force: true });
+  }
+}
+
+let server: ChildProcess;
+async function startServer() {
+  server = spawn(process.execPath, ['server/index.ts'], {
+    cwd: REPO,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, AGENT_STUDIO_PORT: String(PORT), AGENT_STUDIO_HOME: join(root, 'studio'), CLAUDE_CONFIG_DIR: join(root, 'claude'), CODEX_HOME: join(root, 'codex') },
+  });
+  let text = '';
+  server.stdout!.on('data', (d) => (text += d));
+  server.stderr!.on('data', (d) => (text += d));
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false)) return;
+    await sleep(100);
+  }
+  throw new Error('The server did not start:\n' + text);
+}
+
+const browser = await openBrowser({ width: 1440, height: 860 });
+let page: Awaited<ReturnType<typeof browser.page>>;
+const js = <T,>(code: string): Promise<T> => page.evaluate(code) as Promise<T>;
+const click = (selector: string, words = '') =>
+  js(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.textContent.includes(${JSON.stringify(words)})); if (!e) throw new Error('nothing to click: ${selector} ${words}'); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); })()`);
+async function until(what: string, code: string, seconds = 12) {
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end) {
+    if (await js<boolean>(`!!(${code})`).catch(() => false)) return;
+    await sleep(100);
+  }
+  await page.shot(join(SHOTS, 'failed.png'));
+  throw new Error(`Never happened: ${what}`);
+}
+const settings = () => JSON.parse(readFileSync(join(root, 'studio', 'settings.json'), 'utf8')) as { projects: { id: string; cells: number[][]; pinned: boolean; archived?: boolean; name: string }[] };
+const WORKERS = '[...studio.director.workers.values()]';
+
+let failed = false;
+async function step(name: string, run: () => Promise<void>) {
+  if (failed) return;
+  const t = Date.now();
+  try {
+    await run();
+    console.log(`ok    ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    failed = true;
+    console.log(`FAIL  ${name}\n      ${(e as Error).stack}`);
+  }
+}
+
+const boats = project('paper-boats', 12);
+const garden = project('moon-garden', 3);
+let a!: FakeSession;
+let b!: FakeSession;
+
+try {
+  await startServer();
+  page = await browser.page(`${BASE}/?hour=14`, { width: 1440, height: 860 });
+  await step('an empty studio opens', async () => {
+    assert.ok(await page.ready());
+    await until('it says how to begin', `document.querySelector('.hello.on')`);
+    await sleep(700);
+    await page.shot(join(SHOTS, '1-empty.png'));
+  });
+  await step('a new session walks in through the door and sits with the visitors', async () => {
+    a = new FakeSession('aaaa', boats, 'Fold the mast');
+    a.use('Edit', { file_path: join(boats, 'mast.ts') });
+    await until('the worker appears', `${WORKERS}.some((w) => w.actor)`);
+    const [z, door] = await js<[number, number]>(`[${WORKERS}[0].actor.z, studio.hall.door[1]]`);
+    assert.ok(Math.abs(z - door) < 6, `it starts at ${z}, the door is at ${door}`);
+    await until('the folder has a sign', `[...document.querySelectorAll('#signs *')].some((x) => x.textContent.includes('paper-boats'))`);
+    await until('it sits down', `!${WORKERS}[0].actor.walking`, 25);
+    assert.equal(await js(`${WORKERS}[0].home.id`), 'visitors');
+  });
+  await step('a visitor gets a room on the big map', async () => {
+    await click('button', 'Map');
+    await page.shot(join(SHOTS, '2-map.png'));
+    await click('.big-map button', 'Add');
+    await click('.big-map button', 'Build the room');
+    await until('the room is there', `studio.rooms.has('paper-boats') && !document.querySelector('.hello.on')`);
+    await until('the worker moved in', `${WORKERS}[0].home.id === 'paper-boats'`);
+    assert.equal(settings().projects[0]!.name, 'Paper boats');
+  });
+  await step('a second project is added by its folder', async () => {
+    await js(`(() => { const i = document.querySelector('.big-map input[name=path]'); i.value = ${JSON.stringify(garden)}; i.form.requestSubmit(); })()`);
+    await click('.big-map button', 'Large');
+    await click('.big-map button', 'Build the room');
+    await until('the room is there', `studio.rooms.has('moon-garden')`);
+    assert.equal(settings().projects[1]!.cells.length, 3);
+  });
+  await step('a folder that does not exist is refused with words', async () => {
+    await js(`(() => { const i = document.querySelector('.big-map input[name=path]'); i.value = ${JSON.stringify(join(root, 'nowhere'))}; i.form.requestSubmit(); })()`);
+    await click('.big-map button', 'Build the room');
+    await until('an error is shown', `document.querySelector('.big-map .error')`);
+    await click('.big-map button', 'All rooms');
+  });
+  await step('a room is made bigger, moved, renamed and pinned', async () => {
+    const before = settings().projects[0]!.cells;
+    await click('.big-map li:has(button.edit) button.edit', 'Change');
+    await until('the editor is open', `document.querySelector('.editor')`);
+    const name = await js<string>(`document.querySelector('.editor input[name=name]').value`);
+    await js(`(() => { const i = document.querySelector('.editor input[name=name]'); i.value = 'Boats'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await click('.editor button', 'Medium');
+    await page.shot(join(SHOTS, '3-change.png'));
+    // The last free spot is far away from where the room is now.
+    await js(`(() => { const l = [...document.querySelectorAll('.big-map .cell.open')]; l.at(-1).dispatchEvent(new MouseEvent('click', { bubbles: true })); })()`);
+    await click('.editor button.main', 'Save and move');
+    await until('it is saved', `!document.querySelector('.editor')`);
+    const p = settings().projects.find((x) => x.name === 'Boats')!;
+    assert.equal(p.cells.length, 2);
+    assert.notDeepEqual(p.cells, before, name);
+    await click('.big-map li:has(button.edit) button.edit', 'Change');
+    await click('.editor button', 'Pin');
+    await until('it is pinned', `[...document.querySelectorAll('.editor button')].some((x) => x.textContent === 'Unpin')`);
+    await click('.big-map button.close');
+  });
+  await step('a helper comes, works at its own desk, and leaves when it is done', async () => {
+    const file = join(a.transcript.replace(/\.jsonl$/, ''), 'subagents', 'agent-h1.jsonl');
+    a.write({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'task1', name: 'Agent', input: { description: 'Look for sails', prompt: 'made up' } }] } });
+    a.use('Read', { file_path: 'x.ts' }, file);
+    writeFileSync(file.replace('.jsonl', '.meta.json'), JSON.stringify({ agentType: 'Explore', description: 'Look for sails', toolUseId: 'task1' }));
+    await until('the helper is there', `${WORKERS}[0].helpers.size === 1`);
+    await until('its desk has grown', `[...studio.rooms.get(${WORKERS}[0].home.id).room.helperSeats].some((s) => s.screen)`);
+    a.write({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'task1', content: 'made up' }] } });
+    writeFileSync(file.replace('.jsonl', '.meta.json'), JSON.stringify({ agentType: 'Explore', description: 'Look for sails', toolUseId: 'task1', finished: true }));
+    await until('it has left', `${WORKERS}[0].helpers.size === 0`, 25);
+  });
+  await step('a room is packed onto the shelf and unpacked again', async () => {
+    await click('button', 'Map');
+    await js(`[...document.querySelectorAll('.big-map li')].find((x) => x.textContent.includes('Moon garden')).querySelector('.edit').click()`);
+    await click('.editor button', 'Archive');
+    await until('the room has gone', `!studio.rooms.has('moon-garden')`);
+    await until('a tiny one stands on the shelf', `studio.minis.has('moon-garden')`);
+    await click('.big-map button', 'Unpack');
+    await until('the room is back', `studio.rooms.has('moon-garden') && !studio.minis.has('moon-garden')`);
+    await click('.big-map button.close');
+  });
+  await step('the page survives a restart of the server, and nothing is lost', async () => {
+    const before = settings();
+    server.kill();
+    await until('the page says so', `document.querySelector('.banner.on')`);
+    await sleep(1500);
+    await startServer();
+    await until('the page goes on', `!document.querySelector('.banner.on')`, 15);
+    assert.deepEqual(settings(), before);
+    assert.equal(await js(`studio.rooms.size`), 2);
+    assert.equal(await js(`${WORKERS}.filter((w) => w.actor).length`), 1);
+  });
+  await step('work starts in the second room, and clicking the small map flies there', async () => {
+    b = new FakeSession('bbbb', garden, 'Plant the moon');
+    b.use('Bash', { command: 'made up' });
+    await until('both are working', `${WORKERS}.length === 2`);
+    await js(`studio.flyTo('lounge')`);
+    await until('the small map is there', `document.querySelector('.small-map.on g.room')`);
+    await js(`[...document.querySelectorAll('.small-map g.room')].at(-1).dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await until('the panel shows the room', `document.querySelector('.panel.on h2')`);
+    await sleep(1200);
+    await page.shot(join(SHOTS, '4-room.png'));
+  });
+  await step('a session that ends leaves through the door', async () => {
+    a.end();
+    await until('it walks out', `${WORKERS}.length === 1`, 30);
+    await until('nobody is left behind', `(studio.director.leaving?.length ?? studio.director.leaving?.size ?? 0) === 0`, 40);
+  });
+  await step('a room is removed, and the project itself is not touched', async () => {
+    await js(`window.confirm = () => true`);
+    await click('button', 'Map');
+    await js(`[...document.querySelectorAll('.big-map li')].find((x) => x.textContent.includes('Boats')).querySelector('.edit').click()`);
+    await click('.editor button', 'Remove');
+    await until('the room has gone', `studio.rooms.size === 1`);
+    assert.equal(settings().projects.length, 1);
+    assert.equal(execFileSync('git', ['-C', boats, 'rev-list', '--count', 'HEAD'], { encoding: 'utf8' }).trim(), '12');
+    await click('.big-map button.close');
+  });
+  await step('after a while away, the meeting tells what happened', async () => {
+    await js(`localStorage.setItem('agent-studio.last-visit', String(Date.now() - 5 * 3600_000))`);
+    await js(`location.reload()`);
+    await sleep(800);
+    await page.ready();
+    await until('a card is shown', `document.querySelector('.news.on')`);
+    await sleep(1500);
+    await page.shot(join(SHOTS, '5-news.png'));
+  });
+  if (!failed) assert.deepEqual(page.logs.filter((l: string) => !/net::ERR_/.test(l)), [], 'the console has messages');
+} catch (e) {
+  failed = true;
+  console.log((e as Error).stack);
+} finally {
+  if (failed && page!) console.log('console:', page.logs);
+  await browser.close();
+  for (const c of children) c.kill();
+  server!?.kill();
+  await sleep(300);
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+console.log(failed ? '\nThe page test failed.' : '\nThe page works.');
+process.exit(failed ? 1 : 0);

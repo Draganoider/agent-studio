@@ -116,7 +116,8 @@ export function createStudioServer(options: ServerOptions): Server {
         return sendJson(res, { ok: false, error: 'This cannot be read.' }, 400);
       }
       const result = await studio.act(action);
-      return sendJson(res, result, result.ok ? 200 : 409);
+      // A refusal is an answer, not a broken request: the page shows its words.
+      return sendJson(res, result);
     }
     res.writeHead(404).end();
   }

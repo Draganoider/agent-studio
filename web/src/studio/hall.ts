@@ -80,7 +80,7 @@ export class Hall {
   }
 
   /** Builds the hall for this many rings of the honeycomb. */
-  build(rings: number, used: Set<string>) {
+  build(rings: number, used: Set<string>, rooms: Point[][] = []) {
     this.rings = rings;
     this.clear();
     // Six long sides along the honeycomb's edges and six short ones that cut its corners.
@@ -111,7 +111,7 @@ export class Hall {
     });
     this.buildFloor();
     this.buildWalls();
-    this.buildDecor();
+    this.buildDecor(rooms);
     this.buildFree(used);
     this.stage.field.setArea(this.half + 4);
     this.outside.scale.setScalar(this.half * 4.2);
@@ -228,7 +228,7 @@ export class Hall {
   }
 
   /** Lamp posts, plants and benches where the carpets meet, and trees outside. */
-  private buildDecor() {
+  private buildDecor(rooms: Point[][]) {
     const builder = this.decor!;
     const post = this.models.lamp_post;
     const corners = new Map<string, { at: Point; cells: number }>();
@@ -251,6 +251,8 @@ export class Hall {
       if (cells < 3) continue;
       // Three walkways meet here. Every second crossing gets a lamp in one of the platform corners.
       if (n++ % 2) continue;
+      // Not where a large room covers the crossing.
+      if (rooms.some((r) => insidePolygon(at[0], at[1], r))) continue;
       builder.put(post, at[0] + 0.95, 0, at[1] - 0.55, 0.6 + n);
       this.obstacles.push({ x: at[0] + 0.95, z: at[1] - 0.55, w: 0.18, d: 0.18, rot: 0 });
     }

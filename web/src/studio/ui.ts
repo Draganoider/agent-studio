@@ -40,6 +40,13 @@ export class Ui {
   private small = el('button.small-map', { type: 'button', title: 'Open the big map', onclick: () => this.openMap() });
   private overview = el('button.back', { type: 'button', onclick: () => this.hooks.overview() }, 'See everything', el('kbd', {}, 'Esc'));
   private map = el('div.big-map', { role: 'dialog', ariaLabel: 'Map of the studio' });
+  private hello = el(
+    'section.hello',
+    {},
+    el('h2', {}, 'This studio has no rooms yet'),
+    el('p', {}, 'Every project you add gets its own room, and its agents work there. Sessions that are open already sit with the visitors.'),
+    el('button.main', { type: 'button', onclick: () => this.openMap() }, 'Add your first project'),
+  );
   private state: StudioState | null = null;
   private selection: Selection = null;
   private zoomed = false;
@@ -54,7 +61,7 @@ export class Ui {
     private hooks: UiHooks,
     private demo: boolean,
   ) {
-    root.append(this.strip, this.banner, this.overview, this.small, this.panel, this.tip, this.map);
+    root.append(this.strip, this.banner, this.overview, this.small, this.panel, this.hello, this.tip, this.map);
     this.map.addEventListener('pointerdown', (e) => {
       if (e.target === this.map) this.closeMap();
     });
@@ -68,6 +75,7 @@ export class Ui {
     this.showStrip();
     this.showSmall();
     this.showPanel();
+    this.hello.classList.toggle('on', !state.projects.length);
     if (this.mapOpen && !this.map.contains(document.activeElement?.closest('input') ?? null)) this.showMap();
   }
 
