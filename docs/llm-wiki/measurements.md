@@ -1,0 +1,34 @@
+# Measurements
+
+All taken on 2026-12-27 on the owner's computer (GeForce RTX 5080, Windows 11, Chrome) unless a line says
+otherwise. Take them again with the same method after a change that could make the page heavier.
+
+## Speed of the page
+
+Uncapped frames per second at 2560x1440, eleven made-up projects, 24 sessions plus 18 extra, 66 agents on
+screen (`?demo&more=18`):
+
+| View | Frames per second | Slowest 1% | Script time per frame |
+|---|---|---|---|
+| Whole hall, evening | 384 | 4.1 ms | 2.2 ms |
+| Whole hall, day | 390 | 4.2 ms | 2.2 ms |
+| Inside a room, night | 513 | 3.1 ms | 1.6 ms |
+
+- 60 frames per second need 16.7 ms, so the whole hall uses about a sixth of the time there is.
+- The whole hall is 250 draw calls and 1.3 million triangles, and twice that in a frame that also draws the
+  shadows.
+- The page draws about 60 pictures a second when the camera is still, and none while it is hidden
+  (0 frames in 1.5 seconds, checked by counting).
+
+## The background process
+
+| | |
+|---|---|
+| First look at 15 open sessions, with a history of 14 days | 2.6 s |
+| Every later look | 3 to 5 ms |
+| Size of the state sent to the page | 16 KB |
+| Memory | about 80 MB |
+| Processor, nobody watching | 0.3% of one core |
+| Processor, page open | about 2% of one core |
+
+It looks once a second while a page is open and once a minute otherwise.

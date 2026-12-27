@@ -7,6 +7,9 @@ what was measured or learned. Rules go in [`AGENTS.md`](../../AGENTS.md), design
 | Page | What is in it | Read it when |
 |---|---|---|
 | [`session-data.md`](session-data.md) | Where Claude Code and Codex keep session state, and which fields to trust | Before touching anything that reads sessions |
+| [`page.md`](page.md) | How the page draws the studio, its address parameters, and what is easy to break | Before touching anything in `web/` |
+| [`rooms.md`](rooms.md) | Where rooms come from, and what the kit's check cannot see | Before changing the kit or a room's format |
+| [`measurements.md`](measurements.md) | Speed, memory and what a room costs | Before making something heavier, or setting a limit |
 | [`prior-art.md`](prior-art.md) | Similar projects and what sets this one apart | Before designing a feature |
 
 One topic per page, and a row here for every page. Date each measurement and say how it was taken.
