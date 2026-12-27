@@ -168,7 +168,7 @@ async function shot() {
   const all = sets(id, extra);
   const wanted = rest.length ? rest : ['room', 'night', 'close', 'agents', 'stages', 'hall'];
   // Anything with a "=" in it is a view of the user's own: "show=desk&distance=5".
-  wanted.filter((w) => w.includes('=')).forEach((w) => (all[w] = [[w.replace(/[^\w.-]+/g, '_'), `preview.html?room=${id}&color=${color()}&hour=13&${w}`]]));
+  wanted.filter((w) => w.includes('=')).forEach((w) => (all[w] = [[w.replace(/[^\w.-]+/g, '_'), `preview.html?room=${id}&${w}&color=${color()}&hour=13`]]));
   for (const w of wanted) if (!all[w]) fail(`There is no set "${w}". Use: ${Object.keys(all).join(', ')}, or a view of your own such as "show=desk&distance=5".`);
   const out = resolve(options.get('out') ?? join(folder, 'shots'));
   mkdirSync(out, { recursive: true });

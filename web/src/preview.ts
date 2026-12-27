@@ -123,6 +123,7 @@ if (show === 'room') {
       addAgent(room.helper, true, deskStation(s, kinds[i % 3]), 'claude');
     });
   }
+  Object.assign(window, { room });
   stage.onFrame.push((dt, t) => room.update(dt, t, effects));
   info.textContent = `${theme.name}\n${room.triangles.toLocaleString('en')} triangles`;
   start({ distance: size === 1 ? 31 : 48, x: size === 1 ? 0 : 7, z: size === 3 ? 5 : 0, y: 0.6, tilt: 0.86 });

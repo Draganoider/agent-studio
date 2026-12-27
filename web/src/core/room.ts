@@ -204,7 +204,8 @@ export class Room {
         const s = furniture('desk', place);
         s.screen?.set(SCREEN.off);
         const [cx, cz] = offset(place, 0, 0.8);
-        put(get('chair'), at, { at: [cx, cz], rot: place.rot });
+        // The chair looks at the desk, so its back is on the far side.
+        put(get('chair'), at, { at: [cx, cz], rot: place.rot + 180 });
         this.obstacles.push({ x: this.origin[0] + at[0] + cx, z: this.origin[1] + at[1] + cz, w: 0.3, d: 0.3, rot: s.rot });
       }
       if (p.cabinet) furniture('cabinet', p.cabinet);

@@ -269,7 +269,7 @@ export class Visitors extends Shared {
         s.screen = r.put(m.visitor_desk!, x, z, s.rot).hooks.screen;
         s.screen?.set(SCREEN.off);
         const [cx, cz] = Room.stand({ x, z, rot: s.rot, scale: 1 }, 0, 0.8);
-        r.put(m.visitor_chair!, cx, cz, s.rot);
+        r.put(m.visitor_chair!, cx, cz, s.rot + Math.PI);
         r.spots.push(s);
         r.helperSeats.push(spot('helper', x + 1.72, z + near, -62), spot('helper', x + 1.72, z + far, -62));
       }
@@ -335,7 +335,7 @@ export class FoldingDesks {
     const b = new Builder({ stage: this.stage, makers: this.makers, origin: [x, z], color });
     const { hooks } = b.put(this.desk, 0, floor, 0, rot);
     const [cx, cz] = Room.stand({ x: 0, z: 0, rot, scale: 1 }, 0, 0.8);
-    b.put(this.chair, cx, floor, cz, rot);
+    b.put(this.chair, cx, floor, cz, rot + Math.PI);
     b.finish();
     const spot: Spot = { kind: 'desk', x, z, y: floor, rot, scale: 1, users: new Set(), ...hooks };
     this.open.set(spot, b);

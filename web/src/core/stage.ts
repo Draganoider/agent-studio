@@ -91,7 +91,8 @@ export class Stage {
     this.slow = { time: 0, frames: 0 };
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      const since = (now - this.last) / 1000;
+      // The first frame's time can lie before the start, and nothing may ever run backwards.
+      const since = Math.max(0, (now - this.last) / 1000);
       if (!this.moving && since < 1 / 85) return;
       this.last = now;
       this.frame(Math.min(0.1, since));
