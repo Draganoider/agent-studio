@@ -5,13 +5,15 @@ import { assemble, loadModel, type Model, type Placed } from '../core/assets.ts'
 import { Builder, placeMatrix, type PanelFactory, type StageLike } from '../core/builder.ts';
 import type { Daylight } from '../core/daylight.ts';
 import type { Lamp } from '../core/lightfield.ts';
-import { hallFloorMaterial, matte } from '../core/materials.ts';
+import { hallFloorMaterial, matte, shared } from '../core/materials.ts';
 import type { Obstacle } from '../core/room.ts';
 
 export const HALL_MODELS = '/rooms/hall/models/';
 export const LOUNGE_RADIUS = 6.3;
 
 const WALL_WIDTH = 4.6;
+/** Metres between the outer wall and the middle of the garden path. */
+const PATH = 3.4;
 
 interface Side {
   a: Point;
@@ -30,7 +32,7 @@ export class Hall {
   door: Point = [0, 30];
   readonly obstacles: Obstacle[] = [];
   private sides: Side[] = [];
-  private models!: Record<'wall' | 'wall_low' | 'column' | 'column_low' | 'wall_lamp' | 'door' | 'lamp_post' | 'bench' | 'plant_big' | 'plant_tree' | 'tree_out' | 'pine_out' | 'bush', Model>;
+  private models!: Record<'wall' | 'wall_low' | 'column' | 'column_low' | 'wall_lamp' | 'door' | 'lamp_post' | 'bench' | 'plant_big' | 'plant_tree' | 'tree_out' | 'pine_out' | 'bush' | 'flowers' | 'stones' | 'lantern_out', Model>;
   private walls!: THREE.InstancedMesh;
   private windows!: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private lamps!: THREE.InstancedMesh;
@@ -42,6 +44,9 @@ export class Hall {
   private outside: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial>;
   private windowColor = new THREE.Color('#ffd9a0');
   private windowPower = 1;
+  /** Where shadows on the grass come from: metres sideways per metre of height. */
+  private sunSide = new THREE.Vector2();
+  private shade: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
 
   constructor(
     private stage: StageLike,
@@ -53,18 +58,66 @@ export class Hall {
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { uNear: { value: new THREE.Color() }, uHall: { value: 0.5 } },
+        uniforms: {
+          uNear: { value: new THREE.Color() },
+          uPath: { value: new THREE.Color() },
+          uWater: { value: new THREE.Color() },
+          uWaterTop: { value: new THREE.Color() },
+          uWalls: { value: new THREE.Vector2(30, 30) },
+          uPonds: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+          uSun: { value: this.sunSide },
+          uShade: { value: 0.3 },
+          uScale: { value: 1 },
+          uTime: shared.uTime,
+          uLamp: shared.uLamp,
+          uField: shared.uField,
+          uFieldArea: shared.uFieldArea,
+        },
         vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: /* glsl */ `varying vec2 vP; uniform vec3 uNear; uniform float uHall;
+        fragmentShader: /* glsl */ `varying vec2 vP; uniform vec3 uNear, uPath, uWater, uWaterTop; uniform vec2 uWalls, uSun; uniform vec3 uPonds[2]; uniform float uScale, uTime, uLamp, uShade;
+          uniform sampler2D uField; uniform vec4 uFieldArea;
           float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
           float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+          // Metres to the outer wall, negative inside the hall.
+          float wall(vec2 p) {
+            float d = -1e3;
+            for (int i = 0; i < 12; i++) {
+              float a = float(i) * 0.5235988;
+              d = max(d, dot(p, vec2(cos(a), sin(a))) - (i % 2 == 1 ? uWalls.x : uWalls.y));
+            }
+            return d;
+          }
           void main() {
-            float d = length(vP) / uHall;
-            float patches = n(vP * 34.0) * 0.6 + n(vP * 90.0) * 0.4;
-            vec3 c = uNear * (0.86 + 0.26 * patches);
-            // A soft shadow where the building stands on the grass.
-            c *= mix(0.55, 1.0, smoothstep(0.9, 1.12, d));
-            gl_FragColor = vec4(c, 1.0 - smoothstep(1.45, 2.9, d));
+            vec2 p = vP * uScale;
+            float d = wall(p);
+            if (d < -0.6) discard;
+            float soft = n(p * 0.22) * 0.6 + n(p * 0.6) * 0.4;
+            vec3 c = uNear * (0.84 + 0.3 * soft);
+            c *= 0.95 + 0.1 * step(0.5, n(p * 2.6));
+            // The garden path: around the hall and away from the front door.
+            float wobble = (n(p * 0.35) - 0.5) * 0.9;
+            float ring = abs(d - ${PATH.toFixed(1)} + wobble * 0.5) - 0.62;
+            float way = max(abs(p.x + wobble * smoothstep(0.0, 9.0, d) * 1.6) - 1.0, uWalls.x - p.y);
+            float path = min(ring, way);
+            float edge = fwidth(path);
+            vec3 gravel = uPath * (0.86 + 0.2 * h(floor(p * 7.0)) + 0.1 * soft);
+            c = mix(c, uPath * 0.62, 1.0 - smoothstep(0.1 - edge, 0.1 + edge, path));
+            c = mix(c, gravel, 1.0 - smoothstep(-edge, edge, path));
+            // Two ponds.
+            for (int i = 0; i < 2; i++) {
+              vec2 q = (p - uPonds[i].xy) / vec2(1.35, 0.9);
+              float r = length(q) + (n(p * 0.5 + 7.0) - 0.5) * 1.3 - uPonds[i].z;
+              float e = fwidth(r);
+              c = mix(c, uPath * 0.8, 1.0 - smoothstep(0.42 - e, 0.42 + e, r));
+              float ripple = smoothstep(0.62, 0.7, n(p * vec2(1.2, 2.6) + vec2(uTime * 0.12, uTime * 0.25)));
+              vec3 water = mix(uWater, uWaterTop, 0.25 + 0.3 * smoothstep(-2.0, 0.0, r) + 0.28 * ripple);
+              c = mix(c, water, 1.0 - smoothstep(-e, e, r));
+            }
+            // Shade: close to the walls, and on the side away from the sun.
+            c *= mix(0.62, 1.0, smoothstep(-0.2, 1.6, d));
+            c *= 1.0 - uShade * (1.0 - smoothstep(-0.4, 0.4, wall(p + uSun * 3.4)));
+            c += texture2D(uField, (p - uFieldArea.xy) * uFieldArea.zw).rgb * uLamp * (c * 1.5 + 0.02);
+            gl_FragColor = vec4(c, 1.0 - smoothstep(13.0, 34.0, d));
           }`,
       }),
     );
@@ -74,7 +127,7 @@ export class Hall {
   }
 
   async load() {
-    const names = ['wall', 'wall_low', 'column', 'column_low', 'wall_lamp', 'door', 'lamp_post', 'bench', 'plant_big', 'plant_tree', 'tree_out', 'pine_out', 'bush'] as const;
+    const names = ['wall', 'wall_low', 'column', 'column_low', 'wall_lamp', 'door', 'lamp_post', 'bench', 'plant_big', 'plant_tree', 'tree_out', 'pine_out', 'bush', 'flowers', 'stones', 'lantern_out'] as const;
     const list = await Promise.all(names.map((n) => loadModel(`${HALL_MODELS}${n}.glb`)));
     this.models = Object.fromEntries(names.map((n, i) => [n, list[i]])) as typeof this.models;
   }
@@ -113,9 +166,10 @@ export class Hall {
     this.buildWalls();
     this.buildDecor(rooms);
     this.buildFree(used);
-    this.stage.field.setArea(this.half + 4);
+    this.stage.field.setArea(this.half + 9);
     this.outside.scale.setScalar(this.half * 4.2);
-    this.outside.material.uniforms.uHall!.value = 1 / 4.2;
+    this.outside.material.uniforms.uScale!.value = this.half * 4.2;
+    (this.outside.material.uniforms.uWalls!.value as THREE.Vector2).set(long, cut);
     this.showWindows();
   }
 
@@ -126,7 +180,7 @@ export class Hall {
   }
 
   private clear() {
-    for (const m of [this.walls, this.windows, this.lamps, this.columns, this.floor, this.free]) {
+    for (const m of [this.walls, this.windows, this.lamps, this.columns, this.floor, this.free, this.shade]) {
       if (!m) continue;
       m.removeFromParent();
       m.geometry.dispose();
@@ -277,24 +331,88 @@ export class Hall {
         }
       });
     });
-    // Outside: a loose ring of trees and bushes.
+    this.buildGarden(builder);
+    builder.finish();
+  }
+
+  /** Metres from the middle to the outer wall in this direction. */
+  private wallAt(angle: number): number {
+    return Math.min(...this.sides.map((s) => {
+      const k = Math.cos(angle) * s.out[0] + Math.sin(angle) * s.out[1];
+      return k > 0.05 ? (s.a[0] * s.out[0] + s.a[1] * s.out[1]) / k : Infinity;
+    }));
+  }
+
+  /** Outside: trees and bushes, a path with lanterns, flowers and two ponds. */
+  private buildGarden(builder: Builder) {
+    const m = this.models;
     let seed = 5;
     const rnd = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
+    const shades: { x: number; z: number; r: number; h: number }[] = [];
+    const taken: { x: number; z: number; r: number }[] = [];
+    const free = (x: number, z: number, r: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + r);
+    const ponds = this.outside.material.uniforms.uPonds!.value as THREE.Vector3[];
+    [[Math.PI * 1.09, 9.6, 2.7], [-0.36, 9.2, 2.2]].forEach(([a, d, r], i) => {
+      const far = this.wallAt(a!) + d!;
+      const [x, z] = [Math.cos(a!) * far, Math.sin(a!) * far];
+      ponds[i]!.set(x, z, r!);
+      taken.push({ x, z, r: r! * 1.5 });
+      for (let k = 0; k < 7; k++) {
+        const b = k * 0.93 + i;
+        builder.put(k % 3 ? m.stones : m.flowers, x + Math.cos(b) * (r! * 1.35 + 0.75), -0.12, z + Math.sin(b) * (r! * 0.9 + 0.75), b * 2, 0.75 + rnd() * 0.5);
+      }
+    });
+    // Lanterns stand on the hall's side of the path, and two pairs lead away from the door.
+    const lanterns = Math.round(this.half * 0.75);
+    for (let i = 0; i < lanterns; i++) {
+      const a = ((i + 0.5) / lanterns) * Math.PI * 2 + Math.PI / 2;
+      const d = this.wallAt(a) + PATH + 1.15;
+      builder.put(m.lantern_out, Math.cos(a) * d, -0.12, Math.sin(a) * d, a);
+      taken.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: 0.4 });
+    }
+    for (const [x, z] of [[-1.7, 6.6], [1.7, 6.6], [-1.7, 11], [1.7, 11]] as const) builder.put(m.lantern_out, x, -0.12, this.door[1] + z);
     for (let i = 0; i < 150; i++) {
       const a = (i / 150) * Math.PI * 2 + rnd() * 0.05;
-      const wall = Math.min(...this.sides.map((s) => {
-        const k = Math.cos(a) * s.out[0] + Math.sin(a) * s.out[1];
-        return k > 0.05 ? (s.a[0] * s.out[0] + s.a[1] * s.out[1]) / k : Infinity;
-      }));
-      if (Math.abs(Math.cos(a)) * wall < 5 && Math.sin(a) > 0) continue;
       const near = Math.sin(a) > 0.1;
-      const d = wall + 2.2 + rnd() * rnd() * (near ? 16 : 20);
+      const d = this.wallAt(a) + PATH + 2.1 + rnd() * rnd() * (near ? 15 : 19);
+      const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
       const pick = rnd();
       // Only low bushes in front, so that nothing stands in the way of the camera.
-      const model = near ? this.models.bush : pick < 0.4 ? this.models.tree_out : pick < 0.72 ? this.models.pine_out : this.models.bush;
-      builder.put(model, Math.cos(a) * d, -0.12, Math.sin(a) * d, rnd() * 6, 0.75 + rnd() * 0.5);
+      const model = near ? m.bush : pick < 0.4 ? m.tree_out : pick < 0.72 ? m.pine_out : m.bush;
+      const size = 0.75 + rnd() * 0.5;
+      const turn = rnd() * 6;
+      if ((Math.abs(x) < 3.4 && z > 0) || !free(x, z, 1.1)) continue;
+      taken.push({ x, z, r: 0.9 });
+      builder.put(model, x, -0.12, z, turn, size);
+      shades.push(model === m.tree_out ? { x, z, r: 1.55 * size, h: 2.6 * size } : model === m.pine_out ? { x, z, r: 1.15 * size, h: 1.3 * size } : { x, z, r: 1.0 * size, h: 0.45 * size });
     }
-    builder.finish();
+    for (let i = 0; i < 90; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = this.wallAt(a) + (rnd() < 0.3 ? 0.9 + rnd() * 1.1 : PATH + 1.4 + rnd() * 13);
+      const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+      if ((Math.abs(x) < 1.9 && z > 0) || !free(x, z, 0.3)) continue;
+      builder.put(rnd() < 0.82 ? m.flowers : m.stones, x, -0.12, z, rnd() * 6, 0.7 + rnd() * 0.5);
+    }
+    this.buildShade(shades);
+  }
+
+  /** Round soft shadows under everything that grows outside: the real ones only reach the walls. */
+  private buildShade(list: { x: number; z: number; r: number; h: number }[]) {
+    const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    const data = new Float32Array(list.length * 4);
+    list.forEach((s, i) => data.set([s.x, s.z, s.r, s.h], i * 4));
+    g.setAttribute('at', new THREE.InstancedBufferAttribute(data, 4));
+    const material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uSun: { value: this.sunSide }, uShade: this.outside.material.uniforms.uShade! },
+      vertexShader: 'attribute vec4 at; uniform vec2 uSun; varying vec2 vP; void main() { vP = position.xz; vec2 p = at.xy + position.xz * at.z * 1.25 - uSun * at.w; gl_Position = projectionMatrix * viewMatrix * vec4(p.x, -0.115, p.y, 1.0); }',
+      fragmentShader: 'uniform float uShade; varying vec2 vP; void main() { gl_FragColor = vec4(0.05, 0.05, 0.12, uShade * 1.15 * (1.0 - smoothstep(0.55, 1.0, length(vP)))); }',
+    });
+    this.shade = new THREE.InstancedMesh(g, material, list.length);
+    this.shade.frustumCulled = false;
+    this.shade.renderOrder = -4;
+    this.group.add(this.shade);
   }
 
   /** Dashed outlines where a room could still go. */
@@ -335,7 +453,15 @@ export class Hall {
     this.windowColor.copy(l.window);
     this.windowPower = l.windowPower;
     this.showWindows();
-    this.outside.material.uniforms.uNear!.value.set('#8a9c66').lerp(new THREE.Color('#1a2434'), Math.max(0, l.lamp - 0.12) * 1.08);
+    const dark = Math.min(1, Math.max(0, l.lamp - 0.12) * 1.08);
+    const u = this.outside.material.uniforms;
+    u.uNear!.value.set('#8fae5c').lerp(new THREE.Color('#1a2a34'), dark);
+    u.uPath!.value.set('#dcc39a').lerp(new THREE.Color('#40384c'), dark);
+    u.uWater!.value.set('#3f8fa8').lerp(new THREE.Color('#141d38'), dark);
+    u.uWaterTop!.value.set('#a9dbe4').lerp(new THREE.Color('#46508a'), dark);
+    u.uShade!.value = 0.34 * (1 - dark) + 0.16 * dark;
+    const s = l.sunDirection;
+    this.sunSide.set(s.x, s.z).multiplyScalar(1 / Math.max(0.35, s.y));
   }
 
   private showWindows() {

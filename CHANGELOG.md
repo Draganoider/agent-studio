@@ -11,6 +11,7 @@ What changed in Agent Studio, newest first. The format follows
   for every project, drawn with three.js. Agents sit, stand, walk along the carpets and use the
   things in their room. A small map, a big map to arrange the rooms, name signs and a panel.
 - `npm run test:page`: drives the real page in a real browser against made-up sessions.
+- A garden around the hall: a path with lanterns, two ponds, flowers, and shadows under the trees.
 - Demo mode (`?demo`) with made-up projects and sessions.
 - The background process: it follows the open Claude Code and Codex sessions with their helpers,
   counts commits, keeps the settings in `~/.agent-studio`, packs old rooms away and reports what

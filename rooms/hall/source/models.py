@@ -463,6 +463,35 @@ def bush():
         rock((s * 1.9, s * 1.7, s * 1.5), (x, y, 0), (LEAF_D, LEAF, LEAF_L)[i], seed=i + 21, rough=0.14, detail=2)
 
 
+@model
+def flowers():
+    for i, (x, y, h, c) in enumerate(((0, 0, 0.42, CORAL), (0.34, 0.12, 0.34, CREAM), (-0.3, 0.16, 0.38, MUSTARD), (0.12, -0.3, 0.3, CREAM), (-0.22, -0.24, 0.36, CORAL))):
+        cyl(0.025, h, (x, y, 0), LEAF_D, sides=4, bevel=0)
+        cyl(0.13, 0.05, (x, y, h), c, sides=6, bevel=0)
+        cyl(0.05, 0.08, (x, y, h), MUSTARD if c is not MUSTARD else CLAY, sides=6, bevel=0)
+    for i in range(4):
+        rock((0.36, 0.3, 0.2), (math.cos(i * 1.6) * 0.26, math.sin(i * 1.6) * 0.24, 0), (LEAF, LEAF_D)[i % 2], seed=i + 41, detail=1)
+
+
+@model
+def stones():
+    for i, (x, y, s) in enumerate(((0, 0, 0.55), (0.52, 0.16, 0.34), (-0.36, 0.3, 0.26))):
+        rock((s * 1.3, s * 1.1, s * 0.9), (x, y, 0), (STONE, mat("#948a99", rough=0.85), STONE)[i], seed=i + 61, rough=0.12, detail=2)
+
+
+@model
+def lantern_out():
+    cyl(0.17, 0.08, (0, 0, 0), STONE, sides=10, bevel=0.02)
+    cyl(0.045, 1.0, (0, 0, 0.05), IRON_D, sides=8, bevel=0)
+    box((0.26, 0.26, 0.04), (0, 0, 1.05), IRON_D, bevel=0.01)
+    ball(0.12, (0, 0, 1.2), BULB, detail=2)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box((0.025, 0.025, 0.28), (x * 0.105, y * 0.105, 1.06), IRON, base=True, bevel=0)
+    cyl(0.23, 0.16, (0, 0, 1.34), IRON_D, sides=4, r2=0.03, bevel=0, rot=(0, 0, 45))
+    light((0, 0, 1.0), "#ffb45e", 0.75, 3.6)
+
+
 # --- what agents hold ---------------------------------------------------------------------------
 # The origin is the middle of the hand for small things, and the middle between both hands for big ones.
 
