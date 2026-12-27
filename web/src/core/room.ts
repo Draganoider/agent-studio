@@ -349,6 +349,12 @@ export class Room {
     this.sizeGoal = 1;
   }
 
+  /** Out of sight, until unpack() is called. */
+  hide() {
+    this.setSize(0);
+    this.sizeGoal = 0;
+  }
+
   /** The way from a spot to where the agent stands or sits: right, towards the front. */
   static stand(s: { x: number; z: number; rot: number; scale: number }, right: number, front: number): Point {
     return [s.x + (right * Math.cos(s.rot) + front * Math.sin(s.rot)) * s.scale, s.z + (-right * Math.sin(s.rot) + front * Math.cos(s.rot)) * s.scale];
@@ -395,7 +401,7 @@ export class Room {
 
   dispose() {
     this.disposed = true;
-    for (const l of this.rimLamps) this.stage.field.remove(l);
+    for (const l of [...this.rimLamps, ...this.screenLamps]) this.stage.field.remove(l);
     this.helperDesks?.dispose();
     this.special?.dispose();
     this.base.dispose();

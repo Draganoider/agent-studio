@@ -71,6 +71,8 @@ interface Worker extends WorkerView {
   folding: boolean;
   where: Where;
   spot: Spot | null;
+  /** Which of the places at the spot: left or right on a sofa, for example. */
+  slot: number;
   rest: Rest | null;
   holdUntil: number;
   oopsUntil: number;
@@ -151,7 +153,7 @@ export class Director {
       let w = this.workers.get(s.id);
       if (!w) {
         w = {
-          session: s, home, homeVersion: home.version, actor: null, desk: null, folding: false, where: 'desk', spot: null, rest: null, helpers: new Map(), more: 0,
+          session: s, home, homeVersion: home.version, actor: null, desk: null, folding: false, where: 'desk', spot: null, slot: 0, rest: null, helpers: new Map(), more: 0,
           holdUntil: 0, oopsUntil: 0, strollAt: Infinity, seed: hash(s.id), busySince: s.activity === 'idle' ? 0 : this.now(), resting: null,
         };
         this.workers.set(s.id, w);
@@ -230,6 +232,8 @@ export class Director {
     for (const [id, h] of w.helpers) {
       h.actor.dispose();
       h.seat.users.delete(w.session.id + id);
+      // The visitors area stays when its people move out.
+      if (!h.seat.users.size) w.home.showHelperDesk(h.seat, false);
     }
     w.helpers.clear();
     const model = home.workers[lookOf(home.workers, w.seed)] !== w.home.workers[lookOf(w.home.workers, w.seed)] || home.color !== w.home.color;
@@ -304,7 +308,10 @@ export class Director {
     const from = w.desk!;
     const list = w.home.spots.filter((s) => s.kind === kind && s.users.size < places).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
     const spot = list[0];
-    return spot ? { spot, slot: spot.users.size } : null;
+    if (!spot) return null;
+    // Whoever left first need not have been the last one to come.
+    const taken = [...this.workers.values()].filter((o) => o !== w && o.spot === spot).map((o) => o.slot);
+    return { spot, slot: taken.includes(0) ? 1 : 0 };
   }
 
   private think(w: Worker, placed = false) {
@@ -363,6 +370,7 @@ export class Director {
       this.releaseSpot(w);
       found.spot.users.add(id);
       w.spot = found.spot;
+      w.slot = found.slot;
       return spotStation(found.spot, found.slot, typeof animation === 'function' ? animation(found.slot) : animation);
     };
     switch (want) {

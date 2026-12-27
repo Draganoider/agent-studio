@@ -5,6 +5,9 @@ import { LightField } from './lightfield.ts';
 import { shared } from './materials.ts';
 import { Post } from './post.ts';
 
+/** Pixels of the sharpest picture, a little more than 2560 by 1440. */
+const SHARP = 3_800_000;
+
 export class Stage {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(26, 1, 1, 400);
@@ -31,9 +34,16 @@ export class Stage {
   private last = 0;
   private lightAge = Infinity;
   private raf = 0;
-  private maxPixels = 3_800_000;
+  private maxPixels = SHARP;
   private slow = { time: 0, frames: 0 };
   private tooSlow = 0;
+  private fine = 0;
+  /** How many good stretches it takes until a sharper picture is tried again. */
+  private patience = 12;
+  /** Seconds per picture before the picture was made less sharp, and how often that did not help. */
+  private before = 0;
+  private useless = 0;
+  private leaveUntil = 0;
   /** Every picture the monitor can show while the camera moves; otherwise about 60 a second, to save power. */
   moving = true;
 
@@ -109,9 +119,29 @@ export class Stage {
     if (++this.slow.frames < 120) return;
     const average = this.slow.time / this.slow.frames;
     this.slow = { time: 0, frames: 0 };
-    this.tooSlow = average > 1 / 38 ? this.tooSlow + 1 : 0;
-    if (this.tooSlow < 3 || this.maxPixels < 1_200_000) return;
+    if (this.leaveUntil > performance.now()) return;
+    const slow = average > 1 / 38;
+    this.tooSlow = slow ? this.tooSlow + 1 : 0;
+    this.fine = average < 1 / 50 ? this.fine + 1 : 0;
+    if (this.fine >= this.patience && this.maxPixels < SHARP) {
+      // Whatever kept the computer busy may be over. Try, but wait longer each time it was not.
+      this.fine = 0;
+      this.patience = Math.min(this.patience * 2, 400);
+      this.maxPixels = Math.min(SHARP, this.maxPixels / 0.72);
+      return this.resize();
+    }
+    if (this.tooSlow < 3) return;
     this.tooSlow = 0;
+    this.useless = this.before && average > this.before * 0.93 ? this.useless + 1 : 0;
+    this.before = average;
+    if (this.useless >= 2) {
+      // Fewer pixels do not help, so something else sets the pace: a slow monitor, or a power saver.
+      this.useless = this.before = 0;
+      this.leaveUntil = performance.now() + 10 * 60_000;
+      this.maxPixels = SHARP;
+      return this.resize();
+    }
+    if (this.maxPixels < 1_200_000) return;
     this.maxPixels = Math.min(this.maxPixels, this.canvas.width * this.canvas.height) * 0.72;
     this.resize();
   }
@@ -125,7 +155,8 @@ export class Stage {
     const begin = performance.now();
     this.time += dt;
     this.frames++;
-    shared.uTime.value = this.time;
+    // The graphics card counts with few digits, so its clock starts again every hour.
+    shared.uTime.value = this.time % 3600;
     this.lightAge += dt;
     if (this.lightAge > 5) this.updateLight();
     for (const f of this.onFrame) f(dt, this.time);

@@ -195,8 +195,11 @@ export class Studio {
         if (old?.key === this.roomKey(p)) continue;
         const e = await this.loadRoom(p).catch((x) => this.failed(p, x));
         if (!e) continue;
-        if (old) await this.closeRoom(old, !same(old.project, p));
-        this.addRoom(e, !old || !same(old.project, p));
+        const animate = !old || !same(old.project, p);
+        // The old one packs itself away first, often on the same spot.
+        if (animate) e.room.hide();
+        if (old) await this.closeRoom(old, animate);
+        this.addRoom(e, animate);
       }
     }
     for (const p of open) {

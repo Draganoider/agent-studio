@@ -22,7 +22,17 @@ export interface AgentLook {
 /** Which of a room's workers someone with this seed (0 to 1) is. */
 export const lookOf = (workers: Model[], seed: number) => Math.floor(seed * 997) % workers.length;
 
-const geometries = new Map<string, { opaque: THREE.BufferGeometry; glass: THREE.BufferGeometry | null; eyes: THREE.Vector3; hat: number }>();
+interface AgentGeometry {
+  opaque: THREE.BufferGeometry;
+  glass: THREE.BufferGeometry | null;
+  eyes: THREE.Vector3;
+  hat: number;
+  /** Agents that wear it now. */
+  users: number;
+  forgotten: boolean;
+}
+
+const geometries = new Map<string, AgentGeometry>();
 
 function geometryFor(look: AgentLook, key: string) {
   let g = geometries.get(key);
@@ -39,7 +49,7 @@ function geometryFor(look: AgentLook, key: string) {
   const tints = { accent: ACCENTS[look.tool], project: look.project };
   const opaque = assemble(parts, tints);
   if (!opaque) throw new Error(`${look.model.name} has none of the six pieces`);
-  g = { opaque, glass: assemble(glass, tints), eyes: eyes?.pivot ?? new THREE.Vector3(0, 0.3, 0), hat: look.model.bounds.max.y };
+  g = { opaque, glass: assemble(glass, tints), eyes: eyes?.pivot ?? new THREE.Vector3(0, 0.3, 0), hat: look.model.bounds.max.y, users: 0, forgotten: false };
   geometries.set(key, g);
   return g;
 }
@@ -57,6 +67,7 @@ export class Agent {
   private material: MatteMaterial;
   private glassMaterial: MatteMaterial | null = null;
   private body: THREE.Mesh;
+  private worn: AgentGeometry | null;
   private pose = new Pose().reset();
   private from = new Pose().reset();
   private target = new Pose().reset();
@@ -77,6 +88,8 @@ export class Agent {
     seed = Math.random(),
   ) {
     const g = geometryFor(look, key);
+    this.worn = g;
+    g.users++;
     this.scale = look.scale;
     this.height = g.hat;
     this.eyesAt = g.eyes;
@@ -211,6 +224,10 @@ export class Agent {
   }
 
   dispose() {
+    if (!this.worn) return;
+    this.worn.users--;
+    drop(this.worn);
+    this.worn = null;
     this.material.dispose();
     this.glassMaterial?.dispose();
     (this.body.customDepthMaterial as THREE.Material).dispose();
@@ -226,13 +243,20 @@ export class Agent {
   }
 }
 
+/** Frees a geometry that nobody wears and nobody will ask for again. */
+function drop(g: AgentGeometry) {
+  if (!g.forgotten || g.users > 0) return;
+  g.opaque.dispose();
+  g.glass?.dispose();
+}
+
 /** Drops the cached geometry of a room's agents after the room was rebuilt. */
 export function forgetAgents(prefix: string) {
   for (const [k, g] of geometries) {
     if (!k.startsWith(prefix)) continue;
-    g.opaque.dispose();
-    g.glass?.dispose();
     geometries.delete(k);
+    g.forgotten = true;
+    drop(g);
   }
 }
 

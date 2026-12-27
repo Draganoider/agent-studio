@@ -35,6 +35,7 @@ class Panels {
       fragmentShader: /* glsl */ `
         varying vec2 vUv; flat varying vec4 vInfo; flat varying vec3 vTint; flat varying vec3 vN;
         uniform float uTime, uLamp, uGlow;
+        #define HOUR 3600.0
         float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         ${fragment}`,
     });
@@ -109,7 +110,7 @@ export const makeScreens = () =>
     return step(floor(uv.y * n), y) * step(y, floor(uv.y * n)) * step(0.28, f) * step(f, 0.74) * step(x0, uv.x) * step(uv.x, x1);
   }
   void main() {
-    float mode = floor(vInfo.x + 0.5), aspect = vInfo.y, seed = vInfo.z, age = uTime - vInfo.w;
+    float mode = floor(vInfo.x + 0.5), aspect = vInfo.y, seed = vInfo.z, age = mod(uTime - vInfo.w, HOUR);
     vec2 uv = vUv;
     vec2 q = abs(uv - 0.5) * vec2(aspect, 1.0) - vec2(aspect, 1.0) * 0.5 + 0.05;
     float corner = length(max(q, 0.0));
@@ -124,6 +125,8 @@ export const makeScreens = () =>
       float n = 11.0, sc = t * 1.25 + sin(t * 0.7) * 0.6;
       float y = floor(uv.y * n - sc + 1000.0);
       float f = fract(uv.y * n - sc + 1000.0);
+      // Large numbers have no digits left behind the point, and then every line gets the same length.
+      y = mod(y, 256.0);
       float ind = floor(h(vec2(y * 0.31, seed)) * 4.0) * 0.07;
       float len = 0.18 + h(vec2(y, seed + 2.0)) * 0.5;
       float on = step(0.3, f) * step(f, 0.72) * step(0.12, h(vec2(y, seed + 5.0)));
@@ -136,7 +139,7 @@ export const makeScreens = () =>
       float n = 9.0;
       float shown = mod(t * 2.6, n + 5.0);
       float y = floor((1.0 - uv.y) * n), f = fract((1.0 - uv.y) * n);
-      float block = floor(t * 2.6 / (n + 5.0));
+      float block = mod(floor(t * 2.6 / (n + 5.0)), 64.0);
       float len = 0.2 + 0.65 * h(vec2(y + block * 17.0, seed));
       c += step(y, shown) * step(0.3, f) * step(f, 0.7) * step(0.07, uv.x) * step(uv.x, 0.07 + len) * vec3(0.35, 1.0, 0.5) * 1.05;
       c += step(y, shown) * step(0.3, f) * step(f, 0.7) * step(0.03, uv.x) * step(uv.x, 0.05) * vec3(1.0, 0.8, 0.3);
