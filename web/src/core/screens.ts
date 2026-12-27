@@ -5,8 +5,6 @@ import { shared } from './materials.ts';
 export const SCREEN = { off: 0, code: 1, terminal: 2, web: 3, docs: 4, error: 5, rest: 6, dots: 7 } as const;
 export type ScreenMode = (typeof SCREEN)[keyof typeof SCREEN];
 
-const MAX = 400;
-
 export interface PanelHandle {
   /** Screens: mode and colour. Boards: how much is drawn, 0..1. */
   set(mode: number, color?: THREE.ColorRepresentation): void;
@@ -16,8 +14,10 @@ export interface PanelHandle {
 
 class Panels {
   readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private info = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
-  private tint = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  /** How many panels there is room for. It grows with the hall. */
+  private space = 256;
+  private info = new THREE.InstancedBufferAttribute(new Float32Array(this.space * 4), 4);
+  private tint = new THREE.InstancedBufferAttribute(new Float32Array(this.space * 3), 3);
   private free: number[] = [];
   private used = 0;
 
@@ -38,13 +38,31 @@ class Panels {
         float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         ${fragment}`,
     });
-    this.mesh = new THREE.InstancedMesh(g, m, MAX);
+    this.mesh = new THREE.InstancedMesh(g, m, this.space);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
   }
 
+  private grow() {
+    const wider = (old: THREE.InstancedBufferAttribute) => {
+      const values = new Float32Array(this.space * old.itemSize);
+      values.set(old.array);
+      return new THREE.InstancedBufferAttribute(values, old.itemSize);
+    };
+    // Frees the old buffers on the graphics card. The next frame makes new ones.
+    this.mesh.geometry.dispose();
+    this.mesh.dispose();
+    this.space *= 2;
+    this.info = wider(this.info);
+    this.tint = wider(this.tint);
+    this.mesh.geometry.setAttribute('info', this.info);
+    this.mesh.geometry.setAttribute('tint', this.tint);
+    this.mesh.instanceMatrix = wider(this.mesh.instanceMatrix);
+  }
+
   add(matrix: THREE.Matrix4, width: number, height: number, seed: number): PanelHandle {
     const i = this.free.pop() ?? this.used++;
+    if (this.used > this.space) this.grow();
     this.mesh.count = this.used;
     this.info.setXYZW(i, 0, width / Math.max(0.01, height), seed, shared.uTime.value);
     const m = new THREE.Matrix4();
