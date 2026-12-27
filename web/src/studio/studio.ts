@@ -9,6 +9,7 @@ import { Builder } from '../core/builder.ts';
 import { CameraRig, type View } from '../core/camera.ts';
 import { Effects } from '../core/effects.ts';
 import type { Held } from '../core/poses.ts';
+import { retry } from '../core/retry.ts';
 import { Room } from '../core/room.ts';
 import { makeBoards, makeScreens } from '../core/screens.ts';
 import { Stage } from '../core/stage.ts';
@@ -281,10 +282,12 @@ export class Studio {
     const key = `${id}?${version}`;
     let t = this.themes.get(key);
     if (!t) {
-      t = fetch(`/rooms/${id}/room.json?v=${version}`).then((r) => {
-        if (!r.ok) throw new Error(`There is no room "${id}"`);
-        return r.json() as Promise<RoomFile>;
+      t = retry(async () => {
+        const r = await fetch(`/rooms/${id}/room.json?v=${version}`);
+        if (!r.ok) throw Object.assign(new Error(`There is no room "${id}"`), { response: r });
+        return (await r.json()) as RoomFile;
       });
+      t.catch(() => this.themes.delete(key));
       this.themes.set(key, t);
     }
     return t;

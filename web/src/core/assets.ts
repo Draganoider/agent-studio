@@ -1,6 +1,7 @@
 /** Loads GLB models and turns them into few, plain geometries with colours stored per vertex. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { retry } from './retry.ts';
 
 export interface Quad {
   /** Middle, size and orientation of a flat plate, in the space of its node. */
@@ -74,7 +75,7 @@ const cache = new Map<string, Promise<Model>>();
 export function loadModel(url: string): Promise<Model> {
   let p = cache.get(url);
   if (!p) {
-    p = loader.loadAsync(url).then((g) => {
+    p = retry(() => loader.loadAsync(url)).then((g) => {
       const isNode = (o: THREE.Object3D) => (g.parser.associations.get(o) as { nodes?: number } | undefined)?.nodes !== undefined;
       return bakeModel(url.split('/').pop()!.replace(/\.glb.*$/, ''), g.scene, isNode);
     });

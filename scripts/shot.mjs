@@ -125,24 +125,25 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const js = option('eval', '');
   const pairs = args.filter((a) => !a.startsWith('--'));
   const browser = await openBrowser({ width, height });
-  const jobs = [];
-  for (let i = 0; i < pairs.length; i += 2) {
-    jobs.push(
-      (async () => {
-        const page = await browser.page(pairs[i + 1], { width, height });
-        await page.ready();
-        await sleep(wait);
-        if (js) {
-          const r = await page.evaluate(js);
-          if (r !== undefined && r !== null) console.log(pairs[i], JSON.stringify(r));
-          await sleep(300);
-        }
-        await page.shot(pairs[i]);
-        console.log(pairs[i], page.logs.length ? '\n  ' + page.logs.join('\n  ') : 'ok');
-      })(),
-    );
-  }
-  await Promise.all(jobs);
+  let next = 0;
+  const work = async () => {
+    for (let i = next; i < pairs.length; i = next) {
+      next += 2;
+      const page = await browser.page(pairs[i + 1], { width, height });
+      await page.ready();
+      await sleep(wait);
+      if (js) {
+        const r = await page.evaluate(js);
+        if (r !== undefined && r !== null) console.log(pairs[i], JSON.stringify(r));
+        await sleep(300);
+      }
+      await page.shot(pairs[i]);
+      console.log(pairs[i], page.logs.length ? '\n  ' + page.logs.join('\n  ') : 'ok');
+      await page.close();
+    }
+  };
+  // A dozen halls that load at the same time take each other's graphics card.
+  await Promise.all([work(), work(), work()]);
   await browser.close();
   // Chrome's helper processes keep the pipe open for a while; nothing is left to wait for.
   process.exit(0);
