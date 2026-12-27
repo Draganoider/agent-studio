@@ -362,10 +362,10 @@ export const animations = {
     pose(p, c) {
       const b = sin(c.t * 1.25 + c.seed * 6);
       const s = c.seat;
-      p.at(BODY, 0.18, s + 0.27, 0.06).turn(BODY, 0, 0.1, 1.2).squash(BODY, -b * 0.02);
-      p.at(HEAD, -0.46, s + 0.43 + b * 0.006, 0.06).turn(HEAD, 0.1, 0.25, 0.92 + b * 0.012);
-      p.at(HAND_L, -0.05, s + 0.58 + b * 0.02, 0.24).at(HAND_R, -0.28, s + 0.12, 0.42);
-      p.at(FOOT_L, 0.62, s + 0.16, 0.18).at(FOOT_R, 0.66, s + 0.13, -0.12);
+      p.at(BODY, 0.3, s + 0.27, 0.06).turn(BODY, 0, 0.1, 1.2).squash(BODY, -b * 0.02);
+      p.at(HEAD, -0.34, s + 0.43 + b * 0.006, 0.06).turn(HEAD, 0.1, 0.25, 0.92 + b * 0.012);
+      p.at(HAND_L, 0.07, s + 0.58 + b * 0.02, 0.24).at(HAND_R, -0.16, s + 0.12, 0.42);
+      p.at(FOOT_L, 0.74, s + 0.16, 0.18).at(FOOT_R, 0.78, s + 0.13, -0.12);
       p.turn(FOOT_L, 0, 0.25, 1.45).turn(FOOT_R, 0, -0.1, 1.6);
       p.eyes = 0;
     },

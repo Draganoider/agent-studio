@@ -43,7 +43,8 @@ things, 0.05 to 0.09 for big ones. Edges catch the light: that is what makes a s
 
 **A small palette.** Define all materials at the top of the script, with a dark, middle and light version of
 the main one. No pure black, white, red, green or blue: take `#282436` for black and `#f5ecd9` for white.
-Let one or two things glow, not ten, and glow no more than 1 to 4.
+Let one or two things glow, not ten, and look at them at night: 0.4 to 1.2 on
+a strong colour is plenty, 2 to 4 is only for a tiny bulb. More turns every colour white.
 
 ![A few related colours](images/colour.jpg)
 
@@ -65,7 +66,7 @@ Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it 
 | `cyl(r, h, at, m, rot, r2, bevel)` | A cylinder standing on `at`, or a cone with `r2`. |
 | `ball(r, at, m, scale, rot, detail, squash)` | A ball or an egg. `flat=True` shows facets. |
 | `blob(size, at, m, power, taper, base, bulge)` | A soft block: `power` 2 is an egg, 3 to 4 a pillow, 8 nearly a box. For heads, bodies, cushions. |
-| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. |
+| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. `bend=fn(x, y, z)` moves its points afterwards, for a leaning tip or a dent. |
 | `prism([(x, z), ...], depth, at, m)` | A flat outline seen from the front, with depth: signs, gables, stars. |
 | `slab([(x, y), ...], h, at, m)` | The same lying on the floor. |
 | `tube([points], r, m, smooth_path, r2)` | A bar along points: pipes, cables, horns, branches. |

@@ -269,7 +269,11 @@ without touching the decisions above.
   both are used from there.
 - The lounge is round and not a six-sided platform, so that it is the one place that belongs to
   nobody.
-- Free spots are shown as thin dashed outlines, so that you can see where a room could go.
+- Free spots are shown as thin dashed outlines, so that you can see where a room could go. Most hold
+  something that waits for the next room, such as rolled carpets, so that the hall does not look empty.
+- Name signs float at the edge of their platform that faces you, not above its middle. Above the room
+  they covered the agents of the room behind, and after turning the hall it was unclear whose they were.
+- A platform's edge shines by day too when someone works there, and looks like paint when nobody does.
 
 **Agents**
 
@@ -281,8 +285,12 @@ without touching the decisions above.
 - Without work, an agent stays at its desk for 20 seconds, then rests on its room's sofa. After 10
   minutes it goes to the lounge, after 25 it sleeps, after an hour it goes home. If the sofa is
   taken, it goes to the lounge at once.
-- Agents at desks turn their heads a little to the viewer, so that you see faces and not only the
-  backs of heads.
+- Desks stand sideways, monitors are turned to the viewer and agents at desks turn their heads a
+  little, so that you see faces and lit screens and not only the backs of heads.
+- An agent that rests but is not sleepy takes a short walk to a bench every few minutes, so that the
+  walkways are not always empty.
+- The plain outfit has a hoodie in the project's colour, so that agents of rooms without their own
+  models can still be told apart in the lounge.
 - Eight helpers fit around a session; more are shown as "+3".
 - A helper that has written nothing for 15 minutes counts as finished, because some never say so.
 
@@ -301,6 +309,7 @@ without touching the decisions above.
 - The plain theme shows the first letter of the project's name on toy blocks and uses its colour, so
   that two plain rooms can be told apart.
 - Archived projects stand on the shelf as a tiny version of their signature prop.
+- On both maps and in lists, a hexagon is a project, a pulsing dot is work and a moon is rest.
 - In the big map a click on a room jumps to it. Changing it is behind its own button, so that nobody
   moves a room by accident.
 

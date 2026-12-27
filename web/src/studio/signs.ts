@@ -116,7 +116,8 @@ export class Signs {
         if (s.root.style.visibility !== 'hidden') s.root.style.visibility = 'hidden';
         continue;
       }
-      const size = Math.max(0.82, Math.min(1.25, 62 / away));
+      // Larger on a large window, where everything else is larger too.
+      const size = Math.max(0.82, Math.min(1.25, 62 / away)) * Math.max(0.95, Math.min(1.5, height / 900));
       if (!s.width) {
         s.width = s.root.offsetWidth;
         s.height = s.root.offsetHeight;

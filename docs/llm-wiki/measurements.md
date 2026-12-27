@@ -32,3 +32,10 @@ screen (`?demo&more=18`):
 | Processor, page open | about 2% of one core |
 
 It looks once a second while a page is open and once a minute otherwise.
+
+## Does the studio say the truth?
+
+All 14 Claude Code sessions that were open at one moment were compared with the last lines of their own
+files: the project, working or resting, the kind of tool and the time since the last answer were right for
+every one of them, and the one session with subagents had the right number of helpers. A Codex run started
+by a script appeared and left again after its last answer.

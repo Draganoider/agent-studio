@@ -19,6 +19,11 @@ looks. What went wrong in rooms that passed it:
 
 - A roof or a tall front hides the content, because the camera looks from above.
 - A cape or hood hides the scarf, so that nobody can tell the tool.
+- Desks are seen from the agent's right side. A hood, long hair or a beard on that side hides the face, and a
+  monitor that looks straight at the agent shows the viewer its black edge. `to_viewer()` in the kit turns it.
+- The agent at the machine stands behind the special place, so anything above 1.8 m there hides it.
+- Lamps and glowing strips that look modest by day turn white at night. A glow of 0.4 to 1.2 is enough for
+  most things.
 - Bounding boxes call a small thing lying beside the prop a collision. The check therefore compares the
   floor squares that a model really covers between ankle and head height.
 
