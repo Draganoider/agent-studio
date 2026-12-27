@@ -130,7 +130,7 @@ export const makeScreens = () =>
       float card = step(0.1, f.x) * step(f.x, 0.9) * step(0.15, f.y) * step(f.y, 0.9) * step(uv.y, 0.82);
       c = mix(c, 0.25 + 0.75 * vec3(h(cell + seed), h(cell + 3.1), h(cell + 7.7)), card * 0.8);
     } else if (mode == 4.0) {
-      c = vec3(0.93, 0.9, 0.82) * 0.55;
+      c = vec3(0.93, 0.89, 0.78) * (0.5 - 0.26 * uLamp);
       float n = 12.0, y = floor(uv.y * n), f = fract(uv.y * n);
       float len = 0.55 + 0.33 * h(vec2(y, seed + floor(t / 9.0)));
       float here = n - 1.0 - floor(mod(t * 1.33, n));

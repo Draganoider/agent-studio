@@ -1,0 +1,31 @@
+{
+  "name": "Royal chess hall",
+  "about": "Kings in capes write the code, pawns help them. For anything about chess, strategy or tournaments.",
+  "floor": { "pattern": "checker", "colors": ["#e8d3ac", "#94613f", "#5b3826"], "scale": 0.95, "gloss": 0.5, "border": "#4a2c20" },
+  "side": "#4a2c20",
+  "screen": "#ffd36e",
+  "light": "#ffc27a",
+  "effect": { "kind": "stars", "color": "#ffd873" },
+  "stages": [1, 10, 50, 100, 500],
+  "decor": {
+    "compact": [
+      { "model": "topiary", "at": [2.1, -4.4], "scale": 0.9 },
+      { "model": "topiary", "at": [-2.35, -4.75], "scale": 0.8 },
+      { "model": "candles", "at": [-5.0, 2.4], "scale": 0.95 },
+      { "model": "books", "at": [4.85, 0.15], "rot": -20, "scale": 0.9 }
+    ],
+    "show": [
+      { "model": "topiary", "at": [-4.95, 2.95], "scale": 0.9 },
+      { "model": "topiary", "at": [4.9, -1.6], "scale": 0.95 },
+      { "model": "candles", "at": [2.75, -4.1], "scale": 0.95 }
+    ],
+    "work": [
+      { "model": "books", "at": [-1.6, -4.5], "rot": 14, "scale": 1 },
+      { "model": "topiary", "at": [4.9, 2.6], "scale": 0.9 }
+    ],
+    "work2": [
+      { "model": "topiary", "at": [4.3, -3.0], "scale": 0.95 },
+      { "model": "candles", "at": [-5.0, 2.2], "scale": 0.95 }
+    ]
+  }
+}

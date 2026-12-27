@@ -135,7 +135,7 @@ def machine():
     for a in range(4):
         with place((-0.36, 0.04, 1.26), (0, 0, 45 + a * 90)):
             box((0.035, 0.035, 0.5), (0.21, 0, 0), STEEL, base=True, bevel=0.008)
-    with node("spin_gear", (-0.36, -0.34, 0.52)):
+    with node("roll_gear", (-0.36, -0.34, 0.52)):
         with place((-0.36, -0.36, 0.52), (90, 0, 0)):
             cyl(0.2, 0.07, (0, 0, -0.03), OAK, bevel=0.012, sides=20)
             for a in range(8):
