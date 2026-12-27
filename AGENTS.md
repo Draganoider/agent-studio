@@ -1,0 +1,39 @@
+# Agent Studio: instructions for AI coding agents
+
+A 3D studio building that shows every project as an office, with the AI agents working on it
+sitting at their desks. It is for watching only. [`README.md`](README.md) has the idea and the
+proposed design.
+
+This file is the single source of rules for every agent (Claude Code, Codex, Cursor and others).
+`CLAUDE.md` only imports it, so put rules here.
+
+## Hard rules
+
+1. **Only watch, never influence.** The app reads the files that Claude Code and Codex already
+   write. It never writes to `~/.claude` or `~/.codex`, never adds hooks, and never sends
+   anything to a session. The owner wants a window into the work, not a control panel.
+2. **Session data stays on this machine.** Transcripts hold private chats, code and sometimes
+   keys. The server listens on `127.0.0.1`, and the browser gets only what the scene draws
+   (project, state, tool name, short labels), never message text or tool output.
+3. **Never commit secrets or real transcripts.** Test fixtures are written by hand or have every
+   text field replaced.
+
+## Where knowledge lives
+
+| What | Where | Write to it when |
+|---|---|---|
+| What changed | [`CHANGELOG.md`](CHANGELOG.md) | With the change, under `[Unreleased]` |
+| How things work, what was measured or learned | [`docs/llm-wiki/`](docs/llm-wiki/README.md) | The day you learn it, failed attempts included |
+
+Neither is loaded into every session; read the page you need.
+
+## Conventions
+
+- Git is local only for now: there is no remote and no pull requests.
+- Commits: an imperative subject of at most 72 characters with no type prefix, and a body that
+  says why when the diff does not. No attribution trailers.
+- Scratch work goes in `.scratch/<topic>/`, which git ignores.
+
+## Lessons
+
+Mistakes that cost real time, each with the habit that prevents it. None yet.
