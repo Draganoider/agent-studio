@@ -175,7 +175,7 @@ function checkModel(name: string, m: Glb, spec: ModelSpec, error: Say, warning: 
   const textures = m.materials.filter((x) => x.textured).length;
   if (textures > 1) warning(at, `It has ${textures} pictures on it. Every picture costs an extra draw: put them into one.`);
   const loud = m.materials.filter((x) => x.glow > 6);
-  if (loud.length) warning(at, `${loud.map((x) => x.name).join(', ')} glows more than 6: at night it becomes a white spot. 1 to 4 is plenty.`);
+  if (loud.length) warning(at, `${loud.map((x) => x.name).join(', ')} glows more than 6: at night it becomes a white spot. 0.4 to 1.2 is plenty for a surface.`);
   const pure = m.materials.filter((x) => !['screen', 'initial'].includes(x.name) && x.glow === 0 && (Math.max(...x.color) < 0.004 || Math.min(...x.color) > 0.98));
   if (pure.length) warning(at, 'It uses pure black or pure white. Take a dark violet such as #282436 or a cream such as #f5ecd9: they keep their shape in light and shadow.');
 }
@@ -208,6 +208,7 @@ function checkAgent(name: string, m: Glb, helper: boolean, error: Say, warning: 
   }
   if (!by.has('eyes')) error(at, 'The part "eyes" is missing, so the agent cannot blink or sleep. Use dot_eyes() inside the head, or eyes_node() for your own.');
   else if (by.get('eyes')!.parent !== 'head') error(at, '"eyes" has to be built inside "with piece(\'head\')".');
+  for (const n of m.nodes) if (MOVES.test(n.name)) error(at, `The part "${n.name}" will not be drawn: an agent has only its six pieces and "eyes". Build this part into its piece, without node().`);
   const scarf = m.nodes.find((n) => n.materials.includes('accent'));
   if (!scarf) error(at, 'Nothing uses accent(). Every agent wears a scarf: orange for Claude Code, teal for Codex. Use scarf() inside the body.');
   else if (scarf.name !== 'body') warning(at, `The scarf is on "${scarf.name}" and not on the body.`);
@@ -289,6 +290,8 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
   if (p.cabinet) free.push(round('the place in front of the cabinet', p.cabinet, 0.2, 0.95, 0.35));
   if (p.machine) free.push(round('the place in front of the machine', p.machine, 0.3, 1.15, 0.35));
   if (p.sofa) free.push(round('the place in front of the sofa', p.sofa, 0, 0.9, 0.4));
+  // Subagents take these seats in turn, the first ones most often.
+  const seats = p.helpers.map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
   const decor: Footprint[] = [];
   for (const d of list) {
     const m = models.get(d.model);
@@ -302,6 +305,8 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
     // Things that hang or stand on something else may be anywhere.
     if (d.y) continue;
     for (const o of [...fixed, ...decor]) if (o && shared(own, o) > 0.05) warning(at, `${name} stands inside ${o.name} (${f(shared(own, o))} m² of the same floor).`);
+    // Rugs and floor lines are fine under a helper, so only things with some height count.
+    if (m.max[1]! - m.min[1]! > 0.12) for (const o of seats.slice(0, 6)) if (shared(own, o) > 0.05) warning(at, `${name} stands on ${o.name}: a helper would sit in it.`);
     for (const o of free) if (shared(own, o) > 0.02) error(at, `${name} blocks ${o.name}, so agents would walk into it.`);
     decor.push(own);
   }

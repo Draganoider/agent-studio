@@ -43,8 +43,10 @@ things, 0.05 to 0.09 for big ones. Edges catch the light: that is what makes a s
 
 **A small palette.** Define all materials at the top of the script, with a dark, middle and light version of
 the main one. No pure black, white, red, green or blue: take `#282436` for black and `#f5ecd9` for white.
-Let one or two things glow, not ten, and look at them at night: 0.4 to 1.2 on
-a strong colour is plenty, 2 to 4 is only for a tiny bulb. More turns every colour white.
+Let one or two things glow, not ten, and look at them at night: 0.4 to 1.2 on a
+strong colour is plenty, 2 to 4 is only for a tiny bulb. More turns every colour white.
+
+Daylight makes colours lighter than their number, floors most of all. Choose them a step darker than you want.
 
 ![A few related colours](images/colour.jpg)
 
@@ -66,16 +68,18 @@ Sizes are in metres, angles in degrees. `at` is the middle; with `base=True` it 
 | `cyl(r, h, at, m, rot, r2, bevel)` | A cylinder standing on `at`, or a cone with `r2`. |
 | `ball(r, at, m, scale, rot, detail, squash)` | A ball or an egg. `flat=True` shows facets. |
 | `blob(size, at, m, power, taper, base, bulge)` | A soft block: `power` 2 is an egg, 3 to 4 a pillow, 8 nearly a box. For heads, bodies, cushions. |
-| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. `bend=fn(x, y, z)` moves its points afterwards, for a leaning tip or a dent. |
+| `lathe([(r, z), ...], at, m)` | A profile turned around the upright axis: vases, bells, jars, pillars. `bend=fn(x, y, z)` moves its points afterwards, for a leaning tip or a dent. It closes the top and bottom with a disc; `cap=False` leaves them open, for a ring or a cup. |
 | `prism([(x, z), ...], depth, at, m)` | A flat outline seen from the front, with depth: signs, gables, stars. |
 | `slab([(x, y), ...], h, at, m)` | The same lying on the floor. |
 | `tube([points], r, m, smooth_path, r2)` | A bar along points: pipes, cables, horns, branches. |
 | `ring(R, r, at, m, rot, flat)` | A torus: tyres, handles, collars. |
-| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. |
+| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. Keep some `thick`: with 0 it can only be seen from one side. |
+| `loft(fn, nu, nv, m)` | A closed body from `fn(u, v)`: `u` goes along it, `v` around it. Animals, bottles, boats. |
 | `rock(size, at, m, seed, rough)` | A faceted stone or a bush. |
 | `quad(w, h, at, m)` | A flat plate: only for `screen` and `board`. |
 | `text("AB", size, at, m)` | Raised letters. Signs are nicer with a picture. |
 | `arc(R, a0, a1, n)` | Points on a circle, for prism, slab and tube. |
+| `curve(points, steps, closed)` | A smooth line through your points, for the same three. |
 
 `with place(at, rot, scale):` moves, turns and scales everything inside it, and can be nested.
 Write small functions for things you use twice (`cup(...)`, `bone(...)`) and build them with a random
@@ -83,7 +87,8 @@ size and angle: ten different books look alive, ten equal ones look like a mista
 `rnd = random.Random(3)` so that every build is the same.
 
 `mat(color, rough=0.75, metal=0, glow=0, alpha=1)`: metal 0.3 to 0.6 is enough. `alpha` below 1 is glass. It
-costs an extra draw per room, so use it for one thing that needs it.
+costs an extra draw per room, so use it for one thing that needs it. Light glass turns grey by day, and things
+behind glass look dull: give them a little glow (0.2 to 0.4).
 
 ## Parts with a meaning
 
@@ -93,7 +98,7 @@ costs an extra draw per room, so use it for one thing that needs it.
 | `with node("board", at): quad(...)` | The same for the whiteboard, `name="board"`. |
 | `with node("lever", pivot):` | The machine's lever. Agents pull it at (0.55, −0.35, 1.35), and it turns around the pivot. |
 | `with node("drawer", at):` | The cabinet's drawer: slides 0.35 to the front. |
-| `with node("spin_x", pivot):` | Turns around the upright axis by itself. Also `roll_` (like a wheel seen from the front), `bob_` (floats up and down), `sway_` (like a plant), `pulse_` (grows and shrinks). Two or three per room. |
+| `with node("spin_x", pivot):` | Turns around the upright axis by itself. Also `roll_` (like a wheel seen from the front), `bob_` (floats up and down), `sway_` (like a plant), `pulse_` (grows and shrinks). Two or three per room. A `roll_` part turns around the front axis of the whole model, so a fan that is tilted would wobble. Agents have no such parts. |
 | `light(at, color, power, radius)` | A lamp: lights the floor and everything near it when it is dark. Free. Power 0.5 to 1.5, radius 2 to 5. Put one at everything that glows. |
 | `effect(kind, at, color, rate)` | Particles that come out here. One or two per room. |
 | `mat(..., name="project")` | Takes the project's colour, also `project_dark`, `project_light`. |

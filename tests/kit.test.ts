@@ -53,6 +53,13 @@ test('decor in the way of agents or over the edge is an error', () => {
   assert.ok(errors.some((t) => /names a model "ghost"/.test(t)));
 });
 
+test('high decor on a seat for helpers is a warning', () => {
+  const findings = copy((_, room) => {
+    room.decor = { compact: [{ model: 'topiary', at: [-3.35, 3.4] }] };
+  });
+  assert.ok(findings.some((f) => f.level === 'warning' && /stands on helper seat/.test(f.text)));
+});
+
 test('unknown patterns, colours, effects and stages are explained', () => {
   const findings = copy((_, room) => {
     room.floor = { pattern: 'lava', colors: ['red', '#ffffff', '#000000'] };

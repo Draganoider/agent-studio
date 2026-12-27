@@ -415,6 +415,24 @@ def sheet(fn, nu, nv, m=None, at=(0, 0, 0), rot=(0, 0, 0), thick=0.02, smooth=60
         return _add(bm, m, smooth=smooth, name="sheet", weighted=False)
 
 
+def loft(fn, nu, nv, m=None, at=(0, 0, 0), rot=(0, 0, 0), smooth=50):
+    """A closed body from fn(u, v) -> (x, y, z): u goes along it, v runs around it, both from 0 to 1.
+
+    Both ends are filled. For animals, bottles, boats and other bodies that no other shape gives.
+    """
+    bm = bmesh.new()
+    rows = [[bm.verts.new(fn(i / nu, j / nv)) for j in range(nv)] for i in range(nu + 1)]
+    for a, b in zip(rows, rows[1:]):
+        for j in range(nv):
+            k = (j + 1) % nv
+            bm.faces.new((a[j], a[k], b[k], b[j]))
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    with place(at, rot):
+        return _add(bm, m, smooth=smooth, name="loft", weighted=False)
+
+
 def rock(size, at=(0, 0, 0), m=None, seed=0, rough=0.18, rot=(0, 0, 0), detail=2, base=True):
     """A faceted stone. Every seed gives another one."""
     bm = bmesh.new()
@@ -476,6 +494,13 @@ def _catmull(pts, steps, closed=False):
     if not closed:
         out.append(pts[-1])
     return out
+
+
+def curve(points, steps=3, closed=False):
+    """A smooth line through 2D or 3D points, for prism, slab and tube."""
+    flat = len(points[0]) == 2
+    out = _catmull([Vector((*p, 0)) if flat else Vector(p) for p in points], steps, closed)
+    return [(p.x, p.y) if flat else tuple(p) for p in out]
 
 
 def arc(R, a0, a1, n=8, at=(0, 0)):
