@@ -11,6 +11,8 @@ their desks like real employees. You open the page, see all your agents at once,
 each one is doing.
 
 - **Only watch.** Nothing in the app can influence an agent.
+- **Visuals first.** It is a nice place to look at. It does not replace Claude Code and does not
+  notify anyone that their input is needed: no alerts, sounds or counters for that.
 - **Everything at once.** You look at the place from above and at an angle. There is no walking
   around inside, because then you would only see one room at a time.
 - **One place, not separate boxes.** All rooms are part of the same space, split so that it is
@@ -32,7 +34,8 @@ the view stays clear when it rotates. A house with shared walls looked cosier bu
 similar room sizes. A terraced hall needed stairs everywhere and was hard to extend.
 
 **The grid:** platforms sit on a honeycomb grid around the lounge. The first ring has 6 spots, the
-second 12, the third 18. When the outer ring fills up, the hall's wall moves out by one ring.
+second 12, the third 18. The visitors area and the meeting room each take a spot in the first ring.
+When the outer ring fills up, the hall's wall moves out by one ring.
 
 **Rooms never move by themselves,** so you learn where each project lives.
 
@@ -57,12 +60,18 @@ A room covers one, two or three neighbouring spots, joined into one platform:
 | Part | What it is for |
 |---|---|
 | Project rooms | One per project you added |
-| Lounge | Idle agents from every project rest here, still recognisable by their project's outfit |
+| Lounge | The shared resting place for agents without work, still recognisable by their project's outfit |
+| Meeting room | Agents present what happened since your last visit |
 | Front door | Agents arrive when their session starts and leave when it ends, or after about an hour of doing nothing |
 | Visitors area | Plain desks behind the door for sessions whose project has not been added |
 | Shelf in the lounge | Tiny models of archived projects |
 
 **Desks:** one per session.
+
+**The meeting room** has a big screen. When you open the page after a while, one agent from each
+project that did something stands up and presents: how many sessions finished, how long they worked,
+how many commits were made. It uses numbers and session titles, never chat text, and is worked out
+from the timestamps in the session files, so it is right even if the app was off.
 
 **Subagents** are helpers who sit at small desks next to their session's desk and leave when they
 finish. Usually there are about 2 at a time and rarely more than 8, so a desk has room for 8 and
@@ -74,20 +83,26 @@ the rest are shown as a number.
    see them working at once.
 2. **You decide.** Add the project, ignore it, or do nothing. Rooms are never created
    automatically, because most folders are one-offs.
-3. **You add it.** You choose its name, theme, size and spot, and later its special place. It
-   starts with a plain theme, so it is usable before its own is designed.
+3. **You add it.** You choose its name, theme, size, spot and special place, and Claude builds its
+   models ([Making a room](#making-a-room)). Until they are ready it uses a plain theme.
 4. **It goes quiet.** After a week without work the lights go off and sheets cover the furniture.
    The room stays where it is.
-5. **You archive it.** The room becomes a tiny model on the shelf. The app may suggest this after
-   a month but never does it by itself.
+5. **It is archived.** After 30 days without work the room packs itself into a tiny model on the
+   shelf. You can pin a room so that it always stays, or archive one earlier.
 6. **Work starts again.** The room unpacks by itself, in its old spot if that is still free.
+
+Removing a project for good is always done by hand.
 
 **Which project a session belongs to:** each project has one main folder, and its subfolders and
 git worktrees count as part of it. If two projects match, the deeper folder wins. A session started
 in a parent folder that holds many projects stays in the visitors area.
 
-**Settings** (projects, themes, spots) belong to the app and are kept outside the repository,
-because they list private and work projects.
+**Ignored folders:** the user can list folders that the app leaves alone completely, such as work
+projects. It does not open their session files, and their agents are not shown, not even as
+visitors.
+
+**Settings** (projects, themes, spots, ignored folders) belong to the app and are kept outside the
+repository, because they list private and work projects.
 
 ## Themes
 
@@ -100,8 +115,6 @@ A theme is a set of models for one project:
 | One signature prop | Giant chess pieces |
 | Agent outfits | Players in waistcoats, with helpers dressed as pawns |
 
-Yellow is never a project's edge colour, because it means that an agent needs you.
-
 Every room has the same five spots, whatever its theme: **desk, cabinet, machine, whiteboard and
 sofa**. That way one set of animations works in every room, and a theme only changes how things
 look. Bigger rooms have more desks and may repeat the other spots.
@@ -110,11 +123,46 @@ look. Bigger rooms have more desks and may repeat the other spots.
 
 Each project has its own agents: one model for the workers and one for their helpers.
 
-- **One shared skeleton.** Bodies, clothes and hats can differ as much as we like, but every agent
-  uses the same skeleton. An animation is then made once and works for all of them.
+**The style: floating hands.** An agent has no arms or legs. It is made of six solid pieces that
+hover close together: a head, a body, two hands and two feet.
+
+![Concept picture: eight agents built from floating pieces, and four of them at work](images/agent-style.jpg)
+
+**Why this one:** nothing has to connect, so a body can have any shape and every project can look
+unique: a knight is a barrel of armour, a robot a metal box, a helper a real chess pawn. Nothing
+bends, so there is little that can go wrong when a new character is modelled, and one set of
+animations fits everyone, because the hands go straight to the keyboard or the lever. Soft bodies
+looked more natural but need careful bending work for each character. Jointed toy figures need
+matching arm lengths, so they all end up with a similar body. Capsules look too much alike.
+
+| Always the same | Free for each project |
+|---|---|
+| The six pieces and their names | Shape of the head and the body |
+| Overall height, a smaller one for helpers, and hand size | Hair, hats, colours, capes, wings, tails |
+| Simple dot eyes or a screen face | What they hold |
+| Matte materials | Which effect they use, and its colour |
+
+- **Effects** such as sparks, glow, smoke and floating symbols come from a set that the studio
+  offers. A project picks one and colours it, so nobody builds a heavy effect of their own.
+- **Sitting and lying down** need care, so that loose feet do not look odd.
 - **Claude Code or Codex** shows as one accent that every outfit has, such as a scarf or a collar:
   orange for Claude Code, teal for Codex.
 - **Visitors** wear the plain default outfit. A new project uses it too until its own is made.
+
+## Making a room
+
+The user asks Claude to build every model of a room in Blender, however they want it: the
+furniture, the prop, the agents and the special place. This works from a session in the new project
+itself, which knows best what the project is about, or from any other session.
+
+- **A room kit** makes sure that every agent builds the same kind of rooms and models, wherever it
+  works from: pictures of the style, a guide for the agent, a Blender file with the exact sizes, the
+  shared skeleton and its animations, one finished example room, and a check that says what is wrong
+  with a room before it is used.
+- **A room is a folder** with GLB models and a small settings file. The studio picks it up without
+  any change to its code.
+- **Private by default.** Rooms are stored with the app's settings, outside this repository. Only
+  the example and demo rooms are part of it.
 
 ## What agents do
 
@@ -128,7 +176,7 @@ Each project has its own agents: one model for the workers and one for their hel
 | Starting subagents | Helpers come in, take a folder and sit down |
 | Running out of context | Packs papers into a box |
 | A step failed | Smoke from the PC |
-| Waiting for you | Holds up a yellow "?" sign, inside its own room |
+| Waiting for an answer | Holds up a "?" sign in its room, if the session files show it. Just one more pose |
 | Idle | Rests on the room's sofa, then goes to the lounge for a nap, then goes home |
 
 **Calm movement:** tools often change within seconds, so an agent walks to another spot only when
@@ -136,14 +184,14 @@ the activity lasts. Short ones are shown at the desk.
 
 ## Using it
 
-- **At a glance:** a room's glowing edge has its project's colour. It is bright when someone works,
-  dim when it is quiet, and yellow when an agent needs you.
-- **Top strip:** how many agents are working, need you or are resting. Clicking a number takes you
-  there.
-- **Project names:** it is always clear which room is which project, from any distance.
-- **Small map** in a corner: the whole place with every room.
-- **Big map:** opens from the small one. Clicking a room there jumps to it.
-- **Side list:** every project. Clicking one flies to its room.
+- **At a glance:** a room's glowing edge has its project's colour, bright when someone works and dim
+  when it is quiet.
+- **Name signs** float above every room, always face the camera and stay readable at any zoom. Up
+  close they add details, such as how many agents are working.
+- **Top strip:** how many agents are working and how many are resting.
+- **Small map,** top right, shown only when zoomed in, because zoomed out you see everything anyway.
+- **Big map:** opens from the small one. A flat honeycomb with names, status and search. Clicking a
+  room jumps to it, and rooms are added, moved, resized, pinned and archived here.
 - **Hover:** the session's title, what it is doing and for how long.
 - **Click:** the camera moves in and a panel shows the helpers and recent steps, as short labels.
 - **Camera:** drag to rotate, scroll to zoom, Esc to see everything again. Rotation and tilt have
@@ -152,23 +200,28 @@ the activity lasts. Short ones are shown at the desk.
 ## Look
 
 Stylised low-poly 3D: chunky simple shapes, matte colours, warm light, and rounded characters with
-big heads. We model everything ourselves; image generation is for concept pictures and
+big heads. We model everything ourselves in Blender; image generation is for concept pictures and
 textures. It has to run all day next to real work, so it must be light on the graphics card.
 
 The hall should feel warm: wooden or carpeted walkways and soft lamps rather than a dark, cold
-floor.
+floor. It follows the real time of day: sun through the windows by day, lamps at night.
 
 ## How it is built
 
-A local website that is always running on the user's own computer, so they can open it whenever they
-want. A small Node process reads the session files and pushes state changes to a page
-built with TypeScript, Vite and three.js. Where the data comes from and which fields to trust is in
-[`session-data.md`](llm-wiki/session-data.md).
+A local website that is always running on the user's own computer, so they can open it whenever
+they want. For now it opens on that computer only. Phone access would need a login and is not
+planned yet.
 
-## Later: special places
+A small Node process reads the session files and pushes state changes to a page built with
+TypeScript, Vite and three.js. Only that process runs all the time, so it has to stay tiny. The page
+draws only while it is visible. Starting with the computer is something the user switches on. Where
+the data comes from and which fields to trust is in [`session-data.md`](llm-wiki/session-data.md).
 
-A spot in a room that changes with the work done there, chosen when the project is added. A voxel
-house gets built block by block, a plant grows in the lab, a sculpture is slowly carved out.
+## Special places
+
+A spot in a room that changes with the work done there, or anything else the user wants to have in
+it, chosen when the project is added. A voxel house gets built block by block, a plant grows in the
+lab, a sculpture is slowly carved out.
 
 - **One model in stages.** Each special place is about five versions of a model, from empty to
   finished. The signature prop is a good first candidate, because it is already the biggest thing
@@ -176,11 +229,20 @@ house gets built block by block, a plant grows in the lab, a sculpture is slowly
 - **What it counts** is chosen per project: commits, finished sessions or hours worked.
 - **How it counts** is either in total, so it only ever grows, or per week, so it shows how busy the
   project is now.
-- **The data:** commits would come from the project's own git history, which the app does not read
-  yet. It would only read, and only the count would reach the page. Rule 1 in
-  [`AGENTS.md`](../AGENTS.md) has to say so before this is built.
+- **The data:** commits come from the project's own git history. The app only reads it, only for
+  projects that were added, and only the count reaches the page.
 
 Rooms keep one place free for this from the start, so adding it later does not mean redoing them.
+
+## Order of work
+
+1. A rough hall with plain boxes and made-up sessions, to settle the sizes, the camera and the maps.
+2. Live Claude Code sessions in it, then Codex.
+3. The room kit and one finished room, to settle the skeleton, the animations and the style.
+4. Rooms for the personal projects used in the past week. Work projects are left out.
+5. The meeting room and special places.
+
+Sizes and the skeleton come before the models, because changing them later means redoing every room.
 
 ## Before it goes public
 
@@ -192,11 +254,9 @@ Rooms keep one place free for this from the start, so adding it later does not m
 
 ## Still to find out
 
-- How rooms that have been inactive for a long time are dropped: by the app itself after some time,
-  or only when the user confirms it. There has to be a way; step 5 of a project's life describes
-  the second one for now.
+- How detailed a room may be before the page gets slow, and whether the kit should enforce a limit.
 - How many desks really fit in each room size, and how small rooms get on one screen once there are
   three rings.
-- How a session that waits for the user shows up in the session files. The "?" sign depends on it.
+- Whether the session files show that a session waits for an answer. Only nice to have.
 - How to tell that a Codex session is still open.
 - Whether smooth walking between spots is worth its cost for the first version.

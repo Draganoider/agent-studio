@@ -10,13 +10,16 @@ This file is the single source of rules for every agent (Claude Code, Codex, Cur
 ## Hard rules
 
 1. **Only watch, never influence.** The app reads the files that Claude Code and Codex already
-   write. It never writes to `~/.claude` or `~/.codex`, never adds hooks, and never sends
-   anything to a session. The owner wants a window into the work, not a control panel.
+   write, and counts commits in the git history of projects the user added. It never writes to
+   `~/.claude`, `~/.codex` or a watched project, never adds hooks, and never sends anything to a
+   session. The owner wants a window into the work, not a control panel.
 2. **Session data stays on this machine.** Transcripts hold private chats, code and sometimes
    keys. The server listens on `127.0.0.1`, and the browser gets only what the scene draws
    (project, state, tool name, short labels), never message text or tool output.
-3. **Never commit secrets or real transcripts.** Test fixtures are written by hand or have every
-   text field replaced.
+3. **Ignored folders stay untouched.** The app and every agent working on it leave the folders on
+   the user's ignore list alone: they do not open their files or sessions.
+4. **Never commit secrets, real transcripts or the user's own rooms and project list.** Test
+   fixtures are written by hand or have every text field replaced.
 
 ## Where knowledge lives
 
