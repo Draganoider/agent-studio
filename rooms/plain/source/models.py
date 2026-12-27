@@ -128,13 +128,14 @@ def machine():
     # a chunky generator: body, gear, glowing tube and a lever
     box((1.45, 0.85, 0.16), (-0.05, 0.02, 0), DARK, base=True, bevel=0.03)
     box((1.25, 0.7, 0.72), (-0.1, 0.04, 0.16), GREY, base=True, bevel=0.05)
-    prism([(-0.32, 0), (0.32, 0), (0.26, 0.3), (-0.26, 0.3)], 0.62, (-0.36, 0.04, 0.88), STEEL, bevel=0.03)
-    cyl(0.23, 0.1, (-0.36, 0.04, 1.18), DARK, bevel=0.02)
-    cyl(0.17, 0.48, (-0.36, 0.04, 1.28), mat("#ffc46b", glow=1.6), bevel=0.02, sides=18)
-    cyl(0.24, 0.12, (-0.36, 0.04, 1.74), DARK, bevel=0.03)
-    for a in range(4):
-        with place((-0.36, 0.04, 1.26), (0, 0, 45 + a * 90)):
-            box((0.035, 0.035, 0.5), (0.21, 0, 0), STEEL, base=True, bevel=0.008)
+    # low and wide on purpose: with one tall lamp on top it looked like a person from far away
+    box((1.0, 0.62, 0.12), (-0.2, 0.06, 0.88), PROJECT, base=True, bevel=0.03)
+    for i in range(3):
+        x = -0.54 + i * 0.31
+        cyl(0.13, 0.06, (x, 0.02, 1.0), DARK, bevel=0.01, sides=14)
+        cyl(0.095, 0.2, (x, 0.02, 1.05), mat("#ffc46b", glow=1.6), bevel=0.01, sides=14)
+        ball(0.095, (x, 0.02, 1.25), mat("#ffc46b", glow=1.6), detail=2)
+    tube([(-0.62, 0.3, 0.9), (-0.62, 0.32, 1.42), (0.28, 0.32, 1.42), (0.28, 0.3, 0.8)], 0.05, STEEL, smooth_path=3)
     with node("roll_gear", (-0.36, -0.34, 0.52)):
         with place((-0.36, -0.36, 0.52), (90, 0, 0)):
             cyl(0.2, 0.07, (0, 0, -0.03), OAK, bevel=0.012, sides=20)
@@ -153,7 +154,7 @@ def machine():
         cyl(0.065, 0.16, (0.55, -0.35, 0.85), DARK, rot=(0, 90, 0), base=False, sides=14)
         cyl(0.032, 0.46, (0.55, -0.35, 0.85), STEEL, sides=10, bevel=0)
         ball(0.085, (0.55, -0.35, 1.35), mat("#ff5b45", rough=0.45), detail=3)
-    light((-0.36, -0.3, 1.5), "#ffb45e", 0.6, 2.2)
+    light((-0.3, -0.3, 1.3), "#ffb45e", 0.6, 2.2)
 
 
 @model
