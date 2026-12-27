@@ -225,6 +225,17 @@ try {
     await until('it walks out', `${WORKERS}.length === 1`, 30);
     await until('nobody is left behind', `(studio.director.leaving?.length ?? studio.director.leaving?.size ?? 0) === 0`, 40);
   });
+  await step('every room fits into a narrow window too', async () => {
+    const size = (width: number, height: number) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await size(360, 800);
+    // The corners of all rooms, in parts of the window: 0 is the left edge and 1 the right one.
+    const across = `(() => { const V = studio.stage.camera.position.constructor; return studio.platforms.flat().map(([x, z]) => (new V(x, 0.3, z).project(studio.stage.camera).x + 1) / 2); })()`;
+    await until('all of them are inside', `innerWidth === 360 && ${across}.every((x) => x > 0 && x < 1)`, 10);
+    await page.shot(join(SHOTS, '5-narrow.png'));
+    await size(1440, 860);
+    await until('the window is wide again', `innerWidth === 1440`);
+  });
   await step('a room is removed, and the project itself is not touched', async () => {
     await js(`window.confirm = () => true`);
     await click('button', 'Map');

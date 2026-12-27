@@ -382,8 +382,7 @@ export class Studio {
       this.rings = rings;
       this.rig.reach = this.hall.half;
     }
-    this.homeView = this.fit();
-    this.rig.maxDistance = Math.max(this.fitHall(), this.homeView.distance ?? 100) * 1.15;
+    this.fitWindow();
     if (this.selected === null && !(this.rig.dragged && !this.first)) this.overview(this.first);
   }
 
@@ -409,6 +408,12 @@ export class Studio {
       return [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, back ? 4 : 0.3, z)];
     });
     return this.frameOf(points, turn, tilt, { left: -0.95, right: 0.95, top: 1 - 150 / innerHeight, bottom: -1 + 110 / innerHeight });
+  }
+
+  /** The opening view and how far out you can zoom both depend on the rooms and on the shape of the window. */
+  private fitWindow() {
+    this.homeView = this.fit();
+    this.rig.maxDistance = Math.max(this.fitHall(), this.homeView.distance ?? 100) * 1.15;
   }
 
   /** How far away the camera may go: until the whole hall with its walls is in view. */
@@ -505,7 +510,7 @@ export class Studio {
       else this.overview();
     });
     addEventListener('resize', () => {
-      this.homeView = this.fit();
+      this.fitWindow();
       if (this.selected === null && !this.rig.dragged) this.overview();
     });
     canvas.addEventListener('pointermove', (e) => (this.pointer = { x: e.clientX, y: e.clientY }));
