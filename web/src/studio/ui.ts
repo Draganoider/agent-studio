@@ -35,6 +35,7 @@ interface Draft {
 export class Ui {
   private strip = el('div.strip');
   private banner = el('div.banner');
+  private connected = true;
   private tip = el('div.tip');
   private panel = el('aside.panel');
   private small = el('button.small-map', { type: 'button', title: 'Open the big map', onclick: () => this.openMap() });
@@ -77,6 +78,7 @@ export class Ui {
 
   update(state: StudioState) {
     this.state = state;
+    this.showBanner();
     this.showStrip();
     this.showSmall();
     this.showPanel();
@@ -101,8 +103,14 @@ export class Ui {
   }
 
   connection(ok: boolean) {
-    this.banner.textContent = ok ? '' : 'The background process has stopped. This page goes on as soon as it is back.';
-    this.banner.classList.toggle('on', !ok);
+    this.connected = ok;
+    this.showBanner();
+  }
+
+  private showBanner() {
+    const text = !this.connected ? 'The background process has stopped. This page goes on as soon as it is back.' : (this.state?.problem ?? '');
+    if (this.banner.textContent !== text) this.banner.textContent = text;
+    this.banner.classList.toggle('on', text !== '');
   }
 
   private rooms(): MapRoom[] {

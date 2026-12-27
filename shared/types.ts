@@ -81,6 +81,8 @@ export interface StudioState {
   /** Folders of visitors that could be added. */
   visitors: FolderInfo[];
   ignored: string[];
+  /** Why nothing can be shown, in words for the user. */
+  problem?: string;
 }
 
 export interface ReportItem {

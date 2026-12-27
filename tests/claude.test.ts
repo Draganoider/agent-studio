@@ -55,6 +55,24 @@ test('a process that ended is gone, and so is a number that another program has 
   assert.deepEqual(await reader.poll(NOW), []);
 });
 
+test('after a crash, a number that a silent program has now does not count, but Claude Code itself may be silent', async () => {
+  home.session(11, cwd, 'aaa', 'busy', use('1', 'Bash', 5));
+  home.session(12, cwd, 'bbb', 'busy', use('1', 'Bash', 5));
+  const silent = { alive: () => true, startTimes: async () => new Map([[12, 0]]) };
+  assert.deepEqual((await new ClaudeReader(home.paths.claude, new Ignored(() => []), silent).poll(NOW)).map((s) => s.id), ['c-bbb']);
+  // When nothing can be found out, for example right after the start of the computer, both are shown.
+  const deaf = { alive: () => true, startTimes: async () => null };
+  assert.equal((await new ClaudeReader(home.paths.claude, new Ignored(() => []), deaf).poll(NOW)).length, 2);
+});
+
+test('a session that is open in two terminals is one agent, and works when one of them does', async () => {
+  home.session(11, cwd, 'aaa', 'idle', use('1', 'Bash', 5));
+  home.session(12, cwd, 'aaa', 'busy', use('1', 'Bash', 5));
+  home.session(13, cwd, 'aaa', 'idle', use('1', 'Bash', 5));
+  const all = await reader.poll(NOW);
+  assert.deepEqual(all.map((s) => [s.id, s.activity]), [['c-aaa', 'run']]);
+});
+
 test('half-written, empty and strange session files do no harm', async () => {
   home.session(11, cwd, 'aaa', 'busy', use('1', 'Bash', 5));
   await reader.poll(NOW);

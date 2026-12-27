@@ -38,6 +38,12 @@ test('a session works between the start and the end of its task', async () => {
   assert.equal(s!.activity, 'idle');
 });
 
+test('the rest after a turn without tools begins with that turn, not with an older one', async () => {
+  rollout('s1', cwd, event('task_started', 7300) + event('task_complete', 7200) + event('task_started', 9) + event('task_complete', 5));
+  const [s] = await reader.poll(NOW);
+  assert.deepEqual([s!.activity, s!.since], ['idle', NOW - 5000]);
+});
+
 test('a session that ran a single task leaves soon, one with a person behind it stays', async () => {
   rollout('s1', cwd, event('task_started', 300) + event('task_complete', 200), { source: 'exec' });
   rollout('s2', cwd, event('task_started', 300) + event('task_complete', 200));

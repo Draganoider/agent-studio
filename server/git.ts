@@ -29,6 +29,7 @@ interface Known {
 
 export class Commits {
   private known = new Map<string, Known>();
+  private retryAt = new Map<string, number>();
 
   /** Commits on the branch that is checked out, in total and in the last seven days. */
   async count(path: string, now = Date.now()): Promise<{ total: number; week: number; lastAt: number }> {
@@ -40,10 +41,26 @@ export class Commits {
     const day = Math.floor(now / 3_600_000);
     const k = this.known.get(path);
     if (k?.mark === mark && k.day === day) return k;
-    const total = k?.mark === mark ? k.total : Number(await git(path, ['rev-list', '--count', 'HEAD'])) || 0;
-    const next = { mark, day, total, week: total ? await this.since(path, now - 7 * 86_400_000) : 0, lastAt: await lastLine(log) };
+    const old = async () => k ?? { total: 0, week: 0, lastAt: await lastLine(log) };
+    if (Date.now() < (this.retryAt.get(path) ?? 0)) return old();
+    const counted = k?.mark === mark ? k.total : await this.all(path);
+    if (counted === null) {
+      // Git did not answer: keep the last number and ask again later, or the special place would shrink.
+      this.retryAt.set(path, Date.now() + 60_000);
+      return old();
+    }
+    const next = { mark, day, total: counted, week: counted ? await this.since(path, now - 7 * 86_400_000) : 0, lastAt: await lastLine(log) };
     this.known.set(path, next);
     return next;
+  }
+
+  /** Null when git failed. A repository without a single commit has 0. */
+  private async all(path: string): Promise<number | null> {
+    const out = await git(path, ['rev-list', '--count', '--all', '--max-count=1']);
+    if (out === null) return null;
+    if (out.trim() === '0') return 0;
+    const n = await git(path, ['rev-list', '--count', 'HEAD']);
+    return n === null ? null : Number(n) || 0;
   }
 
   async since(path: string, from: number, until?: number): Promise<number> {

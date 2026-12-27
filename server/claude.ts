@@ -156,20 +156,30 @@ export class ClaudeReader {
     }
     await this.checkStarts();
 
-    const out = await Promise.all(found.map(({ reg, pid, cwd }) => this.session(reg, this.open.get(pid)!, cwd, now)));
-    return out.filter((s) => s !== null);
+    const out = new Map<string, RawSession>();
+    for (const s of await Promise.all(found.map(({ reg, pid, cwd }) => this.session(reg, this.open.get(pid)!, cwd, now)))) {
+      if (!s) continue;
+      // One session can be open in two terminals. It is one agent, and it works when one of them does.
+      const other = out.get(s.id);
+      if (!other || (other.activity === 'idle' && (s.activity !== 'idle' || s.since > other.since))) out.set(s.id, s);
+    }
+    return [...out.values()];
   }
 
   private cwds = new Map<number, string>();
+  /** Do not ask for start times before this, after it did not work. */
+  private askAgain = 0;
 
   private async checkStarts() {
     const fresh = [...this.open.values()].filter((o) => !o.checked);
-    if (!fresh.length) return;
+    if (!fresh.length || Date.now() < this.askAgain) return;
     const starts = await this.processes.startTimes(fresh.map((o) => o.pid));
+    if (!starts) return void (this.askAgain = Date.now() + LOOK_AGAIN);
     for (const o of fresh) {
       o.checked = true;
       const t = starts.get(o.pid);
-      o.stale = t !== undefined && t > o.startedAt + START_SLACK;
+      // After a crash the file stays, and any program can get its number: also one that tells nothing.
+      o.stale = t === undefined || t > o.startedAt + START_SLACK;
     }
   }
 

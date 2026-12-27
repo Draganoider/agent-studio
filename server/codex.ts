@@ -56,7 +56,7 @@ export function readRollout(records: Record<string, unknown>[], track: Track): {
     if (r.type === 'event_msg') {
       if (kind === 'task_started') {
         working = true;
-        track.touch(at);
+        track.wake(at);
       } else if (kind === 'task_complete' || kind === 'turn_aborted') {
         working = false;
         track.rest(at);

@@ -3,8 +3,11 @@ import { execFile } from 'node:child_process';
 
 export interface Processes {
   alive(pid: number): boolean;
-  /** When each process started, in milliseconds since 1970. Unknown ones are left out. */
-  startTimes(pids: number[]): Promise<Map<number, number>>;
+  /**
+   * When each process started, in milliseconds since 1970, or 0 when it is Claude Code but does not tell.
+   * Other programs that do not tell are left out. Null when nothing could be found out.
+   */
+  startTimes(pids: number[]): Promise<Map<number, number> | null>;
 }
 
 const run = (cmd: string, args: string[]) =>
@@ -28,10 +31,13 @@ export const realProcesses: Processes = {
     const ids = pids.filter((p) => Number.isInteger(p) && p > 0);
     if (!ids.length) return out;
     if (process.platform === 'win32') {
-      const script = `Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $(([DateTimeOffset]$_.StartTime).ToUnixTimeMilliseconds())" }`;
-      for (const line of (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script])).split(/\r?\n/)) {
-        const m = /^(\d+) (\d+)$/.exec(line.trim());
-        if (m) out.set(Number(m[1]), Number(m[2]));
+      // Services and programs with more rights do not tell when they started.
+      const script = `Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { $t = 0; if ($_.StartTime) { $t = ([DateTimeOffset]$_.StartTime).ToUnixTimeMilliseconds() }; "$($_.Id) $t $($_.ProcessName)" }; "done"`;
+      const lines = (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script])).split(/\r?\n/).map((l) => l.trim());
+      if (!lines.includes('done')) return null;
+      for (const line of lines) {
+        const m = /^(\d+) (\d+) (.+)$/.exec(line);
+        if (m && (m[2] !== '0' || /claude|node|bun/i.test(m[3]!))) out.set(Number(m[1]), Number(m[2]));
       }
     } else {
       for (const line of (await run('ps', ['-o', 'pid=,lstart=', '-p', ids.join(',')])).split('\n')) {

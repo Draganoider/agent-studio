@@ -7,7 +7,7 @@ import { freeCells, MAX_RINGS, RESERVED, suggest } from '../shared/place.ts';
 import type { ActionResult, FolderInfo, ProjectState, Report, ReportItem, SessionState, StudioAction, StudioState } from '../shared/types.ts';
 import { ClaudeReader } from './claude.ts';
 import { CodexReader } from './codex.ts';
-import { folderName, Ignored, inside, isScratch, norm, projectRoot, validFolder } from './folders.ts';
+import { folderName, Ignored, inside, isScratch, norm, rootOf, validFolder } from './folders.ts';
 import { Commits } from './git.ts';
 import { History } from './history.ts';
 import type { Paths } from './paths.ts';
@@ -42,7 +42,6 @@ export class StudioServer {
   private raw: RawSession[] = [];
   private facts = new Map<string, Facts>();
   private folders = new Map<string, string>();
-  private roots = new Map<string, string>();
   private themes = new Map<string, Theme>();
   private themesAt = 0;
   private listeners = new Set<(json: string) => void>();
@@ -109,8 +108,15 @@ export class StudioServer {
       this.themesAt = now;
       this.themes = readThemes([join(this.paths.data, 'rooms'), join(this.paths.repo, 'rooms')], this.options.extraRooms);
     }
+    this.changedElsewhere();
+    if (this.settings.broken) {
+      // Without the ignore list nobody knows what must be left alone, so nothing is read at all.
+      this.raw = [];
+      this.sessions = [];
+      return this.push();
+    }
     const [a, b] = await Promise.all([this.claude.poll(now), this.codex.poll(now)]);
-    this.raw = [...a, ...b].filter((s) => !this.ignored.has(this.root(s.cwd)));
+    this.raw = [...a, ...b].filter((s) => !this.ignored.has(s.cwd));
     this.sessions = this.raw
       .map(({ cwd, lastAt: _, ...s }): SessionState => ({ ...s, project: this.projectOf(cwd)?.id ?? null, folder: this.label(cwd) }))
       .sort((x, y) => x.startedAt - y.startedAt || (x.id < y.id ? -1 : 1));
@@ -129,6 +135,14 @@ export class StudioServer {
     this.push();
   }
 
+  /** Takes over what a second studio or the user wrote into the settings file. */
+  private changedElsewhere() {
+    const before = this.settings.value.ignored.join('|');
+    if (!this.settings.reload() || this.settings.value.ignored.join('|') === before) return;
+    this.claude.reset();
+    this.codex.reset();
+  }
+
   private push() {
     const state = this.state();
     const { now: _, ...rest } = state;
@@ -141,16 +155,6 @@ export class StudioServer {
 
   // ---- which project -------------------------------------------------------------------------------
 
-  private root(cwd: string): string {
-    let r = this.roots.get(cwd);
-    if (r === undefined) {
-      r = projectRoot(cwd);
-      if (this.roots.size > 2000) this.roots.clear();
-      this.roots.set(cwd, r);
-    }
-    return r;
-  }
-
   private projectOf(cwd: string): Project | null {
     let best: Project | null = null;
     const match = (path: string) => {
@@ -158,12 +162,12 @@ export class StudioServer {
     };
     match(cwd);
     // A worktree can lie outside of its project.
-    if (!best && !this.ignored.has(cwd)) match(this.root(cwd));
+    if (!best && !this.ignored.has(cwd)) match(rootOf(cwd));
     return best;
   }
 
   private label(cwd: string): string {
-    return isScratch(cwd) ? 'no folder' : folderName(this.root(cwd));
+    return isScratch(cwd) ? 'no folder' : folderName(rootOf(cwd));
   }
 
   private key(path: string): string {
@@ -234,7 +238,7 @@ export class StudioServer {
 
   state(): StudioState {
     const now = this.now();
-    const projects = this.settings.value.projects
+    const projects = (this.settings.broken ? [] : this.settings.value.projects)
       .filter((p) => !this.ignored.has(p.path))
       .map((p): ProjectState => {
         const f = this.facts.get(p.id);
@@ -262,7 +266,7 @@ export class StudioServer {
     const visitors = new Map<string, FolderInfo>();
     for (const s of this.raw) {
       if (isScratch(s.cwd) || this.projectOf(s.cwd)) continue;
-      const root = this.root(s.cwd);
+      const root = rootOf(s.cwd);
       const key = this.key(root);
       this.folders.set(key, root);
       const v = visitors.get(key) ?? { key, name: folderName(root), sessions: 0 };
@@ -277,6 +281,7 @@ export class StudioServer {
       themes: [...this.themes.values()].map(({ id, name, about }) => ({ id, name, about })).sort((a, b) => (a.id === 'plain' ? -1 : b.id === 'plain' ? 1 : a.name.localeCompare(b.name))),
       visitors: [...visitors.values()],
       ignored: this.settings.value.ignored,
+      ...(this.settings.broken && { problem: `Nothing is shown, because the settings file cannot be read. Repair it: ${this.settings.path}` }),
     };
   }
 
@@ -293,7 +298,7 @@ export class StudioServer {
     // Longer ago than this nobody wants to hear about in one meeting.
     const from = Math.max(since, until - 14 * DAY);
     const items: ReportItem[] = [];
-    for (const p of this.settings.value.projects) {
+    for (const p of this.settings.broken ? [] : this.settings.value.projects) {
       if (this.ignored.has(p.path)) continue;
       const [w, commits] = await Promise.all([this.history.files(p.id, p.path).then((f) => this.history.between(f, from, until)), this.commits.since(p.path, from, until)]);
       if (w.sessions || commits) items.push({ project: p.id, name: p.name, color: p.color, commits, ...w });
@@ -305,6 +310,7 @@ export class StudioServer {
   // ---- changes to the settings ----------------------------------------------------------------------
 
   async act(a: StudioAction): Promise<ActionResult> {
+    this.changedElsewhere();
     if (this.settings.broken) return { ok: false, error: `The settings file cannot be read: ${this.settings.path}` };
     const result = await this.change(a);
     if (result.ok) {

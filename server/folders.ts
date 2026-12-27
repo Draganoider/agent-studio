@@ -6,7 +6,8 @@ const windows = process.platform === 'win32';
 
 /** One spelling for one folder, for comparing only. */
 export function norm(path: string): string {
-  const p = path.replace(/[\\/]+/g, '/').replace(/\/$/, '');
+  // Windows has a long spelling as well: \\?\C:\folder.
+  const p = path.replace(/^[\\/]{2}\?[\\/](UNC[\\/])?/i, (_, unc) => (unc ? '//' : '')).replace(/[\\/]+/g, '/').replace(/\/$/, '');
   return windows ? p.toLowerCase() : p;
 }
 
@@ -27,8 +28,16 @@ export class Ignored {
     this.list = list;
   }
 
+  /**
+   * Whether a folder is ignored: it lies inside of one, or it is a git worktree of one somewhere else.
+   * Ask this before opening anything that belongs to the folder.
+   */
   has(path: string): boolean {
-    return this.list().some((f) => inside(f, path));
+    const list = this.list();
+    if (list.some((f) => inside(f, path))) return true;
+    if (!list.length) return false;
+    const root = rootOf(path);
+    return root !== path && list.some((f) => inside(f, root));
   }
 
   /**
@@ -36,7 +45,7 @@ export class Ignored {
    * anything that could be one counts as ignored: it is never opened to find out.
    */
   hasEncoded(name: string): boolean {
-    const n = windows ? name.toLowerCase() : name;
+    const n = (windows ? name.toLowerCase() : name).replace(/^----(?=[a-z]--)/i, '');
     return this.list().some((f) => {
       const e = windows ? encoded(f.replace(/[\\/]$/, '')).toLowerCase() : encoded(f.replace(/\/$/, ''));
       return n === e || n.startsWith(e + '-');
@@ -64,6 +73,18 @@ export function projectRoot(cwd: string): string {
     }
   }
   return cwd;
+}
+
+const roots = new Map<string, { root: string; at: number }>();
+
+/** The same, remembered for a minute, because it is asked for every session on every look. */
+export function rootOf(cwd: string): string {
+  const known = roots.get(cwd);
+  if (known && Date.now() - known.at < 60_000) return known.root;
+  if (roots.size > 2000) roots.clear();
+  const root = projectRoot(cwd);
+  roots.set(cwd, { root, at: Date.now() });
+  return root;
 }
 
 export function validFolder(path: string): string | null {

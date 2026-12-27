@@ -82,6 +82,12 @@ export class Track {
     this.touch(at);
   }
 
+  /** A new turn: how long the last rest was does not matter any more. */
+  wake(at: number) {
+    this.restSince = 0;
+    this.touch(at);
+  }
+
   /** The turn is over: whatever was still open will never be answered. */
   rest(at: number) {
     if (!this.restSince) this.restSince = at;

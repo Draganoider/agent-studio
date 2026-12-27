@@ -294,6 +294,9 @@ without touching the decisions above.
 - Plain workers come in four looks (hair and skin), so visitors and rooms without a design are not full of
   twins. A session keeps its look. A finished room may do the same with `workers` in its `room.json`.
 - Eight helpers fit around a session; more are shown as "+3".
+- When the settings file cannot be read, the studio shows nothing at all and says so. Without the ignore
+  list it cannot know what to leave alone.
+- One session that is open in two terminals is one agent.
 - A helper that has written nothing for 15 minutes counts as finished, because some never say so.
 
 **Sessions**

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, promises, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { request } from 'node:http';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { Ignored, inside, projectRoot } from '../server/folders.ts';
+import { Commits } from '../server/git.ts';
 import { createStudioServer, safeJoin } from '../server/http.ts';
 import { StudioServer } from '../server/studio.ts';
 import type { StudioAction, StudioState } from '../shared/types.ts';
@@ -22,6 +24,21 @@ beforeEach(() => {
 });
 afterEach(() => home.remove());
 
+/** Notes every file the server opens. The readers use the same functions through 'node:fs/promises'. */
+function watchReads() {
+  const seen: string[] = [];
+  const { open } = promises;
+  promises.open = ((path: string, ...more: []) => (seen.push(String(path)), open(path, ...more))) as typeof open;
+  syncBuiltinESMExports();
+  return {
+    stop() {
+      promises.open = open;
+      syncBuiltinESMExports();
+      return seen;
+    },
+  };
+}
+
 const add = (path: string, cells: [number, number][] = [[1, 0]], more = {}): StudioAction => ({ type: 'add', path, name: 'Castle', color: '#112233', theme: 'plain', cells, counts: 'commits', period: 'total', ...more });
 
 test('comparing folders', () => {
@@ -29,6 +46,7 @@ test('comparing folders', () => {
   assert.ok(inside('/a/b/', '/a/b/c'));
   assert.ok(!inside('/a/b', '/a/bc'));
   assert.ok(!inside('', '/a'));
+  assert.ok(inside('C:\\made up', '\\\\?\\C:\\made up\\inner'));
   const i = new Ignored(() => ['C:\\made up\\work']);
   assert.ok(i.hasEncoded('C--made-up-work'));
   assert.ok(i.hasEncoded('C--made-up-work-inner'));
@@ -113,14 +131,71 @@ test('an ignored folder gets no room, no visitor and no commit count', async () 
   const tree = home.folder('tree');
   home.write(join(tree, '.git'), `gitdir: ${join(work, '.git', 'worktrees', 'tree')}\n`);
   home.session(2, tree, 'bbb', 'busy', use('1', 'Bash', 2));
+  const kept = home.rollout('ccc', tree, line({ timestamp: stamp(3), type: 'event_msg', payload: { type: 'task_started' } }));
+  const read = watchReads();
   await s.refresh();
   assert.deepEqual(s.state().sessions, []);
   assert.deepEqual(s.state().visitors, []);
+  // Hiding them would not be enough: what they say is never opened.
+  assert.deepEqual(read.stop().filter((p) => p === home.transcript(work, 'aaa') || p === home.transcript(tree, 'bbb')), []);
+  rmSync(kept);
+  const now2 = watchReads();
   await s.act({ type: 'unignore', path: work });
   assert.equal(s.state().sessions.length, 2);
+  assert.ok(now2.stop().includes(home.transcript(tree, 'bbb')), 'the check above can see what is opened');
   // From the visitors straight onto the list.
   await s.act({ type: 'ignore', key: s.state().visitors[0]!.key });
   assert.deepEqual(s.state().sessions, []);
+});
+
+test('a settings file that cannot be read shows nothing instead of forgetting the ignore list', async () => {
+  const work = home.folder('work');
+  const first = make();
+  await first.act({ type: 'ignore', path: work });
+  home.session(1, work, 'aaa', 'busy', use('1', 'Bash', 2));
+  home.session(2, home.folder('other'), 'bbb', 'busy', use('1', 'Bash', 2));
+  const path = join(home.paths.data, 'settings.json');
+  const good = readFileSync(path, 'utf8');
+  for (const bad of [good.slice(0, -4), '', '[]', '{"ignored": "' + work.replaceAll('\\', '/') + '"}', '{"ignored": [4]}']) {
+    writeFileSync(path, bad);
+    for (const s of [first, make()]) {
+      await s.refresh();
+      assert.deepEqual(s.state().sessions, [], bad);
+      assert.match(s.state().problem ?? '', /settings file cannot be read/);
+      assert.equal((await s.act({ type: 'ignore', path: home.root })).ok, false);
+    }
+    assert.equal(readFileSync(path, 'utf8'), bad, 'it is never written over');
+  }
+  writeFileSync(path, good);
+  await first.refresh();
+  assert.equal(first.state().problem, undefined);
+  assert.deepEqual(first.state().sessions.map((x) => x.id), ['c-bbb']);
+});
+
+test('two studios on the same folder do not undo each other', async () => {
+  const one = make();
+  const two = make();
+  await one.act(add(home.folder('a'), [[1, 0]], { name: 'One' }));
+  await two.act(add(home.folder('b'), [[2, 0]], { name: 'Two' }));
+  await one.act({ type: 'ignore', path: home.folder('c') });
+  await two.refresh();
+  assert.deepEqual(two.state().projects.map((p) => p.name), ['One', 'Two']);
+  assert.equal(two.state().ignored.length, 1);
+});
+
+test('one failed look at git keeps the number of commits', async () => {
+  const a = home.folder('a');
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: a, stdio: 'ignore' });
+  git('init');
+  git('commit', '--allow-empty', '-m', 'x');
+  const c = new Commits();
+  assert.equal((await c.count(a)).total, 1);
+  git('commit', '--allow-empty', '-m', 'x');
+  const head = readFileSync(join(a, '.git', 'HEAD'), 'utf8');
+  writeFileSync(join(a, '.git', 'HEAD'), 'broken');
+  assert.equal((await c.count(a)).total, 1);
+  writeFileSync(join(a, '.git', 'HEAD'), head);
+  assert.equal((await new Commits().count(a)).total, 2);
 });
 
 test('counts commits, sessions and hours, and reports what was done', async () => {
@@ -154,7 +229,7 @@ test('a settings file that cannot be read is never written over', async () => {
   const s = make();
   assert.equal((await s.act(add(home.folder('a')))).ok, false);
   assert.equal(readFileSync(path, 'utf8'), '{"projects": [');
-  writeFileSync(path, '{"projects":[{"id":"x"},7,{"id":"ok","path":"/x","cells":[[1,0]],"color":"url(x)"}],"ignored":[4,"/y"]}');
+  writeFileSync(path, '{"projects":[{"id":"x"},7,{"id":"ok","path":"/x","cells":[[1,0]],"color":"url(x)"}],"ignored":["/y"," "]}');
   assert.deepEqual(make().settings.value.projects.map((p) => [p.id, p.color]), [['ok', '#ffb648']]);
   assert.deepEqual(make().settings.value.ignored, ['/y']);
 });
