@@ -600,6 +600,7 @@ export class Studio {
       this.signs.measure();
     }
     this.signs.focus = this.selected;
+    if (document.body.dataset.at !== (this.selected ?? '')) document.body.dataset.at = this.selected ?? '';
     this.signs.update(this.stage.camera, turn, distance, innerWidth, innerHeight);
     this.ui.setZoomed(distance < (this.homeView.distance ?? 100) * 0.72);
     this.hoverAge += dt;

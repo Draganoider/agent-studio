@@ -183,6 +183,15 @@ h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 800; 
 .news li span { display: grid; }
 .news li em { font-style: normal; color: var(--soft); font-size: 13px; font-weight: 600; }
 
+body[data-at="meeting"] .news .actions { display: none; }
+@media (max-width: 1080px) {
+  .brand { display: none; }
+  .strip { gap: 12px; padding-left: 14px; }
+  .small-map { width: 132px; }
+  .back { padding: 8px 14px; }
+  .back kbd { display: none; }
+  .panel { width: 270px; }
+}
 @media (max-width: 900px) {
   .box { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .side { border-left: 0; border-top: 1px solid var(--line); }

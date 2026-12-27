@@ -85,7 +85,7 @@ export class Signs {
       })
       .sort((a, b) => (a.s.data.kind === 'small' ? 1 : 0) - (b.s.data.kind === 'small' ? 1 : 0) || a.away - b.away);
     for (const { s, away, x, y, behind } of list) {
-      const out = behind || x < -60 || x > width + 60 || (y < -30 && s.data.id !== this.focus) || y > height + 60 || (s.data.kind === 'small' && !near);
+      const out = behind || x < -60 || x > width + 60 || (y < -30 && s.data.id !== this.focus) || y > height + 60 || (s.data.kind === 'small' && !near) || (s.data.kind === 'place' && s.data.id === this.focus);
       if (out) {
         if (s.root.style.visibility !== 'hidden') s.root.style.visibility = 'hidden';
         continue;
