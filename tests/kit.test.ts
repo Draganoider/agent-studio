@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkRoom, freePlaces } from '../kit/check.ts';
+import { PLANS } from '../shared/theme.ts';
 
 const rooms = join(import.meta.dirname, '..', 'rooms');
+/** Finding these takes a few seconds, so the tests share them. */
+const chessPlaces = freePlaces(join(rooms, 'chess'));
 
 function copy(change: (folder: string, room: Record<string, unknown>) => void) {
   const folder = mkdtempSync(join(tmpdir(), 'agent-studio-room-'));
@@ -47,9 +50,8 @@ test('a new room is a copy of the plain one that knows where the kit is', () => 
 });
 
 test('decor that keeps to the free places passes the check', () => {
-  const places = freePlaces(join(rooms, 'chess'));
   for (const plan of ['compact', 'show', 'work', 'work2'] as const) {
-    const [widest] = places[plan];
+    const [widest] = chessPlaces[plan];
     assert.ok(widest && widest.wide > 1.2, plan);
     const findings = copy((_, room) => {
       const decor = room.decor as Record<string, unknown[]>;
@@ -88,11 +90,29 @@ test('decor in the way of agents or over the edge is an error', () => {
   assert.ok(errors.some((t) => /names a model "ghost"/.test(t)));
 });
 
-test('high decor on a seat for helpers is a warning', () => {
-  const findings = copy((_, room) => {
-    room.decor = { compact: [{ model: 'topiary', at: [-3.35, 3.4] }] };
+/** Where the helper of each seat sits, as [x, z]. */
+const seatsOf = (plan: keyof typeof PLANS) =>
+  PLANS[plan].helpers.map((h): [number, number] => {
+    const r = (h.rot * Math.PI) / 180;
+    return [h.at[0] + Math.sin(r) * 0.35, h.at[1] + Math.cos(r) * 0.35];
   });
-  assert.ok(findings.some((f) => f.level === 'warning' && /stands on helper seat/.test(f.text)));
+
+test('high decor on any seat for helpers is a warning', () => {
+  for (const plan of ['compact', 'show', 'work', 'work2'] as const) {
+    const seats = seatsOf(plan);
+    const findings = copy((_, room) => {
+      room.decor = { [plan]: seats.map((at) => ({ model: 'topiary', at })) };
+    });
+    seats.forEach((_, i) => assert.ok(findings.some((f) => f.level === 'warning' && f.text.includes(`stands on helper seat ${i + 1}:`)), `${plan}, seat ${i + 1}`));
+  }
+});
+
+test('the free places keep off every seat for helpers', () => {
+  for (const plan of ['compact', 'show', 'work', 'work2'] as const) {
+    for (const p of chessPlaces[plan]) {
+      for (const [i, [x, z]] of seatsOf(plan).entries()) assert.ok(Math.hypot(p.at[0] - x, p.at[1] - z) > p.wide / 2 + 0.25, `${plan}: [${p.at.join(', ')}] is on seat ${i + 1}`);
+    }
+  }
 });
 
 test('unknown patterns, colours, effects and stages are explained', () => {

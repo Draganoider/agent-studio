@@ -46,3 +46,4 @@ What changed in Agent Studio, newest first. The format follows
 - The room kit's guides: the number of models, all kinds of effects, places for decor where no helper sits, what to do
   with the plain room's extra models, how to turn the camera, and `--out` for pictures of rooms that are not yours.
 - The kit's picture `size-3` shows the whole room. Its front was cut off.
+- `kit.ts free` and the check count every seat for helpers, not only the first six of each floor plan.

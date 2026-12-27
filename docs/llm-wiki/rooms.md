@@ -39,10 +39,10 @@ parts, hats and hoods over faces, decor on seats or in ways, glow that turns whi
 where the cells of a bigger room meet.
 
 An eleventh builder came with only the `agent-studio-room` skill and the kit, and found places where the guides were wrong.
-One was worse than it looked. `kit.ts free` and the check count only the first six helper seats of a plan, as if those
+One was worse than it looked. `kit.ts free` and the check counted only the first six helper seats of a plan, as if those
 were used most. The studio really gives a helper the free seat nearest to its worker's desk (`helperSeat` in
-`web/src/studio/director.ts`), so in `compact` the first helpers of desks 1 and 2 take seats 9 and 8. With all seats
-counted, 4 of 12 rooms have decor standing on one. The guide warns about it; the tool still counts six.
+`web/src/studio/director.ts`), so in `compact` the first helpers of desks 1 and 2 take seats 9 and 8. Both count every
+seat now, and 4 of the 12 rooms made before that turned out to have decor on one.
 
 ## Costs
 

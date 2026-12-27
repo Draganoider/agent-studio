@@ -299,8 +299,8 @@ function floorOf(plan: CellPlanName, models: Map<string, Glb>) {
   if (p.cabinet) free.push(round('the place in front of the cabinet', p.cabinet, 0.2, 0.95, 0.35));
   if (p.machine) free.push(round('the place in front of the machine', p.machine, 0.3, 1.15, 0.35));
   if (p.sofa) free.push(round('the place in front of the sofa', p.sofa, 0, 0.9, 0.4));
-  // Subagents take these seats in turn, the first ones most often.
-  const seats = p.helpers.slice(0, 6).map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
+  // A helper takes the free seat nearest to its worker's desk, so every seat of the plan is used.
+  const seats = p.helpers.map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
   return { fixed, free, seats };
 }
 

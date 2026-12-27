@@ -125,10 +125,9 @@ fits:
 | `work` | `[-1.7, -4.1]` (2.1 m), `[1.7, -4.3]` (1.6 m), `[4.5, 0.6]` (1.8 m), `[0.3, 5.0]` low (1.7 m) |
 | `work2` | `[2.1, -3.6]` (2.3 m), `[-1.7, -4.2]` (1.8 m), `[4.5, 2.2]` (1.8 m), `[-4.6, 2.7]` (1.7 m) |
 
-`node kit/kit.ts free <id>` lists the gaps that your own furniture leaves. **It and the check know only the first six
-helper seats of each plan.** A helper takes the free seat nearest to its worker, and in `compact` that is often the
-eighth or ninth. So compare each place with all of `helpers` in `floor-plans.json`, too. A helper needs a circle 0.6 m
-wide, its middle 0.35 m in front of that point, and only flat things may lie in it.
+`node kit/kit.ts free <id>` lists the gaps that your own furniture leaves, with how wide each one is. It keeps the seats
+of the helpers free (`helpers` in `floor-plans.json`), because a helper may come to any of them: only flat things may
+lie there.
 
 Flat things such as a rug, a painted circle or a puddle may lie under furniture and agents: give them `"y": 0.004`.
 They may be up to 7 m long. `scatter` keeps off them, and off everything that stands. A room's cells can be joined in
