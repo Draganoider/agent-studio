@@ -2,7 +2,7 @@
   "name": "Plain",
   "about": "The studio's own theme, for projects without a room of their own.",
   "floor": { "pattern": "planks", "colors": ["#c99a70", "#dcb288", "#8f6645"], "scale": 1, "border": "project_dark" },
-  "side": "project_dark",
+  "side": "#6b4836",
   "screen": "#62cfff",
   "light": "#ffc58a",
   "effect": { "kind": "code" },

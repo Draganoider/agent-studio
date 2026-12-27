@@ -4,12 +4,13 @@ import { cellCenter, edgeDistance, insidePolygon, outline, PLATFORM_HEIGHT, type
 import { MEETING, VISITORS } from '../../../shared/types.ts';
 import { loadModel, type Model } from '../core/assets.ts';
 import { Builder, type PanelFactory, type StageLike } from '../core/builder.ts';
+import type { Daylight } from '../core/daylight.ts';
 import type { FloorStyle } from '../core/materials.ts';
 import { buildPlatform } from '../core/platform.ts';
 import { blockOf, HelperDesks, insideRect, Room, type Obstacle, type Spot, type SpotKind } from '../core/room.ts';
 import { SCREEN } from '../core/screens.ts';
 import type { Station } from '../core/stations.ts';
-import { HALL_MODELS, LOUNGE_RADIUS } from './hall.ts';
+import { HALL_MODELS, LOUNGE_RADIUS, lampsOn } from './hall.ts';
 
 const rad = THREE.MathUtils.degToRad;
 
@@ -61,6 +62,11 @@ abstract class Shared {
     }
   }
 
+  /** Lamps burn from dusk on. */
+  setLight(l: Daylight) {
+    this.builder.setLit(0.12 + 0.88 * lampsOn(l));
+  }
+
   protected put(model: Model, x: number, z: number, rot = 0, scale = 1, solid = true) {
     const r = this.builder.put(model, x, this.height, z, rot, scale);
     if (solid) this.obstacles.push(blockOf({ x: this.origin[0] + x, z: this.origin[1] + z, rot, scale }, model));
@@ -77,7 +83,7 @@ export class Lounge extends Shared {
   /** Where the tiny archived rooms stand. */
   readonly shelfPlaces: THREE.Vector3[] = [];
 
-  private constructor(stage: StageLike, makers: PanelFactory) {
+  private constructor(stage: StageLike, private makers: PanelFactory) {
     super(stage, makers, [0, 0], '#ffb060');
     this.outline = Array.from({ length: 48 }, (_, i) => {
       const a = (i / 48) * Math.PI * 2;
@@ -94,6 +100,8 @@ export class Lounge extends Shared {
     for (const [y, z] of [[1.57, 0.1], [0.67, 0.08]] as const) {
       for (let i = 0; i < 8; i++) l.shelfPlaces.push(new THREE.Vector3(-2.42 + i * 0.692, l.height + y, -4.95 + z));
     }
+    l.things = Object.values(await load(['shelf_books', 'shelf_books_2', 'shelf_globe', 'shelf_cactus', 'shelf_boat', 'shelf_box']));
+    l.fillShelf(new Set());
     const table: Point = [0, 1.7];
     l.put(m.rug_round!, ...table, 0, 1.12, false);
     l.put(m.coffee_table!, ...table);
@@ -148,6 +156,23 @@ export class Lounge extends Shared {
     l.builder.addLamp(0, -3, 6, '#ffbd78', 0.4);
     l.builder.finish();
     return l;
+  }
+
+  /** Small things for the places on the shelf that nobody needs yet. */
+  private things!: Model[];
+  private fill: Builder | null = null;
+
+  /** Puts books, plants and toys where no archived project stands. */
+  fillShelf(taken: Set<THREE.Vector3>) {
+    this.fill?.dispose();
+    const b = new Builder({ stage: this.stage, makers: this.makers, origin: [0, 0], color: this.color });
+    const plan = [0, 2, null, 1, 3, null, 0, 5, 1, 4, 0, null, 5, 1, 3, 0];
+    this.shelfPlaces.forEach((at, i) => {
+      const n = plan[i];
+      if (n !== null && n !== undefined && !taken.has(at)) b.put(this.things[n]!, at.x, at.y, at.z);
+    });
+    b.finish();
+    this.fill = b;
   }
 
   /** Finds a place to rest. The longer someone has been idle, the sleepier the choice. */
@@ -256,7 +281,7 @@ export class Visitors extends Shared {
     stage: StageLike,
     private makers: PanelFactory,
   ) {
-    super(stage, makers, cellCenter(VISITORS), '#c9c3d6');
+    super(stage, makers, cellCenter(VISITORS), '#f0dcb8');
   }
 
   showHelperDesk(seat: Spot, on: boolean) {
@@ -275,7 +300,7 @@ export class Visitors extends Shared {
     r.workers = workers;
     r.helper = helper!;
     r.helperDesks = new HelperDesks(desk!, (at) => new Builder({ stage, makers: r.makers, origin: at, color: r.color }));
-    r.floor({ pattern: 'tiles', colors: ['#aaa3b6', '#b6afc1', '#8d869b'], scale: 1.15, border: '#7d768b' }, '#5c566b', 0.55);
+    r.floor({ pattern: 'tiles', colors: ['#cbb291', '#d6c0a0', '#a68c6c'], scale: 1.15, border: '#8d6f52' }, '#5f4a3b', 0.55);
     const spot = (kind: SpotKind, x: number, z: number, deg: number): Spot => ({ kind, x: r.origin[0] + x, z: r.origin[1] + z, y: r.height, rot: rad(deg), scale: 1, users: new Set() });
     // Helpers sit in the gaps between the columns, two to the right of each desk.
     for (const [z, near, far] of [[-3.0, -0.2, 1.05], [0.1, -0.6, 0.65], [3.15, -1.05, 0.2]] as const) {

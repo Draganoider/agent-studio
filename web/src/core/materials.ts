@@ -14,6 +14,10 @@ export const shared = {
   /** How strong lamps are: 0 at noon, 1 at night. */
   uLamp: { value: 0 },
   uGlow: { value: 1 },
+  /** Where the sun stands, as metres its light moves sideways per metre of height. */
+  uSunSide: { value: new THREE.Vector2(0, 0.5) },
+  /** Colour and strength of the sun patches on the hall's floor. */
+  uSunPatch: { value: new THREE.Color(0, 0, 0) },
 };
 
 const fieldPars = /* glsl */ `
@@ -76,6 +80,8 @@ export interface MatteUniforms {
   /** 1 = lights on, 0 = the room is asleep. */
   uAwake: { value: number };
   uFade: { value: number };
+  /** Glow of things that are lamps and nothing else: 1 = switched on, 0 = off. */
+  uLit: { value: number };
   uBones?: { value: THREE.Matrix4[] };
 }
 
@@ -94,7 +100,7 @@ export function matte(options: MatteOptions = {}): MatteMaterial {
     m.side = THREE.DoubleSide;
   }
   if (options.map) m.map = options.map;
-  m.own = { uAwake: { value: 1 }, uFade: { value: 1 } };
+  m.own = { uAwake: { value: 1 }, uFade: { value: 1 }, uLit: { value: 1 } };
   if (options.bones) m.own.uBones = { value: options.bones };
   m.onBeforeCompile = (shader) => {
     withField(shader);
@@ -106,13 +112,13 @@ export function matte(options: MatteOptions = {}): MatteMaterial {
       shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = mat3(uBones[int(bone + 0.5)]) * normal;');
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSurf;\nuniform float uAwake;\nuniform float uFade;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSurf;\nuniform float uAwake;\nuniform float uFade;\nuniform float uLit;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(vSurf.x, 0.05);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
       .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * 8.0 * uGlow * uAwake;`,
+        totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * 8.0 * uGlow * uAwake * uLit;`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -274,7 +280,7 @@ const patternCode: Record<FloorPattern, string> = {
 /** The top of a platform. The geometry needs an `edge` attribute: metres to the platform's edge. */
 export function floorMaterial(style: FloorStyle): MatteMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }) as MatteMaterial;
-  m.own = { uAwake: { value: 1 }, uFade: { value: 1 } };
+  m.own = { uAwake: { value: 1 }, uFade: { value: 1 }, uLit: { value: 1 } };
   const uniforms = {
     uC1: { value: new THREE.Color(style.colors[0]) },
     uC2: { value: new THREE.Color(style.colors[1]) },
@@ -328,7 +334,27 @@ export function hallFloorMaterial(spacing: number, loungeRadius: number): THREE.
         '#include <common>',
         /* glsl */ `#include <common>
         uniform float uSpacing, uLounge;
+        uniform vec2 uSunSide;
+        uniform vec3 uSunPatch;
         ${noisePars}
+        /** Sun that falls through tall windows: slanted patches with the shadows of the bars, which wander with the hours. */
+        float sunPatch(vec2 p) {
+          vec2 s = normalize(uSunSide);
+          float v = p.y / max(s.y, 0.3);
+          vec2 q = vec2(p.x - s.x * v, v) + uSunSide * 5.0;
+          vec2 cell = vec2(8.6, 15.0);
+          float row = floor(q.y / cell.y);
+          q.x += row * cell.x * 0.5;
+          vec2 f = (fract(q / cell) - 0.5) * cell;
+          vec2 size = vec2(1.75, 3.9);
+          vec2 e = abs(f);
+          float soft = 0.22;
+          // The far end is round, like the windows.
+          float top = size.y - 0.55 * (e.x * e.x) / size.x;
+          float a = (1.0 - smoothstep(size.x - soft, size.x + soft, e.x)) * (1.0 - smoothstep(top - soft, top + soft, e.y));
+          float bars = min(abs(abs(f.x) - 0.6), abs(abs(f.y + 0.6) - 1.25));
+          return a * (0.35 + 0.65 * smoothstep(0.05, 0.2, bars));
+        }
         /** Metres to the border between two honeycomb cells, and the cell's own middle. */
         vec3 honey(vec2 p) {
           vec2 r = vec2(1.0, 1.7320508) * uSpacing;
@@ -366,7 +392,8 @@ export function hallFloorMaterial(spacing: number, loungeRadius: number): THREE.
         diffuseColor.rgb = mix(wood, rug, carpet);
         float rough = mix(0.52 + 0.2 * k, 0.97, carpet);`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uSunPatch * sunPatch(vWorld.xz);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'hall-floor';
   return m;

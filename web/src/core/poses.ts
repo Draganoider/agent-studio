@@ -55,6 +55,20 @@ export class Pose {
     this.v[o + 2]! += z;
     return this;
   }
+  /** Turns the whole agent on the spot, on top of what its pieces do. */
+  spin(angle: number): this {
+    const s = Math.sin(angle);
+    const c = Math.cos(angle);
+    for (let i = 0; i < PIECES; i++) {
+      const o = i * STRIDE;
+      const x = this.v[o]!;
+      const z = this.v[o + 2]!;
+      this.v[o] = x * c + z * s;
+      this.v[o + 2] = z * c - x * s;
+      this.v[o + 4]! += angle;
+    }
+    return this;
+  }
   squash(i: number, amount: number): this {
     const o = i * STRIDE + 6;
     this.v[o]! *= 1 + amount * 0.5;
@@ -90,6 +104,8 @@ export interface PoseContext {
   keys: [number, number];
   /** How far the head turns to show its face to the viewer, in radians. */
   view: number;
+  /** How far the whole agent would have to turn to look at the viewer, in radians. */
+  face: number;
 }
 
 export interface Animation {
@@ -107,6 +123,11 @@ const ease = (x: number) => {
 };
 /** 0 → 1 → 0 between a and b, with soft ends. */
 const hump = (x: number, a: number, b: number, soft = 0.25) => ease((x - a) / soft) * (1 - ease((x - b + soft) / soft));
+/** Small steps while `k` is on its way between 0 and 1, for turning on the spot. */
+const steps = (p: Pose, k: number) => {
+  const busy = 4 * k * (1 - k);
+  p.move(FOOT_L, 0, max(0, sin(k * PI * 4)) * 0.09 * busy, 0).move(FOOT_R, 0, max(0, -sin(k * PI * 4)) * 0.09 * busy, 0);
+};
 /** Slow, never repeating wander between -1 and 1. */
 const drift = (t: number, s: number) => sin(t * 0.61 + s * 40) * 0.5 + sin(t * 0.37 + s * 91) * 0.35 + sin(t * 1.13 + s * 17) * 0.15;
 /** Looks somewhere, holds it, then looks somewhere else. */
@@ -251,7 +272,8 @@ export const animations = {
   dig: {
     pose(p, c) {
       breathe(p, c);
-      const look = hump((c.t + c.seed * 4) % 6.2, 4.1, 6);
+      // Every few seconds it turns round with what it found.
+      const look = hump((c.t + c.seed * 7) % 7.4, 3.6, 7.2, 0.7);
       const a = c.t * 6.4 + c.seed * 8;
       const k = 1 - look;
       p.turn(BODY, 0.2 * k, sin(a * 0.5) * 0.08 * k, 0).move(BODY, 0, 0.02 * k, 0.04 * k);
@@ -259,6 +281,8 @@ export const animations = {
       p.at(HAND_L, 0.17 - 0.05 * look, 1.06 + max(0, sin(a)) * 0.12 * k + 0.0 * look, 0.47 - look * 0.05);
       p.at(HAND_R, -0.17 + 0.05 * look, 1.06 + max(0, -sin(a)) * 0.12 * k, 0.47 - look * 0.05);
       p.move(FOOT_L, 0, 0.05 * k, -0.06 * k).turn(FOOT_L, 0.3 * k, 0, 0);
+      steps(p, look);
+      p.spin(c.face * 0.72 * look);
     },
   },
 
@@ -307,13 +331,17 @@ export const animations = {
     pose(p, c) {
       breathe(p, c);
       const n = (c.t + c.seed * 9) % 9;
-      const think = hump(n, 5.4, 9, 0.5);
+      const think = hump(n, 4.4, 9, 0.8);
       const w = 1 - think;
       const x = sin(c.t * 1.7) * 0.2;
       p.at(HAND_R, -0.2 + x * w + 0.09 * think, 1.2 + 0.09 * sin(c.t * 5.1) * w - 0.27 * think, 0.49 - 0.14 * think);
       p.at(HAND_L, 0.42 - 0.1 * think, 0.56 + 0.14 * think, 0.06 + 0.2 * think);
-      p.turn(HEAD, -0.12 * w - 0.05 * think, -x * 0.5 * w + glance(c.t, c.seed, 2.4) * 0.3 * think + c.view * (0.4 + think), 0.09 * think);
-      p.turn(BODY, 0, -0.06 * w, 0).move(BODY, 0, 0, -0.04 * think);
+      p.turn(HEAD, -0.12 * w - 0.05 * think, -x * 0.5 * w + glance(c.t, c.seed, 2.4) * 0.3 * think + c.view * 0.7 * w, 0.09 * think);
+      // Writes standing half beside the board, then turns round to think.
+      const side = Math.sign(c.view) * Math.min(0.55, abs(c.view)) * w;
+      p.turn(BODY, 0, side, 0).turn(FOOT_L, 0, side, 0).turn(FOOT_R, 0, side, 0);
+      steps(p, think);
+      p.spin(c.face * 0.78 * think);
     },
   },
 

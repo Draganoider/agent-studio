@@ -271,8 +271,14 @@ without touching the decisions above.
   nobody.
 - Free spots are shown as thin dashed outlines, so that you can see where a room could go. Most hold
   something that waits for the next room, such as rolled carpets, so that the hall does not look empty.
-- Name signs float at the edge of their platform that faces you, not above its middle. Above the room
+- Name signs hang on the front edge of their platform, below its middle, not above the room. Above it
   they covered the agents of the room behind, and after turning the hall it was unclear whose they were.
+  Signs that would cover the room you look at are left out.
+- The opening view shows every room as large as the window allows. The empty outer floor and the walls may
+  run out of it, because agents were too small to read when the whole building was in view. Zooming out
+  still shows all of it.
+- By day the sun falls through the windows in patches that wander with the hours, and the street lamps are off.
+- The shelf holds books, plants and toys until archived projects need the places.
 - A platform's edge shines by day too when someone works there, and looks like paint when nobody does.
 
 **Agents**
@@ -286,7 +292,8 @@ without touching the decisions above.
   minutes it goes to the lounge, after 25 it sleeps, after an hour it goes home. If the sofa is
   taken, it goes to the lounge at once.
 - Desks stand sideways, monitors are turned to the viewer and agents at desks turn their heads a
-  little, so that you see faces and lit screens and not only the backs of heads.
+  little, so that you see faces and lit screens and not only the backs of heads. At the whiteboard and the
+  cabinet an agent turns round to the viewer every few seconds, to think or to look at what it found.
 - An agent that rests but is not sleepy takes a short walk to a bench every few minutes, so that the
   walkways are not always empty.
 - The plain outfit has a hoodie in the project's colour, so that agents of rooms without their own

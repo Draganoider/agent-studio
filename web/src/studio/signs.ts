@@ -16,7 +16,7 @@ export interface SignData {
   x: number;
   y: number;
   z: number;
-  /** The platform's outline; the sign hangs on the corner nearest to the viewer. */
+  /** The platform's outline; the sign hangs on its front, below the middle. */
   edge?: Point[];
   kind: 'room' | 'place' | 'small';
   dim: boolean;
@@ -30,11 +30,28 @@ interface Sign {
   shown: string;
   width: number;
   height: number;
-  corner: Point | null;
   at: Point | null;
 }
 
 const V = new THREE.Vector3();
+
+const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+/** The convex outline of some points, always in the same direction. */
+function hull(points: Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: Point[]) => {
+    const out: Point[] = [];
+    for (const p of list) {
+      while (out.length > 1 && cross(out[out.length - 2]!, out[out.length - 1]!, p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+const inside = (outline: Point[], x: number, y: number) => outline.every((p, i) => cross(p, outline[(i + 1) % outline.length]!, [x, y]) >= 0);
 
 export class Signs {
   private signs = new Map<string, Sign>();
@@ -56,7 +73,7 @@ export class Signs {
         const detail = el('span');
         const root = el('button.sign', { type: 'button', onclick: () => this.onClick(data.id) }, el('i'), title, detail);
         this.layer.append(root);
-        s = { data, root, title, detail, shown: '', width: 0, height: 0, corner: null, at: null };
+        s = { data, root, title, detail, shown: '', width: 0, height: 0, at: null };
         this.signs.set(data.id, s);
       }
       s.data = data;
@@ -77,19 +94,28 @@ export class Signs {
     }
   }
 
-  /** The corner of the platform that faces the viewer. The sign glides there when the hall is turned. */
+  /** The point of the platform's front edge below its middle, as the viewer sees it. */
   private hang(s: Sign, turn: number, dt: number): Point {
     const { x, z, edge } = s.data;
     if (!edge?.length) return [x, z];
     const sin = Math.sin(turn);
     const cos = Math.cos(turn);
-    // Of two corners that are just as near, the one closer to the prop. The current one keeps a small bonus.
-    const score = (p: Point) => p[0] * sin + p[1] * cos - 0.06 * Math.hypot(p[0] - x, p[1] - z) + (s.corner && p[0] === s.corner[0] && p[1] === s.corner[1] ? 0.7 : 0);
-    let best = edge[0]!;
-    for (const p of edge) if (score(p) > score(best)) best = p;
-    s.corner = best;
+    // Seen from here: how far to the right a point is, and how near to the viewer.
+    const seen = edge.map(([px, pz]) => [px * cos - pz * sin, px * sin + pz * cos] as const);
+    const right = seen.map((p) => p[0]);
+    const middle = (Math.min(...right) + Math.max(...right)) / 2;
+    let front = -Infinity;
+    seen.forEach((a, i) => {
+      const b = seen[(i + 1) % seen.length]!;
+      if (Math.min(a[0], b[0]) > middle + 0.01 || Math.max(a[0], b[0]) < middle - 0.01) return;
+      const k = Math.abs(b[0] - a[0]) < 0.001 ? 0 : Math.max(0, Math.min(1, (middle - a[0]) / (b[0] - a[0])));
+      front = Math.max(front, a[1] + (b[1] - a[1]) * k);
+    });
+    // The room you look at keeps its floor free: its sign hangs in front of the whole platform.
+    if (s.data.id === this.focus) front = Math.max(...seen.map((p) => p[1]));
+    const to: Point = [middle * cos + front * sin, front * cos - middle * sin];
     const k = s.at ? 1 - Math.exp(-dt * 7) : 1;
-    s.at = s.at ? [s.at[0] + (best[0] - s.at[0]) * k, s.at[1] + (best[1] - s.at[1]) * k] : [best[0], best[1]];
+    s.at = s.at ? [s.at[0] + (to[0] - s.at[0]) * k, s.at[1] + (to[1] - s.at[1]) * k] : to;
     return s.at;
   }
 
@@ -100,6 +126,7 @@ export class Signs {
     const near = distance < 58;
     this.layer.classList.toggle('near', near);
     const placed: { x: number; y: number; w: number; h: number }[] = [];
+    const open = this.outlineOnScreen(camera, width, height);
     const list = [...this.signs.values()]
       .map((s) => {
         const d = s.data;
@@ -131,6 +158,11 @@ export class Signs {
         if (!hit) break;
         top = hit.y - h - 3;
       }
+      // Signs of other rooms never cover the room you look at.
+      if (s.data.id !== this.focus && open && open.left < x + w / 2 && open.right > x - w / 2 && [-0.5, 0, 0.5].some((k) => [0, 0.5, 1].some((l) => inside(open.points, x + k * w, top + l * h)))) {
+        s.root.style.visibility = 'hidden';
+        continue;
+      }
       if (s.data.id !== this.focus && this.covered.some((c) => x + w / 2 > c.left && x - w / 2 < c.right && top + h > c.top && top < c.bottom)) {
         s.root.style.visibility = 'hidden';
         continue;
@@ -139,6 +171,18 @@ export class Signs {
       s.root.style.visibility = 'visible';
       s.root.style.transform = `translate(${(x - s.width / 2).toFixed(1)}px, ${(top + h / 2 - s.height / 2).toFixed(1)}px) scale(${size.toFixed(3)})`;
     }
+  }
+
+  /** What the room you look at covers in the window, furniture included: the hull of its edge at two heights. */
+  private outlineOnScreen(camera: THREE.PerspectiveCamera, width: number, height: number): { points: Point[]; left: number; right: number } | null {
+    const edge = this.focus ? this.signs.get(this.focus)?.data.edge : undefined;
+    if (!edge?.length) return null;
+    const all = edge.flatMap(([x, z]) => [0.3, 2.6].map((y): Point => {
+      V.set(x, y, z).project(camera);
+      return [((V.x + 1) / 2) * width, ((1 - V.y) / 2) * height];
+    }));
+    const points = hull(all);
+    return { points, left: Math.min(...points.map((p) => p[0])), right: Math.max(...points.map((p) => p[0])) };
   }
 
   /** Sizes change when the details appear or disappear. */

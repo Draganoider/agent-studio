@@ -106,7 +106,7 @@ export class Agent {
       glass.renderOrder = 5;
       this.root.add(glass);
     }
-    this.context = { t: 0, seed, walked: seed * 3, seat: 0.46, keys: [0.8, 0.56], view: 0 };
+    this.context = { t: 0, seed, walked: seed * 3, seat: 0.46, keys: [0.8, 0.56], view: 0, face: 0 };
     this.blinkAt = seed * 4;
     this.update(0);
   }
@@ -158,6 +158,7 @@ export class Agent {
     // Nobody can look at someone behind them.
     const k = Math.max(0, 1 - Math.max(0, Math.abs(d) - 2.2) / 0.6);
     this.context.view = Math.max(-0.85, Math.min(0.85, d)) * k;
+    this.context.face = d;
   }
 
   update(dt: number) {

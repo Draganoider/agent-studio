@@ -199,6 +199,11 @@ export class Builder {
     }
   }
 
+  /** Switches everything that glows in here on (1) or off (0): for lamps that rest by day. */
+  setLit(k: number) {
+    for (const m of this.materials) m.own.uLit.value = k;
+  }
+
   setAwake(k: number) {
     this.awake = k;
     for (const l of this.lamps) l.lamp.power = l.power * k;

@@ -82,6 +82,8 @@ export class Studio {
   private rings = 0;
   private usedKey = '';
   private homeView: Partial<View> = {};
+  /** The outlines of all rooms. */
+  private platforms: Point[][] = [];
   private selected: string | null = null;
   private pointer: { x: number; y: number } | null = null;
   private hoverAge = 0;
@@ -136,6 +138,7 @@ export class Studio {
     this.news = new News(meeting, this.nav, this.effects, stage.scene, this.held, document.getElementById('ui')!, () => this.flyTo('meeting'));
     stage.onLight = (l) => {
       this.hall.setLight(l);
+      for (const place of [lounge, meeting, visitors]) place.setLight(l);
       this.news.setLight(l.lamp);
     };
     this.buildHall([]);
@@ -339,6 +342,7 @@ export class Studio {
 
   /** Tiny models of archived projects on the lounge's shelf. */
   private async showShelf(list: ProjectState[]) {
+    const before = [...this.minis.keys()].join('|');
     for (const [id, m] of this.minis) {
       if (list.some((p) => p.id === id && `${p.theme}/${p.color}` === m.key)) continue;
       m.builder.dispose();
@@ -349,7 +353,7 @@ export class Studio {
       if (this.minis.has(p.id)) continue;
       const taken = new Set([...this.minis.values()].map((m) => m.at));
       const at = this.lounge.shelfPlaces.find((v) => !taken.has(v));
-      if (!at) return;
+      if (!at) break;
       const prop = await loadModel(`/rooms/${p.theme}/models/prop.glb`).catch(() => loadModel('/rooms/plain/models/prop.glb'));
       const b = new Builder({ stage: this.stage, makers: this.makers, origin: [at.x, at.z], color: p.color, title: p.name });
       b.put(stand, 0, at.y, 0);
@@ -360,6 +364,7 @@ export class Studio {
       this.minis.set(p.id, { key: `${p.theme}/${p.color}`, builder: b, at, project: p });
       if (!this.first) this.effects.emit('stars', at.clone().add(new THREE.Vector3(0, 0.4, 0)), p.color, 10);
     }
+    if (before !== [...this.minis.keys()].join('|')) this.lounge.fillShelf(new Set([...this.minis.values()].map((m) => m.at)));
   }
 
   // --- hall -----------------------------------------------------------------------------------------------------
@@ -368,17 +373,18 @@ export class Studio {
     const cells = open.flatMap((p) => p.cells);
     const rings = Math.max(2, ...cells.map(ringOf));
     const used = new Set([...cells, MEETING, VISITORS].map(cellKey));
-    this.hall.build(rings, used, open.map((p) => outline(p.cells)));
+    this.platforms = open.map((p) => outline(p.cells));
+    this.hall.build(rings, used, this.platforms);
     this.director.door = this.hall.door;
     this.lounge.benches = this.hall.benches;
     this.navDirty = true;
     if (rings !== this.rings) {
       this.rings = rings;
       this.rig.reach = this.hall.half;
-      this.homeView = this.fit();
-      this.rig.maxDistance = (this.homeView.distance ?? 100) * 1.25;
-      if (this.selected === null) this.overview(this.first);
     }
+    this.homeView = this.fit();
+    this.rig.maxDistance = Math.max(this.fitHall(), this.homeView.distance ?? 100) * 1.15;
+    if (this.selected === null && !(this.rig.dragged && !this.first)) this.overview(this.first);
   }
 
   private buildNav() {
@@ -395,13 +401,20 @@ export class Studio {
 
   // --- camera ------------------------------------------------------------------------------------------------------
 
-  /** The view that just shows the whole hall. */
+  /** The view that just shows every room. The empty outer floor may run out of the window. */
   private fit(turn = 0, tilt = OVERVIEW_TILT): Partial<View> {
-    const points = this.hall.outline.flatMap(([x, z]) => {
+    const rooms = [this.lounge.outline, this.meeting.outline, this.visitors.outline, ...this.platforms];
+    const points = rooms.flat().flatMap(([x, z]) => {
       const back = x * Math.sin(turn) + z * Math.cos(turn) < 0;
-      return [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, back ? 4.6 : 0.8, z)];
+      return [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, back ? 4 : 0.3, z)];
     });
-    return this.frameOf(points, turn, tilt, { left: -0.985, right: 0.985, top: 0.86, bottom: -0.96 });
+    return this.frameOf(points, turn, tilt, { left: -0.95, right: 0.95, top: 1 - 150 / innerHeight, bottom: -1 + 110 / innerHeight });
+  }
+
+  /** How far away the camera may go: until the whole hall with its walls is in view. */
+  private fitHall(): number {
+    const points = this.hall.outline.flatMap(([x, z]) => [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, z < 0 ? 4.6 : 0.8, z)]);
+    return this.frameOf(points, 0, OVERVIEW_TILT, { left: -0.985, right: 0.985, top: 0.86, bottom: -0.96 }).distance ?? 100;
   }
 
   /** The view of one platform, with room for the strip, the sign and, on a wide window, the panel. */

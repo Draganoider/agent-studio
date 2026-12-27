@@ -5,7 +5,7 @@ import { assemble, loadModel, type Model, type Placed } from '../core/assets.ts'
 import { Builder, placeMatrix, type PanelFactory, type StageLike } from '../core/builder.ts';
 import type { Daylight } from '../core/daylight.ts';
 import type { Lamp } from '../core/lightfield.ts';
-import { hallFloorMaterial, matte, shared } from '../core/materials.ts';
+import { hallFloorMaterial, matte, shared, type MatteMaterial } from '../core/materials.ts';
 import type { Obstacle } from '../core/room.ts';
 import type { Rest } from './places.ts';
 
@@ -27,6 +27,9 @@ interface Side {
 
 /** What stands on the free spots. A fourth of them stays empty. */
 const SPOTS = ['spot_carpets', 'spot_paint', 'spot_plan'] as const;
+
+/** Street lamps and the like are off by day: 0, and 1 from dusk on. */
+export const lampsOn = (l: Daylight) => Math.min(1, Math.max(0, (l.lamp - 0.2) / 0.3));
 
 export class Hall {
   readonly group = new THREE.Group();
@@ -52,6 +55,7 @@ export class Hall {
   private windowPower = 1;
   /** Where shadows on the grass come from: metres sideways per metre of height. */
   private sunSide = new THREE.Vector2();
+  private light: Daylight | null = null;
   private shade: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
 
   constructor(
@@ -176,6 +180,7 @@ export class Hall {
     this.outside.scale.setScalar(this.half * 4.2);
     this.outside.material.uniforms.uScale!.value = this.half * 4.2;
     (this.outside.material.uniforms.uWalls!.value as THREE.Vector2).set(long, cut);
+    if (this.light) this.setLight(this.light);
     this.showWindows();
   }
 
@@ -483,12 +488,16 @@ export class Hall {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     g.setIndex(index);
-    this.free = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#d9b48a', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+    this.free = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffdcae', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     this.free.renderOrder = 1;
     this.group.add(this.free);
   }
 
   setLight(l: Daylight) {
+    const lit = lampsOn(l);
+    this.decor?.setLit(lit);
+    if (this.lamps) (this.lamps.material as MatteMaterial).own.uLit.value = lit;
+    this.light = l;
     this.windowColor.copy(l.window);
     this.windowPower = l.windowPower;
     this.showWindows();
@@ -501,6 +510,8 @@ export class Hall {
     u.uShade!.value = 0.34 * (1 - dark) + 0.16 * dark;
     const s = l.sunDirection;
     this.sunSide.set(s.x, s.z).multiplyScalar(1 / Math.max(0.35, s.y));
+    shared.uSunSide.value.copy(this.sunSide);
+    shared.uSunPatch.value.copy(l.sun).multiplyScalar(1.5 * (1 - lit) * (l.sunPower / 2.75));
   }
 
   private showWindows() {

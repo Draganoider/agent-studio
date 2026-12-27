@@ -28,6 +28,7 @@ SOIL = mat("#4b3328", rough=0.95)
 CLAY = mat("#cc7a4b", rough=0.8)
 BULB = mat("#ffcf8a", glow=4.0)
 BULB_SOFT = mat("#ffd9a4", rough=0.6, glow=1.9)
+SHADE_LIT = mat("#ffe3bd", rough=0.8, glow=0.9)
 MUSTARD = mat("#f2b84b", rough=0.9)
 TEAL = mat("#3f9c93", rough=0.9)
 CORAL = mat("#e8745a", rough=0.9)
@@ -466,6 +467,70 @@ def shelf():
     box((5.4, 0.04, 0.03), (0, -0.09, 1.49), BULB, bevel=0)
 
 
+SHELF_BOOKS = [mat(c, rough=0.9) for c in ("#c8573f", "#3f8f88", "#e2a83e", "#54608f", "#efe2c8", "#7b4a6b")]
+
+
+def book_row(plan):
+    """plan: (width, height, colour, lean in degrees) from left to right, 0.6 wide in all."""
+    x = -0.29
+    for w, h, c, lean in plan:
+        with place((x + w / 2, 0, 0), (0, lean, 0)):
+            box((w - 0.008, 0.3, h), (0, 0, 0), SHELF_BOOKS[c], base=True, bevel=0.008, seg=1)
+            box((w - 0.004, 0.302, 0.03), (0, 0, h * 0.78), SHELF_BOOKS[(c + 4) % 6], bevel=0)
+        x += w + (0.03 if lean else 0)
+
+
+@model
+def shelf_books():
+    book_row([(0.09, 0.52, 0, 0), (0.07, 0.46, 4, 0), (0.1, 0.56, 1, 0), (0.08, 0.5, 2, 0), (0.07, 0.44, 5, 0), (0.09, 0.5, 3, 12)])
+
+
+@model
+def shelf_books_2():
+    for i, (w, h, c, turn) in enumerate([(0.44, 0.08, 3, 4), (0.4, 0.07, 2, -6), (0.36, 0.08, 0, 9)]):
+        with place((0, 0, [0, 0.08, 0.15][i]), (0, 0, turn)):
+            box((w, 0.3, h - 0.006), (0, 0, 0), SHELF_BOOKS[c], base=True, bevel=0.01, seg=1)
+            box((w - 0.03, 0.29, h - 0.03), (0, -0.008, 0.012), SHELF_BOOKS[4], base=True, bevel=0)
+    lathe([(0, 0), (0.07, 0), (0.075, 0.13), (0.065, 0.13), (0.06, 0.03), (0, 0.03)], (0.02, 0, 0.23), SHELF_BOOKS[1], sides=14)
+
+
+@model
+def shelf_globe():
+    cyl(0.13, 0.03, (0, 0, 0), OAK_D, sides=18, bevel=0.01)
+    cyl(0.025, 0.12, (0, 0, 0.02), OAK_D, sides=8, bevel=0)
+    ball(0.19, (0, 0, 0.35), mat("#4f9fc0", rough=0.6), detail=3)
+    for at, size in (((0.06, -0.14, 0.42), 0.1), ((-0.1, -0.12, 0.33), 0.08), ((0.1, -0.12, 0.27), 0.075), ((-0.02, -0.05, 0.51), 0.08)):
+        ball(size, at, mat("#86b65a", rough=0.9), detail=2)
+    with place((0, 0, 0.35), (0, 23, 0)):
+        ring(0.225, 0.014, (0, 0, 0), mat("#e0b25a", rough=0.35, metal=0.7), rot=(90, 0, 0), sides=28, tube_sides=6)
+
+
+@model
+def shelf_cactus():
+    lathe([(0, 0), (0.11, 0), (0.14, 0.17), (0.12, 0.17), (0.11, 0.14), (0, 0.14)], m=mat("#c8693f", rough=0.95), sides=16)
+    blob((0.17, 0.17, 0.34), (0, 0, 0.3), mat("#5f9a55", rough=0.95), power=2.6)
+    blob((0.1, 0.1, 0.16), (0.12, 0, 0.34), mat("#6fae62", rough=0.95), power=2.4)
+    ball(0.045, (0, -0.02, 0.48), mat("#ef7fa0", rough=0.9), detail=1)
+
+
+@model
+def shelf_boat():
+    box((0.34, 0.12, 0.03), (0, 0, 0), OAK_D, base=True, bevel=0.01)
+    for x in (-0.09, 0.09):
+        box((0.03, 0.05, 0.07), (x, 0, 0.02), OAK_D, base=True, bevel=0)
+    prism([(-0.24, 0.2), (-0.17, 0.08), (0.15, 0.08), (0.27, 0.21)], 0.13, (0, 0, 0), mat("#c8573f", rough=0.8), bevel=0.02)
+    cyl(0.012, 0.42, (0, 0, 0.18), OAK, sides=6, bevel=0)
+    prism([(0.02, 0.26), (0.24, 0.28), (0.02, 0.58)], 0.015, (0, 0, 0), CREAM, bevel=0)
+    prism([(-0.02, 0.26), (-0.19, 0.28), (-0.02, 0.5)], 0.015, (0, 0, 0), CREAM, bevel=0)
+
+
+@model
+def shelf_box():
+    box((0.46, 0.34, 0.26), (0, 0, 0), mat("#54608f", rough=0.95), base=True, bevel=0.02)
+    box((0.48, 0.36, 0.09), (0, 0, 0.23), mat("#6b78ab", rough=0.95), base=True, bevel=0.02)
+    box((0.16, 0.01, 0.08), (0, -0.175, 0.12), CREAM, bevel=0)
+
+
 @model
 def rug_round():
     cyl(2.6, 0.03, (0, 0, 0), mat("#d8b48a", rough=0.98), sides=48, bevel=0.012)
@@ -482,7 +547,7 @@ def rug_round():
 def floor_lamp():
     cyl(0.24, 0.06, (0, 0, 0), IRON_D, sides=20, bevel=0.02)
     tube([(0, 0, 0.05), (0, 0, 1.7), (0.1, 0, 1.95), (0.35, 0, 2.02)], 0.028, IRON_D, smooth_path=4, sides=8)
-    lathe([(0.12, 0.3), (0.3, 0), (0.28, 0), (0.1, 0.27)], (0.42, 0, 1.68), CREAM, sides=22, cap=False)
+    lathe([(0.12, 0.3), (0.3, 0), (0.28, 0), (0.1, 0.27)], (0.42, 0, 1.68), SHADE_LIT, sides=22, cap=False)
     ball(0.12, (0.42, 0, 1.76), BULB, detail=2)
     light((0.42, 0, 1.6), "#ffc07a", 1.0, 3.6)
 
