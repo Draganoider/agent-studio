@@ -58,9 +58,10 @@ def desk():
     # monitor
     cyl(0.17, 0.025, (0, 0.2, 0.74), DARK, bevel=0.01)
     box((0.07, 0.05, 0.3), (0, 0.25, 0.74), DARK, base=True, bevel=0.015)
-    box((1.0, 0.075, 0.62), (0, 0.2, 1.24), DARK, bevel=0.03)
-    with node("screen", (0, 0.155, 1.25)):
-        quad(0.91, 0.52, (0, 0.158, 1.245), SCREEN)
+    with place((0, 0.2, 0), (0, 0, VIEW)):
+        box((1.0, 0.075, 0.62), (0, 0, 1.24), DARK, bevel=0.03)
+        with node("screen", (0, -0.042, 1.245)):
+            quad(0.91, 0.52, (0, -0.042, 1.245), SCREEN)
     # keyboard, mouse, mug, notes
     box((0.56, 0.2, 0.03), (0, -0.24, 0.755), GREY, bevel=0.012)
     for r in range(3):
@@ -91,12 +92,12 @@ def helper_desk():
     for sx in (-1, 1):
         box((0.05, 0.36, 0.4), (sx * 0.32, 0.2, 0), OAK, base=True, bevel=0.012, taper=0.85)
     box((0.42, 0.26, 0.018), (0, 0.13, 0.448), GREY, bevel=0.006)
-    with place((0, 0.27, 0.455), (-14, 0, 0)):
+    with place((0, 0.27, 0.455), (0, 0, VIEW)), place((0, 0, 0), (-14, 0, 0)):
         box((0.44, 0.02, 0.29), (0, 0, 0.145), DARK, bevel=0.01)
         with node("screen", (0, -0.012, 0.145)):
             quad(0.39, 0.24, (0, -0.0125, 0.145), SCREEN)
-    cyl(0.17, 0.06, (0, -0.35, 0.21), PROJECT, sides=18, bevel=0.025)
-    cyl(0.12, 0.21, (0, -0.35, 0), OAK, sides=14, r2=0.09, bevel=0.01)
+    cyl(0.22, 0.07, (0, -0.36, 0.2), PROJECT, sides=20, bevel=0.03)
+    cyl(0.17, 0.2, (0, -0.36, 0), PROJECT_D, sides=18, r2=0.13, bevel=0.015)
 
 
 @model
@@ -211,7 +212,7 @@ def prop():
         for k in range(4):
             with place((0, 0, 0.41), (0, 0, k * 90)):
                 box((0.62, 0.03, 0.62), (0, -0.415, 0), WHITE, bevel=0.01)
-                ring(0.16, 0.04, (0, -0.43, 0), PROJECT_D, rot=(90, 0, 0), flat=0.4, sides=18, tube_sides=6)
+                prism([(0.2 * math.sin(t) ** 3, 0.0125 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) + 0.02) for t in [i * 2 * pi / 20 for i in range(20)]], 0.03, (0, -0.435, 0), PROJECT_D, bevel=0.005)
     # the lamp
     with place((-1.15, 0.75, 0)):
         cyl(0.5, 0.12, (0, 0, 0), DARK, bevel=0.04, sides=28)

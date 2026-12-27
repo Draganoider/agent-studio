@@ -348,7 +348,7 @@ export function hallFloorMaterial(spacing: number, loungeRadius: number): THREE.
         float row = floor(p.y * 2.1);
         float qx = p.x * 0.42 + h21(vec2(row, 4.2)) * 7.0;
         float k = h21(vec2(row, floor(qx)));
-        vec3 wood = mix(vec3(0.125, 0.062, 0.040), vec3(0.215, 0.112, 0.066), k * 0.75 + 0.25 * vnoise(vec2(p.x * 1.1, p.y * 17.0)));
+        vec3 wood = mix(vec3(0.150, 0.080, 0.052), vec3(0.255, 0.142, 0.088), k * 0.75 + 0.25 * vnoise(vec2(p.x * 1.1, p.y * 17.0)));
         float fy = fract(p.y * 2.1), fx = fract(qx);
         wood *= 1.0 - 0.55 * max(line(min(fy, 1.0 - fy), 0.02), line(min(fx, 1.0 - fx), 0.004));
         vec3 hc = honey(p);
@@ -361,9 +361,8 @@ export function hallFloorMaterial(spacing: number, loungeRadius: number): THREE.
         float ringRun = 1.0 - smoothstep(0.62, 0.63 + fwidth(ringD), ringD);
         float cd = ringRun > run ? ringD : d;
         float carpet = max(run, ringRun);
-        vec3 rug = mix(vec3(0.205, 0.045, 0.045), vec3(0.265, 0.062, 0.055), vnoise(p * 2.5)) * (0.92 + 0.08 * sin(p.x * 50.0) * sin(p.y * 50.0));
-        rug = mix(rug, vec3(0.62, 0.36, 0.15), line(cd - 0.48, 0.035));
-        rug = mix(rug, vec3(0.45, 0.25, 0.11), line(cd - 0.56, 0.012));
+        vec3 rug = mix(vec3(0.135, 0.038, 0.044), vec3(0.178, 0.050, 0.054), vnoise(p * 2.5)) * (0.92 + 0.08 * sin(p.x * 50.0) * sin(p.y * 50.0));
+        rug = mix(rug, vec3(0.40, 0.235, 0.12), line(cd - 0.5, 0.022));
         diffuseColor.rgb = mix(wood, rug, carpet);
         float rough = mix(0.52 + 0.2 * k, 0.97, carpet);`,
       )

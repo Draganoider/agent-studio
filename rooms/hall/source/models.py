@@ -27,6 +27,7 @@ LEAF_L = mat("#83c75f", rough=0.8)
 SOIL = mat("#4b3328", rough=0.95)
 CLAY = mat("#cc7a4b", rough=0.8)
 BULB = mat("#ffcf8a", glow=4.0)
+BULB_SOFT = mat("#ffd9a4", rough=0.6, glow=1.9)
 MUSTARD = mat("#f2b84b", rough=0.9)
 TEAL = mat("#3f9c93", rough=0.9)
 CORAL = mat("#e8745a", rough=0.9)
@@ -168,11 +169,14 @@ def plant_tree():
 @model
 def lamp_post():
     cyl(0.26, 0.1, (0, 0, 0), IRON_D, bevel=0.03, sides=16)
-    cyl(0.05, 2.7, (0, 0, 0.08), IRON_D, sides=10, r2=0.04, bevel=0)
-    for z in (0.35, 2.4):
+    cyl(0.05, 2.5, (0, 0, 0.08), IRON_D, sides=10, r2=0.04, bevel=0)
+    for z in (0.35, 2.2):
         ring(0.055, 0.025, (0, 0, z), IRON, sides=12, tube_sides=6)
-    lathe([(0.02, 0.42), (0.1, 0.38), (0.34, 0.2), (0.3, 0.2), (0.06, 0.32)], (0, 0, 2.68), IRON_D, sides=16, cap=False)
-    ball(0.19, (0, 0, 2.88), BULB, detail=3)
+    lathe([(0, 0), (0.13, 0.02), (0.17, 0.1), (0.15, 0.12), (0, 0.12)], (0, 0, 2.5), IRON_D, sides=16)
+    # a glass globe and no shade: the studio is seen from above
+    ball(0.29, (0, 0, 2.86), BULB_SOFT, detail=3)
+    cyl(0.1, 0.05, (0, 0, 3.12), IRON_D, sides=12, bevel=0.015)
+    ball(0.04, (0, 0, 3.19), IRON_D, detail=1)
     light((0, 0, 2.6), "#ffb45e", 1.0, 5.2)
 
 
@@ -385,9 +389,10 @@ def visitor_desk():
     box((1.45, 0.05, 0.4), (0, 0.32, 0.45), grey, bevel=0.02)
     box((0.07, 0.05, 0.25), (0, 0.22, 0.74), DARK, base=True, bevel=0.015)
     cyl(0.15, 0.025, (0, 0.18, 0.74), DARK, bevel=0.01, sides=20)
-    box((0.92, 0.07, 0.56), (0, 0.17, 1.2), DARK, bevel=0.03)
-    with node("screen", (0, 0.13, 1.2)):
-        quad(0.83, 0.47, (0, 0.131, 1.2), mat("#0c1622", name="screen"))
+    with place((0, 0.17, 0), (0, 0, VIEW)):
+        box((0.92, 0.07, 0.56), (0, 0, 1.2), DARK, bevel=0.03)
+        with node("screen", (0, -0.039, 1.2)):
+            quad(0.83, 0.47, (0, -0.039, 1.2), mat("#0c1622", name="screen"))
     box((0.54, 0.19, 0.03), (0, -0.24, 0.755), DARK, bevel=0.012)
     box((0.48, 0.13, 0.02), (0, -0.24, 0.772), light_grey, bevel=0.006)
     cyl(0.05, 0.11, (-0.52, -0.15, 0.74), CREAM, sides=14, bevel=0.012)
@@ -419,7 +424,7 @@ def folding_desk():
         tube([(s * 0.52, -0.3, 0.02), (s * 0.52, 0.28, 0.69)], 0.022, STEEL, sides=8)
         tube([(s * 0.52, 0.3, 0.02), (s * 0.52, -0.28, 0.69)], 0.022, STEEL, sides=8)
     box((0.46, 0.3, 0.02), (0, -0.16, 0.75), DARK, bevel=0.006)
-    with place((0, 0.0, 0.76), (-14, 0, 0)):
+    with place((0, 0.02, 0.76), (0, 0, VIEW)), place((0, 0, 0), (-14, 0, 0)):
         box((0.48, 0.022, 0.32), (0, 0, 0.16), DARK, bevel=0.01)
         with node("screen", (0, -0.013, 0.16)):
             quad(0.43, 0.27, (0, -0.0135, 0.16), mat("#0c1622", name="screen"))

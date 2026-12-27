@@ -132,11 +132,12 @@ def desk():
     # the monitor stands on a rook and has a golden frame with a little crown
     with place((0, 0.27, 0.74), scale=0.32):
         lathe(FOOT + [(0.3, 0.45), (0.27, 1.0), (0, 1.0)], m=EBONY, sides=16)
-    box((1.06, 0.08, 0.66), (0, 0.2, 1.25), GOLD_D, bevel=0.03)
-    box((1.0, 0.1, 0.6), (0, 0.2, 1.25), EBONY_D, bevel=0.02)
-    with node("screen", (0, 0.14, 1.25)):
-        quad(0.92, 0.52, (0, 0.148, 1.25), SCREEN)
-    crown((0, 0.2, 1.57), 0.12)
+    with place((0, 0.2, 0), (0, 0, VIEW)):
+        box((1.06, 0.08, 0.66), (0, 0, 1.25), GOLD_D, bevel=0.03)
+        box((1.0, 0.1, 0.6), (0, 0, 1.25), EBONY_D, bevel=0.02)
+        with node("screen", (0, -0.052, 1.25)):
+            quad(0.92, 0.52, (0, -0.052, 1.25), SCREEN)
+        crown((0, 0, 1.57), 0.12)
     box((0.56, 0.2, 0.03), (0, -0.24, 0.765), EBONY, bevel=0.012)
     for r in range(3):
         for c in range(10):
@@ -196,7 +197,7 @@ def helper_desk():
         for j in range(2):
             box((0.09, 0.06, 0.01), (-0.315 + i * 0.09, 0.0 + j * 0.06, 0.437), IVORY if (i + j) % 2 else EBONY, bevel=0)
     box((0.42, 0.24, 0.018), (0, 0.2, 0.448), EBONY, bevel=0.006)
-    with place((0, 0.3, 0.455), (-14, 0, 0)):
+    with place((0, 0.3, 0.455), (0, 0, VIEW)), place((0, 0, 0), (-14, 0, 0)):
         box((0.46, 0.02, 0.3), (0, 0, 0.145), GOLD_D, bevel=0.01)
         with node("screen", (0, -0.012, 0.145)):
             quad(0.39, 0.24, (0, -0.0125, 0.145), SCREEN)
@@ -363,10 +364,6 @@ def prop():
     on(pawn, 1, 0, 0.72, False)
     on(pawn, 3, 0, 0.72, True)
     on(bishop, 1.05, 3, 0.8, True)
-    # a pawn that was taken lies beside the board
-    with place((1.93, -1.2, 0.2), (0, 90, 118), 0.42):
-        pawn(IVORY, GOLD)
-    light((0, -0.5, 2.2), "#ffd28a", 0.9, 3.6)
 
 
 def cup(m, s, at, kind=0):

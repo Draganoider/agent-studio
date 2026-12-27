@@ -49,6 +49,9 @@ const LAST_VISIT = 'agent-studio.last-visit';
 /** Being away for longer than this is worth a meeting. */
 const AWAY = 45 * 60_000;
 
+/** Radians above the horizon. Lower shows more faces, higher shows more of the rooms at the back. */
+const OVERVIEW_TILT = 0.7;
+
 export class Studio {
   readonly stage: Stage;
   readonly director: Director;
@@ -93,7 +96,7 @@ export class Studio {
     this.hall = new Hall(this.stage, this.makers);
     this.folding = new FoldingDesks(this.stage, this.makers);
     this.director = new Director(this.stage.scene, this.nav, this.effects, this.folding, this.held);
-    this.rig = new CameraRig(this.stage.camera, canvas, { x: 0, y: 0, z: 0, distance: 100, tilt: 0.79, turn: 0 }, this.stage.focus);
+    this.rig = new CameraRig(this.stage.camera, canvas, { x: 0, y: 0, z: 0, distance: 100, tilt: OVERVIEW_TILT, turn: 0 }, this.stage.focus);
     this.signs = new Signs(document.getElementById('signs')!, (id) => this.flyTo(id));
     this.ui = new Ui(
       document.getElementById('ui')!,
@@ -386,7 +389,7 @@ export class Studio {
   // --- camera ------------------------------------------------------------------------------------------------------
 
   /** The view that just shows the whole hall. */
-  private fit(turn = 0, tilt = 0.79): Partial<View> {
+  private fit(turn = 0, tilt = OVERVIEW_TILT): Partial<View> {
     const points = this.hall.outline.flatMap(([x, z]) => {
       const back = x * Math.sin(turn) + z * Math.cos(turn) < 0;
       return [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, back ? 4.6 : 0.8, z)];
@@ -400,7 +403,7 @@ export class Studio {
     const points = poly.flatMap(([x, z]) => [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, z < middle ? 3.6 : 0.3, z)]);
     const panel = Math.min(0.9, (330 / innerWidth) * 2);
     const turn = this.rig.goal.turn;
-    return this.frameOf(points, turn, 0.72, { left: innerWidth > 1000 ? -1 + panel : -0.95, right: 0.97, top: 1 - 230 / innerHeight, bottom: -0.93 });
+    return this.frameOf(points, turn, 0.65, { left: innerWidth > 1000 ? -1 + panel : -0.95, right: 0.97, top: 1 - 230 / innerHeight, bottom: -0.93 });
   }
 
   /** Finds the closest view in which all points lie inside a part of the window (-1..1 each way). */
@@ -451,7 +454,7 @@ export class Studio {
     this.selected = id;
     if (id === 'lounge') {
       this.ui.select(null);
-      this.rig.fly({ x: 0, y: 0.9, z: 0.4, distance: 31, tilt: 0.72 });
+      this.rig.fly({ x: 0, y: 0.9, z: 0.4, distance: 31, tilt: 0.65 });
     } else if (id === 'meeting') {
       this.ui.select(null);
       this.rig.fly({ x: this.meeting.origin[0], y: 1.3, z: this.meeting.origin[1] - 0.6, distance: 24, tilt: 0.52, turn: 0 });

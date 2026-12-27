@@ -96,7 +96,8 @@ export const makeScreens = () =>
     vec2 q = abs(uv - 0.5) * vec2(aspect, 1.0) - vec2(aspect, 1.0) * 0.5 + 0.05;
     float corner = length(max(q, 0.0));
     if (corner > 0.05) discard;
-    vec3 back = vec3(0.012, 0.022, 0.04) + vTint * 0.02;
+    // A working screen shines in the room's colour, so that you can tell it from far away.
+    vec3 back = vec3(0.012, 0.022, 0.04) + vTint * (mode > 0.5 && mode < 4.5 || mode > 6.5 ? 0.09 + 0.09 * uv.y : 0.02);
     vec3 c = back;
     vec3 ink = vTint;
     float t = uTime + seed * 50.0;

@@ -103,7 +103,8 @@ Exact numbers are in `spec.json`. In script coordinates:
 
 - **desk**: top at z = 0.74. The agent sits at the front (y = −0.8), its hands type at (±0.17, −0.24, 0.80),
   so the keyboard belongs there. The screen stands at the back (y about 0.2), its middle at z about 1.24. Nothing
-  tall in front of the screen.
+  tall in front of the screen. **Turn the monitor to the viewer**, who looks from the agent's right: build frame and
+  screen inside `with place((0, 0.2, 0), (0, 0, VIEW)):`. The same goes for the screen of `helper_desk`.
 - **chair**: seat at z = 0.46, back at y about +0.3. Its feet stay inside 0.95.
 - **helper_desk**: top at z = 0.44 around y = 0.2, stool at y = −0.35, 0.27 high.
 - **cabinet**: at least one node `drawer`, its handle near (0, −0.4, 1.0).
@@ -111,13 +112,17 @@ Exact numbers are in `spec.json`. In script coordinates:
 - **whiteboard**: the board's middle near z = 1.4, with a frame.
 - **sofa**: seat at z = 0.42, free from x = −0.95 to 0.95 and y = −0.45 to 0.25. The back is at y = +0.4.
 - **special_1 to 5**: write one function `place_(stage)` and add things with `if stage >= 3:`. The base stays
-  the same, the outline changes with every stage, and stage 5 has something that moves or shines.
+  the same, the outline changes with every stage, and stage 5 has something that moves or shines. Stay below about
+  1.8 m: the agent at the machine stands right behind it.
 
 ![Five stages](images/stages.jpg)
 
 ## Agents
 
 ![Workers and helpers](images/agents.jpg)
+
+At a desk the viewer sees an agent from its **right side** (−x in the script), and it turns its head that way. Keep
+that side of the face free of hoods, hair and beards, and let the scarf's end hang there.
 
 An agent is six pieces that the studio moves: `head`, `body`, `hand_l`, `hand_r`, `foot_l`, `foot_r`. There are no
 arms or legs, so every worker can use every animation. Build each piece around (0, 0, 0): the neck for the

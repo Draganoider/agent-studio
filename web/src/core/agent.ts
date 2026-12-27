@@ -141,7 +141,7 @@ export class Agent {
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     // Nobody can look at someone behind them.
     const k = Math.max(0, 1 - Math.max(0, Math.abs(d) - 2.2) / 0.6);
-    this.context.view = Math.max(-0.5, Math.min(0.5, d)) * k;
+    this.context.view = Math.max(-0.85, Math.min(0.85, d)) * k;
   }
 
   update(dt: number) {

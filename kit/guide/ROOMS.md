@@ -117,13 +117,18 @@ agents find their way. **Your decor goes into the gaps.** Good places in most pl
 | `work` | `[-1.6, -4.5]`, `[4.9, 2.6]` |
 | `work2` | `[4.3, -3.0]`, `[-5.0, 2.2]` |
 
-The viewer looks down from the front at about 45 degrees. Tall things belong at the back (small z), and
+Flat things such as a rug, a painted circle or a puddle may lie under furniture and agents: give them `"y": 0.004`.
+A room's cells can be joined in any direction, so the strip between two cells stays free of decor; `scatter`
+(tufts, crumbs, bones) does reach it.
+
+The viewer looks down from the front at about 40 degrees. Tall things belong at the back (small z), and
 the front of the room (z above 3) stays low, or it hides the agents.
 
 ## 6. Check, look, improve
 
 1. `node kit/kit.ts check <id>` until there are no errors. It tells you what to do about each one.
-2. `node kit/kit.ts shot <id>` and **look at every picture**. The check cannot see. Views of your own:
+2. `node kit/kit.ts shot <id>` and **look at every picture**. The check cannot see. The room is shown with stage 3 of its
+   special place; add `stage=5` to see the last. Views of your own:
    `node kit/kit.ts shot <id> "show=desk&distance=5"`, `"size=3&hour=21"`, `"x=-3&z=1&distance=9"`.
 3. Write down what is worst, fix it, and look again. **Do this at least twice.** Ask yourself:
    - From the hall (`hall-day.png`): do I see at once what this room is about? Does it differ from its neighbours?

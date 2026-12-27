@@ -265,13 +265,13 @@ export class Visitors extends Shared {
     // Helpers sit in the gaps between the columns, two to the right of each desk.
     for (const [z, near, far] of [[-3.0, -0.2, 1.05], [0.1, -0.6, 0.65], [3.15, -1.05, 0.2]] as const) {
       for (const x of [-3.35, -0.1, 3.15]) {
-        const s = spot('desk', x, z, -62);
+        const s = spot('desk', x, z, -78);
         s.screen = r.put(m.visitor_desk!, x, z, s.rot).hooks.screen;
         s.screen?.set(SCREEN.off);
         const [cx, cz] = Room.stand({ x, z, rot: s.rot, scale: 1 }, 0, 0.8);
         r.put(m.visitor_chair!, cx, cz, s.rot + Math.PI);
         r.spots.push(s);
-        r.helperSeats.push(spot('helper', x + 1.72, z + near, -62), spot('helper', x + 1.72, z + far, -62));
+        r.helperSeats.push(spot('helper', x + 1.72, z + near, -72), spot('helper', x + 1.72, z + far, -72));
       }
     }
     r.put(m.plant_big!, 0, -5.4, 1, 0.75);
@@ -301,7 +301,7 @@ export class FoldingDesks {
   }
 
   add(poly: Point[], obstacles: Obstacle[], taken: Spot[], y: number, color: string): Spot {
-    const rot = rad(-62);
+    const rot = rad(-78);
     const fits = (x: number, z: number, inside: boolean) => {
       const chair = Room.stand({ x, z, rot, scale: 1 }, 0, 0.8);
       for (const [px, pz] of [[x, z], chair] as Point[]) {

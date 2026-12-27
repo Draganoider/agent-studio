@@ -79,6 +79,7 @@ export class Room {
   private rim!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private rimColor: THREE.Color;
   private rimLamps: Lamp[] = [];
+  private screenLamps: Lamp[] = [];
   private helperDesks!: HelperDesks;
   private sheets: THREE.Mesh | null = null;
   private sheetAge = 10;
@@ -202,6 +203,7 @@ export class Room {
       };
       for (const place of p.desks) {
         const s = furniture('desk', place);
+        this.shine(s, 0.42, 1.5);
         s.screen?.set(SCREEN.off);
         const [cx, cz] = offset(place, 0, 0.8);
         // The chair looks at the desk, so its back is on the far side.
@@ -242,6 +244,26 @@ export class Room {
     this.base.group.add(this.sheets);
     this.setSpecial(this.options.special, false);
     this.refresh(true);
+  }
+
+  /** A screen that is on throws a little light on its desk and the agent's face. */
+  private shine(s: Spot, front: number, radius: number) {
+    const panel = s.screen;
+    if (!panel) return;
+    const [x, z] = Room.stand(s, 0.1, front);
+    const color = new THREE.Color(this.options.theme.screen ?? '#62cfff').lerp(new THREE.Color('#ffffff'), 0.15);
+    const lamp = this.stage.field.add({ x, z, radius, color, power: 0 });
+    this.screenLamps.push(lamp);
+    s.screen = {
+      ...panel,
+      set: (mode, tint) => {
+        panel.set(mode, tint);
+        const power = mode === SCREEN.off ? 0 : mode === SCREEN.rest ? 0.12 : 0.55;
+        if (lamp.power === power) return;
+        lamp.power = power;
+        this.stage.field.touch();
+      },
+    };
   }
 
   private lightEdge() {
@@ -363,9 +385,10 @@ export class Room {
     }
     this.shownActivity = this.activity;
     this.shownAwake = this.awake;
-    const glow = (0.3 + 0.7 * this.activity) * (0.15 + 0.85 * this.awake);
-    this.rim.material.color.copy(this.rimColor).multiplyScalar(0.5 + 1.5 * glow);
-    for (const l of this.rimLamps) l.power = 0.55 * glow * this.size;
+    // The edge says from far away whether someone works here: a light by day too, or just paint.
+    const glow = (0.12 + 0.88 * this.activity) * (0.15 + 0.85 * this.awake);
+    this.rim.material.color.copy(this.rimColor).multiplyScalar(0.42 + 2.1 * glow);
+    for (const l of this.rimLamps) l.power = 0.75 * glow * this.size;
     this.stage.field.touch();
   }
 

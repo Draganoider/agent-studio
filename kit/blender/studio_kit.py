@@ -89,6 +89,11 @@ def _matrix(at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     return Matrix.Translation(at) @ r @ s
 
 
+# Degrees that a monitor turns to the agent's right, because the viewer looks from there:
+# with place((0, 0.2, 0), (0, 0, VIEW)): ...frame and screen...
+VIEW = 24
+
+
 @contextmanager
 def place(at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     """Everything built inside the block is moved, rotated (degrees) and scaled together."""
