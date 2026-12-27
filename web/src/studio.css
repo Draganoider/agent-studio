@@ -102,7 +102,8 @@ kbd { font: inherit; font-size: 12px; margin-left: 9px; padding: 1px 7px; border
 .comb .cell.place { cursor: pointer; }
 .comb .cell.place:hover { fill: #ffffff2b; }
 .comb .cell.place.selected { stroke: #fff; stroke-width: 0.9; }
-.comb .chosen { fill: #ffce8a55; stroke: #ffce8a; stroke-width: 0.8; pointer-events: none; }
+.comb .chosen { pointer-events: none; }
+.comb .chosen path { fill: #ffce8a55; stroke: #ffce8a; stroke-width: 0.8; }
 
 /* tooltip */
 .tip { position: fixed; left: 0; top: 0; max-width: 300px; padding: 8px 13px; border-radius: 12px; background: #241e2cf5; border: 1px solid var(--line); border-left: 4px solid var(--c); opacity: 0; pointer-events: none; transition: opacity 0.12s; display: grid; box-shadow: 0 6px 24px #0006; }

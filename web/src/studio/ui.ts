@@ -283,7 +283,7 @@ export class Ui {
       rings,
       names: true,
       match: d ? null : match,
-      pick: d && free ? { free, chosen: d.cells, onPick: (c) => this.pick(c, free) } : null,
+      pick: d && free ? { free, chosen: d.cells, name: d.name, onPick: (c) => this.pick(c, free) } : null,
       onRoom: (id) => {
         this.closeMap();
         this.hooks.flyTo(id);

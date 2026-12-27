@@ -20,8 +20,15 @@ export interface HoneycombOptions {
   match?: Set<string> | null;
   selected?: string | null;
   /** Cells that can be picked, when a room is being placed. */
-  pick?: { free: Set<string>; chosen: Cell[]; onPick: (c: Cell) => void } | null;
+  pick?: { free: Set<string>; chosen: Cell[]; name: string; onPick: (c: Cell) => void } | null;
   onRoom?: (id: string) => void;
+}
+
+/** Where the name of a room goes: the middle of two spots side by side, or the first spot of any other shape. */
+function middle(cells: Cell[]): { x: number; z: number; wide: boolean } {
+  const wide = cells.length === 2 && cells[0]![1] === cells[1]![1];
+  const centers = (wide ? cells : cells.slice(0, 1)).map(cellCenter);
+  return { x: centers.reduce((s, c) => s + c[0], 0) / centers.length, z: centers.reduce((s, c) => s + c[1], 0) / centers.length, wide };
 }
 
 /** Splits a name into at most two lines. */
@@ -64,11 +71,7 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
     const g = svg('g', { class: `room ${p.status}${busy ? ' busy' : ''}${off ? ' off' : ''}${o.selected === p.id ? ' selected' : ''}${o.pick ? ' still' : ''}`, style: `--c:${p.color}`, onclick: o.pick ? undefined : () => o.onRoom?.(p.id) });
     g.append(svg('path', { d: path(outline(p.cells)) }));
     if (o.names) {
-      // Two spots side by side have their middle inside the room; any other shape uses its first spot.
-      const wide = p.cells.length === 2 && p.cells[0]![1] === p.cells[1]![1];
-      const centers = (wide ? p.cells : p.cells.slice(0, 1)).map(cellCenter);
-      const x = centers.reduce((s, c) => s + c[0], 0) / centers.length;
-      const z = centers.reduce((s, c) => s + c[1], 0) / centers.length;
+      const { x, z, wide } = middle(p.cells);
       const words = lines(p.name, wide ? 16 : 10);
       const top = z - (words.length - 1) * 0.85 - 0.25;
       words.forEach((w, i) => g.append(svg('text', { x, y: top + i * 1.9 }, w)));
@@ -79,6 +82,10 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
     }
     root.append(g);
   }
-  if (o.pick?.chosen.length) root.append(svg('path', { d: path(outline(o.pick.chosen)), class: 'chosen' }));
+  if (o.pick?.chosen.length) {
+    const { x, z, wide } = middle(o.pick.chosen);
+    const words = lines(o.pick.name, wide ? 16 : 10);
+    root.append(svg('g', { class: 'chosen' }, svg('path', { d: path(outline(o.pick.chosen)) }), ...words.map((w, i) => svg('text', { x, y: z + 0.6 + (i - (words.length - 1) / 2) * 1.9 }, w))));
+  }
   return root;
 }

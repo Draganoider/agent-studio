@@ -144,8 +144,9 @@ export class DemoSource implements Source {
       projects: this.projects,
       sessions: this.sessions.filter((s) => s.project || !this.ignored.includes(s.folder)).map(({ until: _, ...s }) => s),
       themes: [
-        { id: 'plain', name: 'Plain', about: 'A friendly workshop for every project' },
-        { id: 'chess', name: 'Chess club', about: 'The finished example room' },
+        { id: 'plain', name: 'Plain', about: "The studio's own theme, for projects without a room of their own." },
+        { id: 'chess', name: 'Royal chess hall', about: 'Kings in capes write the code, pawns help them.' },
+        { id: 'trains', name: 'Tiny Trains', about: 'A model railway grown to life size, with moles at the engines.' },
       ],
       visitors: [...visitors].map(([name, sessions]) => ({ key: name, name, sessions })),
       ignored: this.ignored,
