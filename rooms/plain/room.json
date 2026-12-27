@@ -9,11 +9,11 @@
   "decor": {
     "compact": [
       { "model": "planter", "at": [2.05, -4.35], "scale": 0.9 },
-      { "model": "planter", "at": [-5.05, 2.35], "scale": 0.8 },
+      { "model": "planter", "at": [-4.75, 2.75], "scale": 0.75 },
       { "model": "boxes", "at": [-1.35, -5.0], "rot": 20, "scale": 0.8 }
     ],
     "show": [
-      { "model": "planter", "at": [-4.85, 3.1], "scale": 0.8 },
+      { "model": "planter", "at": [-4.6, 3.35], "scale": 0.75 },
       { "model": "planter", "at": [4.95, -1.6], "scale": 1 }
     ],
     "work": [
@@ -22,7 +22,7 @@
     ],
     "work2": [
       { "model": "planter", "at": [4.3, -3.0], "scale": 0.95 },
-      { "model": "planter", "at": [-5.0, 2.2], "scale": 0.85 }
+      { "model": "planter", "at": [-4.75, 2.4], "scale": 0.75 }
     ]
   }
 }

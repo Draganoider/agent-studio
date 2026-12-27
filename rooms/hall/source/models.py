@@ -193,6 +193,150 @@ def bench():
         box((0.07, 0.06, 0.55), (s * 0.78, 0.3, 0.4), IRON_D, base=True, bevel=0.015, rot=(-8, 0, 0))
 
 
+# --- free spots and the front door ---------------------------------------------------------------
+
+def crate(size, at, rot=0, open_=False):
+    w, d, h = size
+    with place(at, (0, 0, rot)):
+        box((w - 0.06, d - 0.06, h - 0.04), (0, 0, 0.02), OAK_D, base=True, bevel=0.01)
+        for s in (-1, 1):
+            for z in (0.0, h - 0.14):
+                box((w, 0.05, 0.14), (0, s * (d / 2 - 0.02), z), OAK, base=True, bevel=0.015, seg=1)
+                box((0.05, d, 0.14), (s * (w / 2 - 0.02), 0, z), OAK, base=True, bevel=0.015, seg=1)
+            for t in (-1, 1):
+                box((0.1, 0.1, h), (s * (w / 2 - 0.04), t * (d / 2 - 0.04), 0), OAK_L, base=True, bevel=0.015, seg=1)
+        if open_:
+            for i in range(9):
+                a = i * 2.4
+                ball(0.1, (0.24 * math.cos(a) * (i % 3) / 2 * w, 0.24 * math.sin(a) * (i % 3) / 2 * d, h - 0.02), CREAM, detail=1, flat=True)
+
+
+def carpet_roll(length, r, at, rot, m, m2):
+    with place(at, rot):
+        cyl(r, length, (-length / 2, 0, r), m, rot=(0, 90, 0), sides=20, bevel=0.015)
+        for s in (-1, 1):
+            cyl(r * 0.62, 0.02, (s * length / 2 - 0.01, 0, r), m2, rot=(0, 90, 0), sides=16, bevel=0)
+            cyl(r * 0.3, 0.03, (s * length / 2 - 0.015, 0, r), m, rot=(0, 90, 0), sides=12, bevel=0)
+            ring(r + 0.008, 0.025, (s * length * 0.28, 0, r), MUSTARD, rot=(0, 90, 0), sides=20, tube_sides=6)
+
+
+@model
+def spot_carpets():
+    """Waiting for the next room: rolled carpets and crates."""
+    carpet_roll(3.0, 0.24, (-0.5, -0.45, 0), (0, 0, 9), CORAL, CREAM)
+    carpet_roll(2.7, 0.24, (-0.38, 0.1, 0), (0, 0, 4), TEAL, CREAM)
+    carpet_roll(2.8, 0.22, (-0.45, -0.17, 0.42), (0, 0, 7), MUSTARD, CREAM)
+    crate((1.0, 0.9, 0.8), (1.75, 0.55, 0), -12)
+    crate((0.75, 0.7, 0.6), (1.7, 0.55, 0.8), 14, True)
+    crate((0.8, 0.75, 0.62), (2.35, -0.45, 0), 24, True)
+
+
+@model
+def spot_paint():
+    """Waiting for the next room: a ladder, paint, and a stack of floor tiles."""
+    with place((0.1, 0.55, 0), (0, 0, -16)):
+        for s in (-1, 1):
+            for lean in (-1, 1):
+                box((0.08, 0.06, 1.95), (s * (0.4 if lean < 0 else 0.36), lean * 0.36, 0), OAK_L if lean < 0 else OAK, rot=(-lean * 10.5, 0, -s * 0), base=True, bevel=0.015)
+        for i in range(5):
+            z = 0.32 + i * 0.33
+            box((0.84, 0.16, 0.05), (0, -0.36 + z * 0.185, z), OAK, bevel=0.015)
+        box((0.92, 0.3, 0.07), (0, 0.0, 1.95), OAK_D, bevel=0.02)
+        cyl(0.13, 0.2, (0.12, 0, 1.985), CREAM, sides=16, bevel=0.012)
+        cyl(0.112, 0.01, (0.12, 0, 2.18), CORAL, sides=16, bevel=0)
+    for (x, y, c) in ((-1.35, -0.2, TEAL), (-1.0, -0.62, MUSTARD), (-1.62, -0.72, CORAL)):
+        with place((x, y, 0)):
+            cyl(0.19, 0.3, (0, 0, 0), CREAM, sides=18, bevel=0.015)
+            cyl(0.165, 0.012, (0, 0, 0.292), c, sides=18, bevel=0)
+            ring(0.19, 0.012, (0, 0, 0.3), STEEL, sides=18, tube_sides=6)
+            box((0.03, 0.02, 0.16), (0.12, -0.15, 0.13), c, bevel=0.01)
+    with place((-0.62, -0.95, 0.03), (0, 0, 35)):
+        box((0.05, 0.34, 0.04), (0, 0, 0), OAK_L, bevel=0.012)
+        box((0.17, 0.12, 0.05), (0, -0.2, 0), DARK, bevel=0.012)
+        box((0.17, 0.08, 0.052), (0, -0.28, 0), CORAL, bevel=0.012)
+    hexa = [(0.52 * math.cos(math.radians(60 * i + 30)), 0.52 * math.sin(math.radians(60 * i + 30))) for i in range(6)]
+    for i, c in enumerate((OAK, CREAM, OAK_L, PLUM, CREAM, TEAL)):
+        slab(hexa, 0.085, (1.55 + 0.02 * (i % 2), -0.35 + 0.015 * (i % 3), i * 0.09), c, rot=(0, 0, (i * 7) % 11 - 5), bevel=0.018)
+
+
+@model
+def spot_plan():
+    """Waiting for the next room: a plan on trestles, and a potted plant that came too early."""
+    for s in (-1, 1):
+        for y in (-0.3, 0.3):
+            box((0.07, 0.07, 0.86), (s * 0.7, y, 0), OAK, rot=(y * 34, 0, 0), base=True, bevel=0.012)
+        box((0.09, 0.62, 0.08), (s * 0.7, 0, 0.82), OAK_D, bevel=0.015)
+    box((1.9, 1.1, 0.06), (0, 0, 0.89), OAK_L, bevel=0.02)
+    blue = mat("#3f6fa8", rough=0.9)
+    box((1.4, 0.82, 0.012), (-0.06, 0, 0.927), blue, rot=(0, 0, 4), bevel=0)
+    line = mat("#e6f0fa", rough=0.9)
+    for R in (0.32, 0.2):
+        for i in range(6):
+            a0, a1 = math.radians(60 * i + 30), math.radians(60 * i + 90)
+            tube([(-0.06 + R * math.cos(a0), R * math.sin(a0), 0.938), (-0.06 + R * math.cos(a1), R * math.sin(a1), 0.938)], 0.008, line, sides=4)
+    for x, y in ((0.4, 0.2), (0.4, 0.08), (0.4, -0.04)):
+        box((0.26, 0.022, 0.006), (x, y, 0.936), line, rot=(0, 0, 4), bevel=0)
+    cyl(0.05, 0.9, (-0.45, 0.44, 0.97), CREAM, rot=(0, 90, 0), sides=12, bevel=0.01)
+    lathe([(0, 0), (0.06, 0), (0.065, 0.13), (0.05, 0.13), (0, 0.12)], (0.78, -0.35, 0.92), CORAL, sides=14)
+    crate((0.8, 0.75, 0.6), (1.7, 0.3, 0), 18)
+    with place((-1.6, 0.25, 0)):
+        lathe([(0, 0), (0.24, 0), (0.32, 0.42), (0.35, 0.44), (0.35, 0.52), (0.29, 0.52), (0, 0.48)], m=CLAY, sides=20)
+        for i in range(9):
+            a = i * 40
+            with place((0, 0, 0.48), (0, 0, a)), place(rot=(24 + (i % 3) * 16, 0, 0)):
+                ball(0.5, (0, 0, 0.42), (LEAF, LEAF_D, LEAF_L)[i % 3], scale=(0.28, 0.08, 0.86), detail=2)
+
+
+@model
+def doormat():
+    box((3.0, 1.5, 0.05), (0, 0, 0), DARK, base=True, bevel=0.02)
+    box((2.76, 1.26, 0.03), (0, 0, 0.035), mat("#a5744a", rough=0.98), base=True, bevel=0.01)
+    with place((0, 0, 0.068), (-90, 0, 0)):
+        text("HELLO", 0.62, (0, 0, 0), DARK, depth=0.02)
+
+
+@model
+def reception():
+    """A small desk by the front door, with a bell and a visitors' book."""
+    pts = arc(1.35, 200, 340, 12)
+    slab(pts + [(x * 0.62, y * 0.62) for x, y in reversed(pts)], 0.92, (0, 0.75, 0.05), OAK_D, bevel=0.03)
+    slab([(x * 1.06, y * 1.06) for x, y in pts] + [(x * 0.56, y * 0.56) for x, y in reversed(pts)], 0.09, (0, 0.75, 0.96), OAK_L, bevel=0.03)
+    for i in range(7):
+        a = math.radians(213 + i * 19)
+        with place((1.355 * math.cos(a), 0.75 + 1.355 * math.sin(a), 0.5), (0, 0, math.degrees(a) + 90)):
+            box((0.32, 0.04, 0.7), (0, 0, 0), (CORAL, CREAM)[i % 2], bevel=0.018)
+    with place((0.05, -0.33, 1.05), (0, 0, 6)):
+        for s in (-1, 1):
+            box((0.24, 0.32, 0.03), (s * 0.12, 0, 0), CREAM, rot=(0, s * 6, 0), base=True, bevel=0.008)
+        box((0.52, 0.36, 0.02), (0, 0, -0.006), PLUM, base=True, bevel=0.008)
+    with place((-0.62, -0.1, 1.05)):
+        cyl(0.11, 0.03, (0, 0, 0), DARK, sides=16, bevel=0.008)
+        ball(0.095, (0, 0, 0.03), MUSTARD, scale=(1, 1, 0.75), detail=2)
+        ball(0.02, (0, 0, 0.115), DARK, detail=1)
+    with place((0.82, 0.0, 1.05)):
+        cyl(0.11, 0.03, (0, 0, 0), IRON_D, sides=16, bevel=0.008)
+        cyl(0.018, 0.34, (0, 0, 0.02), IRON_D, sides=8, bevel=0)
+        lathe([(0.07, 0.2), (0.2, 0), (0.18, 0), (0.05, 0.17)], (0, 0, 0.3), TEAL, sides=18, cap=False)
+        ball(0.07, (0, 0, 0.36), BULB_SOFT, detail=2)
+        light((0, -0.2, 0.6), "#ffb45e", 0.8, 3.2)
+
+
+@model
+def coat_rack():
+    cyl(0.3, 0.06, (0, 0, 0), OAK_D, sides=20, bevel=0.02)
+    cyl(0.045, 1.95, (0, 0, 0.05), OAK, sides=10, bevel=0)
+    ball(0.075, (0, 0, 2.02), MUSTARD, detail=2)
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        c, sn = math.cos(a), math.sin(a)
+        tube([(0, 0, 1.72), (0.2 * c, 0.2 * sn, 1.72), (0.27 * c, 0.27 * sn, 1.86)], 0.025, OAK, smooth_path=3, sides=6)
+    for a, c, l in ((-45, TEAL, 0.95), (45, MUSTARD, 0.8), (-135, CORAL, 0.88)):
+        with place((0.27 * math.cos(math.radians(a)), 0.27 * math.sin(math.radians(a)), 1.8 - l), (0, 0, a + 90)):
+            blob((0.34, 0.17, l), (0, 0, 0), c, power=3.2, base=True, detail=16, taper=0.5)
+    with place((0, 0, 2.05), (0, 14, 0)):
+        lathe([(0, 0.0), (0.25, 0.0), (0.26, 0.03), (0.14, 0.05), (0.13, 0.16), (0, 0.18)], m=PLUM, sides=20)
+
+
 # --- lounge -------------------------------------------------------------------------------------
 
 @model
@@ -270,19 +414,13 @@ def bar():
     for i, c in enumerate((TEAL, MUSTARD, CORAL)):
         with place((1.05 + i * 0.27, 0.12, 1.11)):
             lathe([(0, 0), (0.08, 0), (0.085, 0.24), (0.03, 0.34), (0.03, 0.44), (0, 0.44)], m=c, sides=14)
-    # a menu board behind the counter
-    box((0.09, 0.09, 2.6), (-1.75, 0.62, 0), IRON_D, base=True, bevel=0.015)
-    box((0.09, 0.09, 2.6), (1.75, 0.62, 0), IRON_D, base=True, bevel=0.015)
-    box((3.7, 0.09, 0.68), (0, 0.62, 2.28), DARK, bevel=0.03)
-    for i in range(4):
-        for j in range(3):
-            box((0.4 + 0.2 * ((i + j) % 2), 0.02, 0.045), (-1.3 + i * 0.86, 0.565, 2.44 - j * 0.15), (CREAM, MUSTARD, CREAM)[j], bevel=0)
-    for i in range(3):
-        x = -1.1 + i * 1.1
-        tube([(x, 0.6, 2.62), (x, 0.15, 2.72), (x, 0.0, 2.55)], 0.02, IRON_D, smooth_path=3, sides=6)
-        lathe([(0.03, 0.16), (0.17, 0), (0.15, 0), (0.02, 0.12)], (x, 0, 2.38), MUSTARD, sides=16, cap=False)
-        ball(0.075, (x, 0, 2.39), BULB, detail=2)
-        light((x, -0.5, 2), "#ffb45e", 0.45, 2.6)
+    # two lamps on bent arms; nothing stands behind the counter, because the bar is seen from its end
+    for s in (-1, 1):
+        x = s * 1.72
+        tube([(x, 0.36, 1.1), (x, 0.42, 1.95), (x * 0.92, 0.2, 2.2), (x * 0.86, 0.02, 2.05)], 0.026, IRON_D, smooth_path=4, sides=8)
+        lathe([(0.03, 0.18), (0.2, 0), (0.18, 0), (0.02, 0.14)], (x * 0.86, 0, 1.88), MUSTARD, sides=18, cap=False)
+        ball(0.085, (x * 0.86, 0, 1.88), BULB, detail=2)
+        light((x * 0.8, -0.3, 1.8), "#ffb45e", 0.6, 3.0)
 
 
 @model

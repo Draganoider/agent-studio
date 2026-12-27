@@ -21,6 +21,9 @@ const STAY = 9;
 const SOFA_AFTER = 20;
 const LOUNGE_AFTER = 10 * 60;
 const SLEEPY_AFTER = 25 * 60;
+/** Somebody who rests, but is not sleepy yet, takes a walk to a bench every few minutes. Seconds. */
+const STROLL_EVERY = 150;
+const STROLL_FOR = 45;
 const HOME_AFTER = 60 * 60;
 export const MAX_HELPERS = 8;
 
@@ -71,6 +74,7 @@ interface Worker extends WorkerView {
   rest: Rest | null;
   holdUntil: number;
   oopsUntil: number;
+  strollAt: number;
   seed: number;
   busySince: number;
 }
@@ -148,7 +152,7 @@ export class Director {
       if (!w) {
         w = {
           session: s, home, homeVersion: home.version, actor: null, desk: null, folding: false, where: 'desk', spot: null, rest: null, helpers: new Map(), more: 0,
-          holdUntil: 0, oopsUntil: 0, seed: hash(s.id), busySince: s.activity === 'idle' ? 0 : this.now(), resting: null,
+          holdUntil: 0, oopsUntil: 0, strollAt: Infinity, seed: hash(s.id), busySince: s.activity === 'idle' ? 0 : this.now(), resting: null,
         };
         this.workers.set(s.id, w);
         const old = w.session.activity === 'idle' && this.lasts(w) > HOME_AFTER;
@@ -337,6 +341,9 @@ export class Director {
     if (w.where === 'desk') {
       const look = this.deskPose(w).animation;
       if (actor.station?.animation !== look) actor.pose(look, { restart: look === 'oops' });
+    } else if (w.where === 'lounge' && !actor.walking) {
+      const bench = this.stroll(w);
+      if (bench) actor.walkTo(bench);
     }
   }
 
@@ -394,6 +401,7 @@ export class Director {
       }
       case 'lounge': {
         if (w.rest) return null;
+        w.strollAt = this.now() + (0.4 + w.seed) * STROLL_EVERY * 1000;
         const rest = this.lounge.take(id, this.lasts(w) > SLEEPY_AFTER, w.seed);
         if (!rest) return null;
         w.spot?.users.delete(id);
@@ -402,6 +410,20 @@ export class Director {
         return { where: 'lounge', at: rest };
       }
     }
+  }
+
+  /** From the sofa to a bench by a window, and back again a little later. */
+  private stroll(w: Worker): Station | null {
+    const id = w.session.id;
+    const onBench = w.rest?.kind === 'bench';
+    const tired = this.lasts(w) > SLEEPY_AFTER;
+    if (this.now() < w.strollAt || !w.rest || (tired && !onBench)) return null;
+    const next = onBench ? this.lounge.take(id, tired, w.seed) : this.lounge.bench(id, (w.seed * 7 + this.now() / 1e6) % 1);
+    if (!next) return null;
+    w.rest.user = null;
+    w.rest = next;
+    w.strollAt = this.now() + (onBench ? (0.7 + w.seed) * STROLL_EVERY : STROLL_FOR) * 1000;
+    return next;
   }
 
   private updateScreen(w: Worker) {

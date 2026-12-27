@@ -50,9 +50,9 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
   }
   const place = (c: Cell, name: string) => {
     const [x, z] = cellCenter(c);
-    root.append(
-      name === 'Lounge' ? svg('circle', { cx: 0, cy: 0, r: 5.6, class: 'cell place' }) : svg('path', { d: path(outline([c], 5.4)), class: 'cell place' }),
-    );
+    const id = name.toLowerCase();
+    const look = { class: `cell place${o.selected === id ? ' selected' : ''}`, onclick: o.pick ? undefined : () => o.onRoom?.(id) };
+    root.append(name === 'Lounge' ? svg('circle', { cx: 0, cy: 0, r: 5.6, ...look }) : svg('path', { d: path(outline([c], 5.4)), ...look }));
     if (o.names) root.append(svg('text', { x, y: z + 0.5, class: 'place' }, name));
   };
   place(LOUNGE, 'Lounge');
@@ -72,9 +72,10 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
       const words = lines(p.name, wide ? 16 : 10);
       const top = z - (words.length - 1) * 0.85 - 0.25;
       words.forEach((w, i) => g.append(svg('text', { x, y: top + i * 1.9 }, w)));
-      const status = p.status === 'quiet' ? 'quiet' : busy ? `${busy} working` : resting ? `${resting} resting` : 'nobody in';
-      g.append(svg('text', { x, y: top + words.length * 1.9 + 0.1, class: 'status' }, status));
-      if (p.pinned) g.append(svg('circle', { cx: x, cy: top - 2.7, r: 0.5, class: 'pin' }));
+      const parts = [busy && `${busy} working`, resting && `${resting} resting`].filter(Boolean);
+      const status = p.status === 'quiet' ? ['quiet'] : !parts.length ? ['nobody in'] : wide ? [parts.join(', ')] : parts;
+      status.forEach((t, i) => g.append(svg('text', { x, y: top + words.length * 1.9 + 0.1 + i * 1.55, class: 'status' }, String(t))));
+      if (p.pinned) g.append(svg('g', { class: 'pin', transform: `translate(${x} ${top - 2.75}) rotate(28)` }, svg('path', { d: 'M-0.62 -0.95h1.24l-0.18 0.85l0.42 0.45h-1.72l0.42 -0.45zM-0.11 0.35h0.22l-0.11 1z' })));
     }
     root.append(g);
   }

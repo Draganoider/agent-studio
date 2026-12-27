@@ -14,7 +14,7 @@ import { HALL_MODELS, LOUNGE_RADIUS } from './hall.ts';
 const rad = THREE.MathUtils.degToRad;
 
 export interface Rest extends Station {
-  kind: 'sofa' | 'nap' | 'beanbag' | 'stool' | 'pingpong' | 'stand';
+  kind: 'sofa' | 'nap' | 'beanbag' | 'stool' | 'pingpong' | 'stand' | 'bench';
   /** Two rests with the same place cannot both be taken when one of them is a nap. */
   place: string;
   user: string | null;
@@ -174,8 +174,19 @@ export class Lounge extends Shared {
     return null;
   }
 
+  /** Benches in the hall, outside of the lounge. */
+  benches: Rest[] = [];
+
+  /** A free bench for somebody who wants to stretch their legs. */
+  bench(user: string, seed: number): Rest | null {
+    const free = this.benches.filter((b) => !b.user);
+    const b = free[Math.floor(seed * free.length) % free.length];
+    if (b) b.user = user;
+    return b ?? null;
+  }
+
   leave(user: string) {
-    for (const r of this.rests) if (r.user === user) r.user = null;
+    for (const r of [...this.rests, ...this.benches]) if (r.user === user) r.user = null;
   }
 }
 

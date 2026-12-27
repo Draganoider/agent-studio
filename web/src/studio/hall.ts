@@ -1,12 +1,13 @@
 /** The building: floor, walls that step aside for the camera, the front door and the outside. */
 import * as THREE from 'three';
-import { cellCenter, insidePolygon, ringCells, SPACING, type Cell, type Point } from '../../../shared/hex.ts';
+import { cellCenter, cellKey, insidePolygon, ringCells, SPACING, type Cell, type Point } from '../../../shared/hex.ts';
 import { assemble, loadModel, type Model, type Placed } from '../core/assets.ts';
 import { Builder, placeMatrix, type PanelFactory, type StageLike } from '../core/builder.ts';
 import type { Daylight } from '../core/daylight.ts';
 import type { Lamp } from '../core/lightfield.ts';
 import { hallFloorMaterial, matte, shared } from '../core/materials.ts';
 import type { Obstacle } from '../core/room.ts';
+import type { Rest } from './places.ts';
 
 export const HALL_MODELS = '/rooms/hall/models/';
 export const LOUNGE_RADIUS = 6.3;
@@ -24,15 +25,20 @@ interface Side {
   up: number;
 }
 
+/** What stands on the free spots. A fourth of them stays empty. */
+const SPOTS = ['spot_carpets', 'spot_paint', 'spot_plan'] as const;
+
 export class Hall {
   readonly group = new THREE.Group();
   outline: Point[] = [];
   half = 40;
   rings = 2;
   door: Point = [0, 30];
+  /** Seats on the benches along the walls, for a little walk. */
+  readonly benches: Rest[] = [];
   readonly obstacles: Obstacle[] = [];
   private sides: Side[] = [];
-  private models!: Record<'wall' | 'wall_low' | 'column' | 'column_low' | 'wall_lamp' | 'door' | 'lamp_post' | 'bench' | 'plant_big' | 'plant_tree' | 'tree_out' | 'pine_out' | 'bush' | 'flowers' | 'stones' | 'lantern_out', Model>;
+  private models!: Record<'wall' | 'wall_low' | 'column' | 'column_low' | 'wall_lamp' | 'door' | 'lamp_post' | 'bench' | 'plant_big' | 'plant_tree' | 'tree_out' | 'pine_out' | 'bush' | 'flowers' | 'stones' | 'lantern_out' | (typeof SPOTS)[number] | 'doormat' | 'reception' | 'coat_rack', Model>;
   private walls!: THREE.InstancedMesh;
   private windows!: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private lamps!: THREE.InstancedMesh;
@@ -127,7 +133,7 @@ export class Hall {
   }
 
   async load() {
-    const names = ['wall', 'wall_low', 'column', 'column_low', 'wall_lamp', 'door', 'lamp_post', 'bench', 'plant_big', 'plant_tree', 'tree_out', 'pine_out', 'bush', 'flowers', 'stones', 'lantern_out'] as const;
+    const names = ['wall', 'wall_low', 'column', 'column_low', 'wall_lamp', 'door', 'lamp_post', 'bench', 'plant_big', 'plant_tree', 'tree_out', 'pine_out', 'bush', 'flowers', 'stones', 'lantern_out', ...SPOTS, 'doormat', 'reception', 'coat_rack'] as const;
     const list = await Promise.all(names.map((n) => loadModel(`${HALL_MODELS}${n}.glb`)));
     this.models = Object.fromEntries(names.map((n, i) => [n, list[i]])) as typeof this.models;
   }
@@ -164,7 +170,7 @@ export class Hall {
     });
     this.buildFloor();
     this.buildWalls();
-    this.buildDecor(rooms);
+    this.buildDecor(rooms, used);
     this.buildFree(used);
     this.stage.field.setArea(this.half + 9);
     this.outside.scale.setScalar(this.half * 4.2);
@@ -192,6 +198,7 @@ export class Hall {
     this.decor?.dispose();
     this.decor = null;
     this.obstacles.length = 0;
+    this.benches.length = 0;
   }
 
   private buildFloor() {
@@ -282,7 +289,7 @@ export class Hall {
   }
 
   /** Lamp posts, plants and benches where the carpets meet, and trees outside. */
-  private buildDecor(rooms: Point[][]) {
+  private buildDecor(rooms: Point[][], used: Set<string>) {
     const builder = this.decor!;
     const post = this.models.lamp_post;
     const corners = new Map<string, { at: Point; cells: number }>();
@@ -328,9 +335,29 @@ export class Hall {
           const at: Point = [g.at[0] + inward[0] * 0.75, g.at[1] + inward[1] * 0.75];
           builder.put(this.models.bench, at[0], 0, at[1], rot);
           this.obstacles.push({ x: at[0], z: at[1], w: 0.95, d: 0.4, rot });
+          const seat = 0.5 * (k % 2 ? 1 : -1);
+          this.benches.push({ x: at[0] + Math.cos(rot) * seat, z: at[1] - Math.sin(rot) * seat, rot, animation: 'listen', seat: 0.48, kind: 'bench', place: `bench${side}-${k}`, user: null });
         }
       });
     });
+    const stand = (model: Model, x: number, z: number, rot: number, w: number, d: number, scale = 1) => {
+      builder.put(model, x, 0, z, rot, scale);
+      this.obstacles.push({ x, z, w, d, rot });
+    };
+    // Things that wait for the next room, on some of the free spots.
+    for (let r = 1; r <= this.rings; r++) {
+      for (const c of ringCells(r)) {
+        if (used.has(cellKey(c))) continue;
+        const pick = (((c[0] * 3 + c[1] * 5) % 4) + 4) % 4;
+        const name = SPOTS[pick];
+        if (!name) continue;
+        const [x, z] = cellCenter(c);
+        stand(this.models[name], x + (pick - 1) * 0.6, z + 0.4, [0.35, -0.3, 0.1][pick]!, 2.5, 1.2);
+      }
+    }
+    builder.put(this.models.doormat, 0, 0, this.door[1] - 1.75, 0);
+    stand(this.models.reception, -4.9, this.door[1] - 2.2, 0.35, 1.5, 0.9);
+    stand(this.models.coat_rack, 3.6, this.door[1] - 1.35, 0.3, 0.35, 0.35);
     this.buildGarden(builder);
     builder.finish();
   }

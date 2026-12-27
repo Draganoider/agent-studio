@@ -384,30 +384,30 @@ def cup(m, s, at, kind=0):
 
 def trophies(stage):
     """The trophy stand: three open steps, so that the prizes can be seen from above."""
-    steps = [(-0.62, 0.42), (-0.08, 0.86), (0.46, 1.32)]  # middle of the step (y), height
+    steps = [(-0.62, 0.34), (-0.08, 0.64), (0.46, 0.94)]  # middle of the step (y), height
     box((2.42, 1.86, 0.14), (0, 0, 0), WALNUT_D, base=True, bevel=0.03)
     for i, (y, h) in enumerate(steps):
         box((2.16, 0.54, h - 0.14), (0, y, 0.1), WALNUT, base=True, bevel=0.012)
         box((2.24, 0.6, 0.05), (0, y - 0.01, h - 0.03), GOLD_D if stage < 4 else GOLD, base=True, bevel=0.014)
         box((2.1, 0.47, 0.02), (0, y, h + 0.017), VELVET if stage > 1 else WALNUT_L, base=True, bevel=0.004)
         for s in (-1, 0, 1):
-            box((0.6, 0.03, 0.26 if i else 0.2), (s * 0.7, y - 0.275, h - 0.21 if i else 0.26), WALNUT_L, bevel=0.018)
+            box((0.6, 0.03, 0.2 if i else 0.14), (s * 0.7, y - 0.275, h - 0.17 if i else 0.22), WALNUT_L, bevel=0.018)
             if stage >= 2 + (2 - i):
-                ball(0.03, (s * 0.7, y - 0.3, h - 0.21 if i else 0.26), GOLD, detail=2)
+                ball(0.03, (s * 0.7, y - 0.3, h - 0.17 if i else 0.22), GOLD, detail=2)
     # the back wall with the club's shield
-    prism([(-1.12, 0), (1.12, 0), (1.12, 1.5), (0.8, 1.62), (0.42, 1.68), (0, 1.95), (-0.42, 1.68), (-0.8, 1.62), (-1.12, 1.5)], 0.12, (0, 0.82, 0.1), WALNUT_D, bevel=0.03)
-    prism([(-0.98, 1.3), (0.98, 1.3), (0.98, 1.44), (0.72, 1.53), (0.38, 1.59), (0, 1.82), (-0.38, 1.59), (-0.72, 1.53), (-0.98, 1.44)], 0.14, (0, 0.82, 0.1), VELVET if stage > 1 else WALNUT, bevel=0.02)
+    prism([(-1.12, 0), (1.12, 0), (1.12, 1.02), (0.8, 1.12), (0.42, 1.17), (0, 1.36), (-0.42, 1.17), (-0.8, 1.12), (-1.12, 1.02)], 0.12, (0, 0.82, 0.1), WALNUT_D, bevel=0.03)
+    prism([(-0.98, 0.9), (0.98, 0.9), (0.98, 0.97), (0.72, 1.05), (0.38, 1.1), (0, 1.27), (-0.38, 1.1), (-0.72, 1.05), (-0.98, 0.97)], 0.14, (0, 0.82, 0.1), VELVET if stage > 1 else WALNUT, bevel=0.02)
     for s in (-1, 1):
         with place((s * 1.12, 0.78, 0.1)):
-            turned_leg(1.62, 0.09, (0, 0, 0), WALNUT_L if stage < 3 else GOLD_D)
-            with place((0, 0, 1.6), scale=0.2):
+            turned_leg(1.12, 0.09, (0, 0, 0), WALNUT_L if stage < 3 else GOLD_D)
+            with place((0, 0, 1.1), scale=0.2):
                 (pawn if stage < 5 else knight)(GOLD, GOLD_D)
     # lamp strips come on step by step
     for i, (y, h) in enumerate(steps[::-1]):
         if stage >= i + 2:
-            box((2.0, 0.03, 0.035), (0, y - 0.29, h - 0.055), mat("#ffdf9e", glow=2.4), bevel=0)
+            box((2.0, 0.03, 0.035), (0, y - 0.29, h - 0.055), mat("#ffdf9e", glow=1.1), bevel=0)
     if stage >= 2:
-        light((0, -0.5, 1.6), "#ffcf7a", 0.25 + 0.2 * stage, 1.6 + 0.4 * stage)
+        light((0, -0.5, 1.6), "#ffcf7a", 0.12 + 0.07 * stage, 1.6 + 0.4 * stage)
     (y1, z1), (y2, z2), (y3, z3) = [(y, h + 0.035) for y, h in steps]
     if stage == 1:
         small(pawn, (0.0, y3, z3), 0.36)
@@ -435,7 +435,7 @@ def trophies(stage):
         with node("spin_crown", (0, 0.72, 2.3)):
             crown((0, 0.72, 2.32), 0.34, points=7)
         effect("stars", (0, 0.4, 2.4), "#ffd873", 0.5)
-        light((0, 0.2, 2.4), "#ffd873", 0.8, 3)
+        light((0, 0.2, 2.4), "#ffd873", 0.25, 3)
 
 
 for _i in range(1, 6):

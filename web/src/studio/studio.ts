@@ -364,6 +364,7 @@ export class Studio {
     const used = new Set([...cells, MEETING, VISITORS].map(cellKey));
     this.hall.build(rings, used, open.map((p) => outline(p.cells)));
     this.director.door = this.hall.door;
+    this.lounge.benches = this.hall.benches;
     this.navDirty = true;
     if (rings !== this.rings) {
       this.rings = rings;

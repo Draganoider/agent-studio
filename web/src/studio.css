@@ -19,9 +19,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffce8a; outline-
 #signs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #cover { position: fixed; inset: 0; display: grid; place-items: center; background: #2a2230; transition: opacity 0.7s; font-size: 20px; font-weight: 700; color: var(--soft); }
 #cover.gone { opacity: 0; pointer-events: none; }
-i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
-i.busy { background: var(--busy); box-shadow: 0 0 8px #ffb347aa; }
-i.rest { background: var(--rest); }
+/* A hexagon is a project, a pulsing dot is work, a moon is rest. */
+i { display: inline-block; width: 11px; height: 12px; flex: none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+i.busy { width: 10px; height: 10px; clip-path: none; border-radius: 50%; background: var(--busy); animation: pulse 1.8s infinite; }
+i.rest { width: 11px; height: 11px; clip-path: none; border-radius: 50%; background: none; box-shadow: inset 3.5px -1.5px 0 0.5px var(--rest); transform: rotate(-12deg); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 #ffb347a0; } 70%, 100% { box-shadow: 0 0 0 7px #ffb34700; } }
+@media (prefers-reduced-motion: reduce) { i.busy { animation: none; } }
 
 /* name signs */
 .sign {
@@ -95,7 +98,10 @@ kbd { font: inherit; font-size: 12px; margin-left: 9px; padding: 1px 7px; border
 .comb .room:hover path { fill: color-mix(in srgb, var(--c) 62%, #2b2433); }
 .comb .room.off { opacity: 0.22; }
 .comb .room.still { cursor: default; opacity: 0.6; }
-.comb .pin { fill: #ffce8a; }
+.comb .room .pin path { fill: #ffce8a; stroke: none; }
+.comb .cell.place { cursor: pointer; }
+.comb .cell.place:hover { fill: #ffffff2b; }
+.comb .cell.place.selected { stroke: #fff; stroke-width: 0.9; }
 .comb .chosen { fill: #ffce8a55; stroke: #ffce8a; stroke-width: 0.8; pointer-events: none; }
 
 /* tooltip */
@@ -141,7 +147,11 @@ h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 800; 
 .box { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 350px; width: min(1320px, 100%); height: min(860px, 100%); background: #2b2433; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 80px #0009; }
 .comb-box { padding: 20px; display: grid; min-height: 0; background: radial-gradient(circle at 50% 45%, #3a3042, #28212f 75%); }
 .comb-box svg { width: 100%; height: 100%; min-height: 0; }
-.side { overflow: auto; padding: 22px 20px 26px; border-left: 1px solid var(--line); }
+.side { min-height: 0; padding: 22px 20px 0; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.side.editor { display: block; padding-bottom: 26px; }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+.side > .scroll { margin-right: -12px; padding: 0 12px 14px 0; }
+.foot { margin: 0 -20px; padding: 14px 20px 18px; border-top: 1px solid var(--line); background: #ffffff08; }
 .side h2 { font-size: 20px; margin: 8px 0 14px; font-weight: 800; }
 .side input:not([type='color']) { width: 100%; padding: 9px 13px; border-radius: 11px; border: 1px solid #ffffff2a; background: #1f1925; }
 .side > input[type='search'] { width: calc(100% - 34px); }
@@ -154,6 +164,11 @@ h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 800; 
 .go span { display: grid; font-weight: 700; overflow-wrap: anywhere; }
 .go em, .themes em { font-style: normal; color: var(--soft); font-size: 13px; font-weight: 600; }
 .edit { font-size: 13px; padding: 5px 11px; }
+/* Changing a room is rare, so its button waits until you point at the room. */
+@media (hover: hover) {
+  .projects .edit.later { opacity: 0; }
+  .projects li:hover .edit.later, .projects .edit.later:focus-visible { opacity: 1; }
+}
 .row { display: flex; gap: 8px; }
 .hint { color: var(--soft); font-size: 13px; margin: 6px 0 0; }
 .error { color: #ffb3a3; font-weight: 700; margin: 8px 0; }

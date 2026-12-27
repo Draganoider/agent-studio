@@ -148,7 +148,7 @@ try {
     await js(`(() => { const i = document.querySelector('.big-map input[name=path]'); i.value = ${JSON.stringify(garden)}; i.form.requestSubmit(); })()`);
     await click('.big-map button', 'Large');
     await click('.big-map button', 'Build the room');
-    await until('the room is there', `studio.rooms.has('moon-garden')`);
+    await until('the room is there', `studio.rooms.has('moon-garden') && !document.querySelector('.editor')`);
     assert.equal(settings().projects[1]!.cells.length, 3);
   });
   await step('a folder that does not exist is refused with words', async () => {
