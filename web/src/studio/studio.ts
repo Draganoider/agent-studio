@@ -128,7 +128,7 @@ export class Studio {
     this.director.setLounge(lounge);
     const v: Home = {
       id: 'visitors', version: 0, outline: visitors.outline, obstacles: visitors.obstacles, height: visitors.height, spots: visitors.spots, helperSeats: visitors.helperSeats,
-      worker: visitors.worker, helper: visitors.helper, color: '#7d88a6', screen: '#58c7f3', effect: null, showHelperDesk: (s, on) => visitors.showHelperDesk(s, on),
+      workers: visitors.workers, helper: visitors.helper, color: '#7d88a6', screen: '#58c7f3', effect: null, showHelperDesk: (s, on) => visitors.showHelperDesk(s, on),
     };
     this.director.setHome(v);
     await document.fonts.ready;
@@ -265,7 +265,7 @@ export class Studio {
 
   private look(project: string) {
     const e = this.rooms.get(project);
-    return e ? { worker: e.room.worker, color: e.project.color, key: `${e.project.id}/${e.home.version}` } : null;
+    return e ? { workers: e.room.workers, color: e.project.color, key: `${e.project.id}/${e.home.version}` } : null;
   }
 
   // --- rooms -------------------------------------------------------------------------------------------------
@@ -299,7 +299,7 @@ export class Studio {
     );
     const home: Home = {
       id: p.id, version: ++this.version, outline: room.outline, obstacles: room.obstacles, height: 0.3, spots: room.spots, helperSeats: room.helperSeats,
-      worker: room.worker, helper: room.helper, color: p.color, screen: theme.screen ?? '#58c7f3', effect: theme.effect ?? null, showHelperDesk: (s, on) => room.showHelperDesk(s, on),
+      workers: room.workers, helper: room.helper, color: p.color, screen: theme.screen ?? '#58c7f3', effect: theme.effect ?? null, showHelperDesk: (s, on) => room.showHelperDesk(s, on),
     };
     return { key: this.roomKey(p), project: p, room, home, theme };
   }

@@ -6,6 +6,7 @@
   "screen": "#62cfff",
   "light": "#ffc58a",
   "effect": { "kind": "code" },
+  "workers": ["worker_2", "worker_3", "worker_4"],
   "decor": {
     "compact": [
       { "model": "planter", "at": [2.05, -4.35], "scale": 0.9 },

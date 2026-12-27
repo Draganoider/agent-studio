@@ -63,7 +63,7 @@ const bar = document.getElementById('bar')!;
 let rig!: CameraRig;
 
 function addAgent(model: Model, helper: boolean, station: Station, tool: 'claude' | 'codex', y = PLATFORM_HEIGHT): Agent {
-  const a = new Agent({ model, tool, project: color, scale: helper ? 0.65 : 1 }, `${id}/${helper ? 'helper' : 'worker'}/${tool}`, held, (agents.length * 0.37 + 0.11) % 1);
+  const a = new Agent({ model, tool, project: color, scale: helper ? 0.65 : 1 }, `${id}/${model.name}/${tool}`, held, (agents.length * 0.37 + 0.11) % 1);
   a.root.position.set(station.x, y, station.z);
   a.root.rotation.y = station.rot;
   a.play(station.animation, { seat: station.seat, keys: station.keys });
@@ -102,19 +102,19 @@ if (show === 'room') {
       const [animation, mode] = styles[i % styles.length]!;
       d.screen?.set(mode);
       const s = deskStation(d, animation);
-      addAgent(room.worker, false, animation === 'ask' ? { ...s, rot: 0.2 } : s, i % 3 === 2 ? 'codex' : 'claude');
+      addAgent(room.workers[agents.length % room.workers.length]!, false, animation === 'ask' ? { ...s, rot: 0.2 } : s, i % 3 === 2 ? 'codex' : 'claude');
     });
     for (const s of room.spots) {
       if (s.kind === 'cabinet') {
         s.drawer?.(1);
-        addAgent(room.worker, false, spotStation(s, 0), 'claude');
+        addAgent(room.workers[agents.length % room.workers.length]!, false, spotStation(s, 0), 'claude');
       }
       if (s.kind === 'machine') {
-        const a = addAgent(room.worker, false, spotStation(s, 0), 'codex');
+        const a = addAgent(room.workers[agents.length % room.workers.length]!, false, spotStation(s, 0), 'codex');
         stage.onFrame.push(() => s.lever?.(leverAngle(a.context.t)));
       }
-      if (s.kind === 'whiteboard') addAgent(room.worker, false, spotStation(s, 0), 'claude');
-      if (s.kind === 'sofa') addAgent(room.worker, false, spotStation(s, 0, 'nap'), 'codex');
+      if (s.kind === 'whiteboard') addAgent(room.workers[agents.length % room.workers.length]!, false, spotStation(s, 0), 'claude');
+      if (s.kind === 'sofa') addAgent(room.workers[agents.length % room.workers.length]!, false, spotStation(s, 0, 'nap'), 'codex');
     }
     const kinds: AnimationName[] = ['type', 'deskRead', 'deskThink'];
     room.helperSeats.slice(0, num('helpers', 3)).forEach((s, i) => {
@@ -133,13 +133,13 @@ if (show === 'room') {
   }
 } else if (show === 'agents') {
   const names: AnimationName[] = (q.get('play')?.split(',') as AnimationName[] | undefined) ?? ['stand', 'walk', 'type', 'lounge', 'nap', 'ask', 'lever', 'cheer'];
-  const [worker, helper] = await Promise.all(['worker', 'helper'].map((n) => loadModel(`${base}models/${n}.glb`)));
+  const [helper, ...workers] = await Promise.all(['helper', 'worker', ...(theme.workers ?? [])].map((n) => loadModel(`${base}models/${n}.glb`)));
   const gap = 2.7;
   names.forEach((animation, i) => {
     const x = (i - (names.length - 1) / 2) * gap;
     const seat = { lounge: 0.42, nap: 0.42, type: 0.46 }[animation as string];
     const s = { x, z: 0, rot: num('face', 0), animation, seat, keys: [0.785, 0.55] as [number, number] };
-    const a = addAgent(worker!, false, s, i % 2 ? 'codex' : 'claude', 0);
+    const a = addAgent(workers[i % workers.length]!, false, s, i % 2 ? 'codex' : 'claude', 0);
     const b = addAgent(helper!, true, { ...s, x: x + 1.15, z: 0.9 }, i % 2 ? 'codex' : 'claude', 0);
     if (animation === 'walk' || animation === 'carry') stage.onFrame.push((dt) => [a, b].forEach((o) => (o.context.walked += dt * 1.6)));
   });
@@ -149,7 +149,7 @@ if (show === 'room') {
     b.onclick = () => agents.forEach((a) => a.play(name as AnimationName, { restart: true }));
     bar.append(b);
   }
-  info.textContent = `${theme.name}: worker ${worker!.triangles.toLocaleString('en')} and helper ${helper!.triangles.toLocaleString('en')} triangles`;
+  info.textContent = `${theme.name}: worker ${workers.map((w) => w.triangles.toLocaleString('en')).join(', ')} and helper ${helper!.triangles.toLocaleString('en')} triangles`;
   start({ distance: names.length * 3.1 + 4, tilt: 0.2, y: 0.8, x: 0.4, z: 0.4 });
 } else {
   const models = await Promise.all(show.split(',').map((n) => loadModel(`${base}models/${n}.glb`)));

@@ -90,6 +90,7 @@ Everything else is **decor**: as many extra models as you like, named in `room.j
 | `effect` | Small particles around agents at work: `sparks`, `glow`, `smoke`, `bubbles`, `embers`, `stars`, `magic`, `hearts`, `code`, `dust`, `confetti`, `leaves`, `drops` |
 | `stages` | Commits at which the special place reaches stages 1 to 5. Projects have from 6 to a few thousand commits, so the steps grow. |
 | `decor` | Extra models for each floor plan, `any` for all of them. `y` lifts a model that hangs or stands on something. |
+| `workers` | More looks for the workers beside `worker`, for example `["worker_2", "worker_3"]`. Every session keeps the one it gets. Optional: one strong character is enough. |
 | `scatter` | Small things spread by chance over free floor: pebbles, grass, coins. Keep them under 0.1 high. |
 
 `project`, `project_dark` and `project_light` may be used in place of a colour: they become the colour that

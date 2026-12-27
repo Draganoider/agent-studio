@@ -19,6 +19,9 @@ export interface AgentLook {
   scale: number;
 }
 
+/** Which of a room's workers someone with this seed (0 to 1) is. */
+export const lookOf = (workers: Model[], seed: number) => Math.floor(seed * 997) % workers.length;
+
 const geometries = new Map<string, { opaque: THREE.BufferGeometry; glass: THREE.BufferGeometry | null; eyes: THREE.Vector3; hat: number }>();
 
 function geometryFor(look: AgentLook, key: string) {

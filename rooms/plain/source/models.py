@@ -26,6 +26,12 @@ WHITE = mat("#fbf8f2", rough=0.6)
 BULB = mat("#ffd9a0", glow=3.0)
 SKIN = mat("#f4b183", rough=0.75)
 HAIR = mat("#5a3a2b", rough=0.85)
+HAIR_D = mat("#2f2838", rough=0.85)
+HAIR_L = mat("#e0a94f", rough=0.85)
+HAIR_R = mat("#b5532c", rough=0.85)
+SKIN_D = mat("#8e5636", rough=0.75)
+SKIN_L = mat("#f8c7a0", rough=0.75)
+SKIN_M = mat("#dd9563", rough=0.75)
 SHOE = mat("#e6d9c6", rough=0.8)
 JEANS = mat("#4d5f96", rough=0.85)
 JEANS_D = mat("#3f4f80", rough=0.85)
@@ -273,21 +279,16 @@ for _i in range(1, 6):
     model(_make)
 
 
-@model
-def worker():
+def person(skin, hair):
+    """A worker in a hoodie of the project's colour, so that agents can be told apart in the lounge."""
     with piece("head"):
-        blob((0.74, 0.7, 0.64), (0, 0, 0), SKIN, power=2.9, base=True, detail=26, taper=0.97)
+        blob((0.74, 0.7, 0.64), (0, 0, 0), skin, power=2.9, base=True, detail=26, taper=0.97)
         for s in (-1, 1):
-            ball(0.085, (s * 0.37, 0.0, 0.27), SKIN, scale=(0.6, 0.9, 1.1), detail=2)
+            ball(0.085, (s * 0.37, 0.0, 0.27), skin, scale=(0.6, 0.9, 1.1), detail=2)
         dot_eyes(y=-0.342, z=0.3)
         smile(y=-0.345, z=0.175)
-        # hair: a cap and a few chunky tufts
-        blob((0.8, 0.72, 0.4), (0, 0.045, 0.36), HAIR, power=2.8, base=True, detail=22, taper=0.9)
-        blob((0.76, 0.3, 0.44), (0, 0.24, 0.14), HAIR, power=3, base=True, detail=18)
-        for x, y, z, r, s in ((-0.24, -0.27, 0.56, (12, 22, 25), 0.3), (0.02, -0.32, 0.6, (18, -8, -8), 0.34), (0.25, -0.24, 0.57, (10, -30, -30), 0.28), (-0.1, 0.0, 0.74, (-10, 25, 10), 0.32), (0.18, 0.06, 0.73, (0, -28, 0), 0.3), (0, 0.27, 0.62, (-25, 5, 0), 0.34)):
-            rock((s, s * 0.8, s * 0.62), (x, y, z), HAIR, seed=x * 9 + 3, rough=0.08, rot=r, detail=2, base=False)
+        hair()
     with piece("body"):
-        # A hoodie in the project's colour, so that agents of different projects can be told apart in the lounge.
         blob((0.6, 0.5, 0.62), (0, 0, 0), PROJECT_D, power=3.2, base=True, detail=24, taper=0.72, taper_y=0.78)
         ring(0.265, 0.045, (0, 0, 0.045), JEANS, flat=1.3, scale=(1, 0.84, 1), sides=22, tube_sides=8)
         box((0.32, 0.05, 0.17), (0, -0.235, 0.2), PROJECT, bevel=0.025, rot=(-7, 0, 0))
@@ -295,8 +296,60 @@ def worker():
             tube([(s * 0.07, -0.225, 0.52), (s * 0.075, -0.25, 0.38)], 0.016, CREAM, sides=8)
         ring(0.21, 0.09, (0, 0.05, 0.55), PROJECT, flat=0.8, scale=(1, 0.95, 1), rot=(8, 0, 0), sides=18, tube_sides=8)
         scarf(R=0.225, z=0.615, r=0.07, tail_y=-0.262)
-    hands(SKIN)
+    hands(skin)
     feet(SHOE)
+
+
+def tuft(x, y, z, s, rot, m):
+    rock((s, s * 0.8, s * 0.62), (x, y, z), m, seed=x * 9 + 3, rough=0.08, rot=rot, detail=2, base=False)
+
+
+def cap_of_hair(m, back=0.14):
+    blob((0.8, 0.72, 0.4), (0, 0.045, 0.36), m, power=2.8, base=True, detail=22, taper=0.9)
+    blob((0.76, 0.3, 0.58 - back), (0, 0.24, back), m, power=3, base=True, detail=18)
+
+
+@model
+def worker():
+    def curls():
+        cap_of_hair(HAIR)
+        for x, y, z, r, s in ((-0.24, -0.27, 0.56, (12, 22, 25), 0.3), (0.02, -0.32, 0.6, (18, -8, -8), 0.34), (0.25, -0.24, 0.57, (10, -30, -30), 0.28), (-0.1, 0.0, 0.74, (-10, 25, 10), 0.32), (0.18, 0.06, 0.73, (0, -28, 0), 0.3), (0, 0.27, 0.62, (-25, 5, 0), 0.34)):
+            tuft(x, y, z, s, r, HAIR)
+    person(SKIN, curls)
+
+
+@model
+def worker_2():
+    def bun():
+        cap_of_hair(HAIR_D, 0.2)
+        # a parted fringe, a high bun with a ribbon in the project's colour
+        for s in (-1, 1):
+            blob((0.42, 0.2, 0.2), (s * 0.19, -0.27, 0.5), HAIR_D, rot=(14, s * 24, s * -10), power=2.6, detail=14)
+        ball(0.2, (0, 0.1, 0.92), HAIR_D, scale=(1.05, 1, 0.92), detail=3)
+        ring(0.13, 0.05, (0, 0.09, 0.78), PROJECT, sides=18, tube_sides=8)
+    person(SKIN_D, bun)
+
+
+@model
+def worker_3():
+    def bob():
+        # hair down to the chin, with a straight fringe
+        blob((0.86, 0.74, 0.42), (0, 0.045, 0.37), HAIR_L, power=2.7, base=True, detail=22, taper=0.9)
+        blob((0.84, 0.36, 0.7), (0, 0.24, 0.0), HAIR_L, power=3.4, base=True, detail=20, taper=0.94)
+        for s in (-1, 1):
+            blob((0.17, 0.42, 0.56), (s * 0.375, 0.02, 0.06), HAIR_L, power=3, base=True, detail=14, rot=(0, s * -4, 0))
+        blob((0.66, 0.16, 0.2), (0, -0.31, 0.46), HAIR_L, power=3.6, base=True, detail=16, rot=(8, 0, 0))
+    person(SKIN_L, bob)
+
+
+@model
+def worker_4():
+    def swept():
+        cap_of_hair(HAIR_R)
+        # one big wave to the side
+        for x, y, z, s, r in ((-0.22, -0.26, 0.6, 0.34, (10, 28, 10)), (0.03, -0.27, 0.7, 0.42, (6, 16, -4)), (0.27, -0.18, 0.72, 0.34, (0, -8, -20)), (0.08, 0.05, 0.78, 0.4, (-12, 8, 0)), (0.0, 0.28, 0.62, 0.36, (-25, 0, 0))):
+            tuft(x, y, z, s, r, HAIR_R)
+    person(SKIN_M, swept)
 
 
 @model

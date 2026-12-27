@@ -291,6 +291,8 @@ without touching the decisions above.
   walkways are not always empty.
 - The plain outfit has a hoodie in the project's colour, so that agents of rooms without their own
   models can still be told apart in the lounge.
+- Plain workers come in four looks (hair and skin), so visitors and rooms without a design are not full of
+  twins. A session keeps its look. A finished room may do the same with `workers` in its `room.json`.
 - Eight helpers fit around a session; more are shown as "+3".
 - A helper that has written nothing for 15 minutes counts as finished, because some never say so.
 

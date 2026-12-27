@@ -59,7 +59,8 @@ export class Room {
   readonly helperSeats: Spot[] = [];
   readonly obstacles: Obstacle[] = [];
   readonly center: Point;
-  worker!: Model;
+  /** One or more looks. Every session keeps the one it got. */
+  workers!: Model[];
   helper!: Model;
   /** Where the name sign floats: right above the prop. */
   sign = { x: 0, y: 3, z: 0 };
@@ -141,7 +142,7 @@ export class Room {
   private async build() {
     const { theme } = this.options;
     const plans = this.plans();
-    const extra = new Set<string>((theme.scatter ?? []).map((s) => s.model));
+    const extra = new Set<string>([...(theme.scatter ?? []).map((s) => s.model), ...(theme.workers ?? [])]);
     for (const { plan } of plans) for (const d of [...(theme.decor?.[plan] ?? []), ...(theme.decor?.any ?? [])]) extra.add(d.model);
     const loaded = new Map<string, Model>();
     await Promise.all([
@@ -156,7 +157,7 @@ export class Room {
     ]);
     if (this.disposed) return;
     const get = (n: string) => loaded.get(n)!;
-    this.worker = get('worker');
+    this.workers = ['worker', ...(theme.workers ?? [])].map((n) => loaded.get(n)).filter((m) => !!m);
     this.helper = get('helper');
     this.helperDesks = new HelperDesks(get('helper_desk'), (at) => this.builder(at));
     this.specialModels = [1, 2, 3, 4, 5].map((i) => get(`special_${i}`));

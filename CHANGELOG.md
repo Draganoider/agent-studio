@@ -10,6 +10,9 @@ What changed in Agent Studio, newest first. The format follows
 - The studio itself: a hall on a honeycomb with a lounge, a meeting room, a visitors area and a room
   for every project, drawn with three.js. Agents sit, stand, walk along the carpets and use the
   things in their room. A small map, a big map to arrange the rooms, name signs and a panel.
+- Agents who rest take a walk to a bench now and then, name signs hang on the front edge of their
+  platform, and screens and faces turn towards the viewer.
+- Four looks for plain workers, and `workers` in `room.json` for rooms that want more than one.
 - `npm run test:page`: drives the real page in a real browser against made-up sessions.
 - A garden around the hall: a path with lanterns, two ponds, flowers, and shadows under the trees.
 - Demo mode (`?demo`) with made-up projects and sessions.

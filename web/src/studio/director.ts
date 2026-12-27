@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Point } from '../../../shared/hex.ts';
 import type { Activity, HelperState, SessionState } from '../../../shared/types.ts';
-import { Agent, type HeldModels } from '../core/agent.ts';
+import { Agent, lookOf, type HeldModels } from '../core/agent.ts';
 import type { Model } from '../core/assets.ts';
 import type { EffectKind, Effects } from '../core/effects.ts';
 import { leverAngle, type AnimationName } from '../core/poses.ts';
@@ -37,7 +37,7 @@ export interface Home {
   height: number;
   spots: Spot[];
   helperSeats: Spot[];
-  worker: Model;
+  workers: Model[];
   helper: Model;
   color: string;
   screen: string;
@@ -176,7 +176,9 @@ export class Director {
   }
 
   private makeAgent(home: Home, kind: 'worker' | 'helper', tool: SessionState['tool'], seed: number): Actor {
-    const agent = new Agent({ model: home[kind], tool, project: home.color, scale: kind === 'helper' ? 0.65 : 1 }, `${home.id}/${home.version}/${kind}/${tool}`, this.held, seed);
+    const n = kind === 'worker' ? lookOf(home.workers, seed) : 0;
+    const model = kind === 'worker' ? home.workers[n]! : home.helper;
+    const agent = new Agent({ model, tool, project: home.color, scale: kind === 'helper' ? 0.65 : 1 }, `${home.id}/${home.version}/${kind}${n}/${tool}`, this.held, seed);
     this.scene.add(agent.root);
     return new Actor(agent, this.nav);
   }
@@ -230,7 +232,7 @@ export class Director {
       h.seat.users.delete(w.session.id + id);
     }
     w.helpers.clear();
-    const model = home.worker !== w.home.worker || home.color !== w.home.color;
+    const model = home.workers[lookOf(home.workers, w.seed)] !== w.home.workers[lookOf(w.home.workers, w.seed)] || home.color !== w.home.color;
     w.home = home;
     w.homeVersion = home.version;
     if (!w.actor) return;

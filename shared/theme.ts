@@ -64,6 +64,8 @@ export interface RoomFile {
   /** Extra models, listed for each kind of cell. "any" stands in every cell. */
   decor?: Partial<Record<CellPlanName | 'any', DecorPlace[]>>;
   scatter?: Scatter[];
+  /** More workers beside the model "worker", so that not everybody looks the same. */
+  workers?: string[];
   /** Commits (or sessions, or hours) at which the special place reaches stages 1 to 5. */
   stages?: number[];
 }

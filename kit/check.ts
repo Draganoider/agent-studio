@@ -78,6 +78,7 @@ export function checkRoom(folder: string): CheckResult {
       error(`models/${name}`, `It cannot be read: ${(e as Error).message}. Build it again.`);
     }
   }
+  const workers = room.workers ?? [];
   const decor = new Set<string>();
   for (const list of Object.values(room.decor ?? {})) for (const d of list ?? []) decor.add(d.model);
   for (const s of room.scatter ?? []) decor.add(s.model);
@@ -95,8 +96,13 @@ export function checkRoom(folder: string): CheckResult {
     if (!m) error('room.json', `The decor names a model "${name}", but there is no models/${name}.glb.`);
     else if (!SPEC.models[name]) checkModel(name, m, { required: false, nodes: [], about: '', ...SPEC.decor }, error, warning);
   }
-  for (const name of models.keys()) if (!SPEC.models[name] && !decor.has(name)) warning(`models/${name}.glb`, 'Nothing uses this model. Add it to "decor" in room.json, or delete it.');
-  for (const [name, helper] of [['worker', false], ['helper', true]] as const) {
+  for (const name of workers) {
+    const m = models.get(name);
+    if (!m) error('room.json', `"workers" names a model "${name}", but there is no models/${name}.glb.`);
+    else checkModel(name, m, SPEC.models.worker!, error, warning);
+  }
+  for (const name of models.keys()) if (!SPEC.models[name] && !decor.has(name) && !workers.includes(name)) warning(`models/${name}.glb`, 'Nothing uses this model. Add it to "decor" in room.json, or delete it.');
+  for (const [name, helper] of [['worker', false], ['helper', true], ...workers.map((n) => [n, false])] as [string, boolean][]) {
     const m = models.get(name);
     if (m) checkAgent(name, m, helper, error, warning);
   }
@@ -126,8 +132,8 @@ type Say = (where: string, text: string) => unknown;
 
 function checkFile(room: RoomFile, error: Say, warning: Say) {
   const at = 'room.json';
-  const known = ['name', 'about', 'floor', 'side', 'screen', 'light', 'effect', 'decor', 'scatter', 'stages', '$comment', '$schema'];
-  for (const k of Object.keys(room)) if (!known.includes(k)) warning(at, `"${k}" means nothing to the studio. Is it a typing mistake? Known: ${known.slice(0, 10).join(', ')}.`);
+  const known = ['name', 'about', 'floor', 'side', 'screen', 'light', 'effect', 'decor', 'scatter', 'stages', 'workers', '$comment', '$schema'];
+  for (const k of Object.keys(room)) if (!known.includes(k)) warning(at, `"${k}" means nothing to the studio. Is it a typing mistake? Known: ${known.slice(0, 11).join(', ')}.`);
   if (typeof room.name !== 'string' || !room.name.trim()) error(at, '"name" is missing: the name of the theme, shown in the list of themes.');
   if (!room.about) warning(at, '"about" is missing: one sentence on what the theme is and what it is for.');
   if (!room.floor || typeof room.floor !== 'object') error(at, '"floor" is missing. Example: { "pattern": "planks", "colors": ["#c99a70", "#dcb288", "#8f6645"] }');
@@ -167,7 +173,7 @@ function checkModel(name: string, m: Glb, spec: ModelSpec, error: Say, warning: 
   size.forEach((v, i) => {
     if (v > spec.size[i]! * 1.02) (v > spec.size[i]! * 1.15 ? error : warning)(at, `It is ${f(v)} m ${axis[i]}, but only ${f(spec.size[i]!)} m fit. Make it smaller, or it will cut into its neighbours.`);
   });
-  const agent = name === 'worker' || name === 'helper';
+  const agent = spec === SPEC.models.worker || spec === SPEC.models.helper;
   if (m.min[1]! < -0.03) error(at, `It goes ${f(-m.min[1]!)} m into the floor. The floor is at height 0.`);
   if (m.min[1]! > 0.05 && !agent) warning(at, `It hovers ${f(m.min[1]!)} m above the floor. Is that on purpose?`);
   if (!agent && Math.abs((m.min[0]! + m.max[0]!) / 2) > 0.6) warning(at, `Its middle is ${f((m.min[0]! + m.max[0]!) / 2)} m beside its origin. Build around (0, 0, 0).`);

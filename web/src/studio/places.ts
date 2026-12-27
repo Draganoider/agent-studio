@@ -248,7 +248,7 @@ export class Visitors extends Shared {
   readonly spots: Spot[] = [];
   readonly helperSeats: Spot[] = [];
   /** Visitors wear the plain outfit. */
-  worker!: Model;
+  workers!: Model[];
   helper!: Model;
   private helperDesks!: HelperDesks;
 
@@ -271,8 +271,8 @@ export class Visitors extends Shared {
     const r = new Visitors(stage, makers);
     const m = await load(['visitor_desk', 'visitor_chair', 'plant_big']);
     const plain = '/rooms/plain/models/';
-    const [worker, helper, desk] = await Promise.all(['worker', 'helper', 'helper_desk'].map((n) => loadModel(`${plain}${n}.glb`)));
-    r.worker = worker!;
+    const [helper, desk, ...workers] = await Promise.all(['helper', 'helper_desk', 'worker', 'worker_2', 'worker_3', 'worker_4'].map((n) => loadModel(`${plain}${n}.glb`)));
+    r.workers = workers;
     r.helper = helper!;
     r.helperDesks = new HelperDesks(desk!, (at) => new Builder({ stage, makers: r.makers, origin: at, color: r.color }));
     r.floor({ pattern: 'tiles', colors: ['#aaa3b6', '#b6afc1', '#8d869b'], scale: 1.15, border: '#7d768b' }, '#5c566b', 0.55);

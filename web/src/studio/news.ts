@@ -1,7 +1,7 @@
 /** The meeting: one agent of each project tells what happened since the last visit. */
 import * as THREE from 'three';
 import type { Report, ReportItem } from '../../../shared/types.ts';
-import { Agent, type HeldModels } from '../core/agent.ts';
+import { Agent, lookOf, type HeldModels } from '../core/agent.ts';
 import type { Model } from '../core/assets.ts';
 import type { Effects } from '../core/effects.ts';
 import { Actor } from './actor.ts';
@@ -55,7 +55,7 @@ export class News {
   }
 
   /** Starts the meeting. `look` gives the outfit of a project. */
-  begin(report: Report, look: (project: string) => { worker: Model; color: string; key: string } | null, placed: boolean) {
+  begin(report: Report, look: (project: string) => { workers: Model[]; color: string; key: string } | null, placed: boolean) {
     this.end();
     const items = report.items.slice(0, LIMIT);
     if (!items.length) return;
@@ -65,7 +65,9 @@ export class News {
       const seat = this.meeting.seats.find((s) => !s.user);
       if (!l || !seat) return;
       seat.user = item.project;
-      const agent = new Agent({ model: l.worker, tool: 'claude', project: l.color, scale: 1 }, `${l.key}/worker/claude`, this.held, (i * 0.37) % 1);
+      const seed = (i * 0.37) % 1;
+      const n = lookOf(l.workers, seed);
+      const agent = new Agent({ model: l.workers[n]!, tool: 'claude', project: l.color, scale: 1 }, `${l.key}/worker${n}/claude`, this.held, seed);
       this.scene.add(agent.root);
       const actor = new Actor(agent, this.nav);
       // The first speaker is already at the lectern.
