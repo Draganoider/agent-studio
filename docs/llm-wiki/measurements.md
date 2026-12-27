@@ -20,6 +20,24 @@ screen (`?demo&more=18`):
 - The page draws about 60 pictures a second when the camera is still, and none while it is hidden
   (0 frames in 1.5 seconds, checked by counting).
 
+## What a finished room costs
+
+The heaviest finished rooms (90,000 to 130,000 triangles and 4 to 7 MB each), every one with its own copy of
+the models, uncapped at 2560x1440 in the evening:
+
+| Rooms | Frames per second | Slowest 1% | Draw calls | Memory of the page | First load |
+|---|---|---|---|---|---|
+| 10 | 451 | 17 ms (other programs were busy) | 145 | 216 MB | 5.0 s |
+| 20 | 318 | 4.5 ms | 423 | 381 MB | 2.3 s |
+| 36 | 232 | 6.5 ms | 424 | 518 MB | 3.4 s |
+
+So on this computer 36 rooms still leave three quarters of the time for 60 frames per second free. What grows
+first is memory: about 12 MB for each different finished room.
+
+**Suggested limit:** the check reports more than 250,000 triangles or 20 MB in a room as an error. That is
+safe here. For a computer with a weak graphics card, stay below 130,000 triangles in one spot, which every
+room so far does.
+
 ## The background process
 
 | | |
