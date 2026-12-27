@@ -38,6 +38,7 @@ node kit/kit.ts use space-garden my-project              gives it to a project i
 New rooms are made in `~/.agent-studio/rooms/`, which is private: they often show what a project is
 about. `--public` makes them in the repository's `rooms/` instead.
 
-The pictures use orange as the project's colour. `--color=#5f9dea` shows another one.
+The pictures use orange as the project's colour. `--color=#5f9dea` shows another one. They go into the room's `shots/`
+folder; `--out=<folder>` puts them somewhere else, which is a must for pictures of rooms that are not yours.
 
 If Blender is not found, set the `BLENDER` variable to its program file.

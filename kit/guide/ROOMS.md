@@ -21,9 +21,10 @@ Read the project's README and look at its pictures. Then answer these before you
 Pick **five to seven colours**: a dark, a middle and a light one of the main material, one strong colour,
 one metal, one light neutral. Check that the floor is clearly lighter or darker than the furniture.
 
-Look at the rooms that exist (`node kit/kit.ts list`, then `shot`) and be different from them in the main
-colour, the floor and the outline of the prop. The names of private rooms tell what somebody works on, so they
-do not belong into a public room.
+Look at the rooms that exist and be different from them in the main colour, the floor and the outline of the prop:
+`node kit/kit.ts list` names them, and `node kit/kit.ts shot <other room> room --out=<folder>` takes a picture of one.
+Give `--out` for every room that is not yours, or the pictures land in that room's own folder. The names of private
+rooms tell what somebody works on, so they do not belong into a public room.
 
 Use original designs only. Nothing may be copied from an existing game, film or brand.
 
@@ -41,9 +42,13 @@ Use original designs only. Nothing may be copied from an existing game, film or 
 
 Replace one model after another, and build only what you changed: `node kit/kit.ts build <id> desk chair`.
 
+The plain room also has models that a room does not need: `worker_2` to `worker_4`, `planter` and `boxes`. Make them
+your own, or take them out in all three places: the function in `source/models.py`, the file in `models/`, and the
+name under `workers` or `decor` in `room.json`. The check lists every model that is still the plain room's.
+
 ## 3. The models
 
-Every room has the same 17 models. Their exact sizes, parts and limits are in [`spec.json`](../spec.json).
+Every room has the same 15 models. Their exact sizes, parts and limits are in [`spec.json`](../spec.json).
 How to build them is in [MODELS.md](MODELS.md).
 
 | Model | What it is for |
@@ -84,7 +89,7 @@ Everything else is **decor**: as many extra models as you like, named in `room.j
 |---|---|
 | `floor.pattern` | `planks`, `checker`, `tiles`, `stone`, `grass`, `carpet`, `metal`, `blocks`, `concrete`, `sand`, `grid`, `dirt` |
 | `floor.colors` | Main colour, second colour, lines |
-| `floor.scale`, `gloss`, `border` | Size of the pattern, 0 to 1 how much it shines, the band along the edge. Keep the band and `side` darker than the floor: a light one next to the glowing edge looks like one broad strip. |
+| `floor.scale`, `gloss`, `border` | Size of the pattern, 0 to 1 how much it shines, the band along the edge. The grains of `sand`, in the third colour, are 7 cm wide at every scale, so keep that colour close to the first. Keep the band and `side` darker than the floor: a light one next to the glowing edge looks like one broad strip. |
 | `side` | The side of the platform. The glowing outline always has the project's own colour. |
 | `screen` | Colour of the code on the screens |
 | `light` | Colour of the room's lamps at night |
@@ -110,15 +115,20 @@ x goes right, z comes towards the viewer. `rot` is where the front points: 0 to 
 
 A room has to look good in all three sizes, because the user can change the size at any time. The
 furniture stands in the same places in every room (see [`floor-plans.json`](../floor-plans.json)), so that
-agents find their way. **Your decor goes into the gaps.** `node kit/kit.ts free <id>` lists them for your furniture, with
-how wide each one is. Good places in most plans, and the width that nearly always fits:
+agents find their way. **Your decor goes into the gaps.** Good places in every plan, and the width that nearly always
+fits:
 
 | Plan | Free places `[x, z]` |
 |---|---|
-| `compact` | `[2.2, -4.5]` and `[-2.4, -4.5]` behind (0.9 m), `[-4.8, 2.4]` left (0.9 m), `[2.9, 3.7]` in front, low (1.5 m) |
-| `show` | `[3.8, -2.4]` (2.0 m), `[-2.9, -3.8]` (1.2 m), `[-0.6, 4.8]` low (1.8 m) |
-| `work` | `[0.9, 4.1]` low (2.5 m), `[4.1, 0.9]` (2.3 m), `[-1.8, -4.0]` and `[1.7, -4.3]` (1.6 m) |
-| `work2` | `[2.1, -3.6]` (2.3 m), `[4.2, 0.6]` (2.2 m), `[-1.7, -4.2]` (1.7 m), `[0, 5.0]` low (1.6 m) |
+| `compact` | `[-2.4, -4.5]` behind (0.8 m), `[2.2, -4.5]` behind (0.8 m, less beside a wide prop), `[-4.7, 2.8]` left (1.4 m), `[0.7, 5.1]` in front, low (1.2 m) |
+| `show` | `[4.0, -2.3]` (2.9 m), `[-2.9, -3.8]` (1.2 m), `[-0.3, 4.5]` and `[3.1, 3.8]` low (1.3 m) |
+| `work` | `[-1.7, -4.1]` (2.1 m), `[1.7, -4.3]` (1.6 m), `[4.5, 0.6]` (1.8 m), `[0.3, 5.0]` low (1.7 m) |
+| `work2` | `[2.1, -3.6]` (2.3 m), `[-1.7, -4.2]` (1.8 m), `[4.5, 2.2]` (1.8 m), `[-4.6, 2.7]` (1.7 m) |
+
+`node kit/kit.ts free <id>` lists the gaps that your own furniture leaves. **It and the check know only the first six
+helper seats of each plan.** A helper takes the free seat nearest to its worker, and in `compact` that is often the
+eighth or ninth. So compare each place with all of `helpers` in `floor-plans.json`, too. A helper needs a circle 0.6 m
+wide, its middle 0.35 m in front of that point, and only flat things may lie in it.
 
 Flat things such as a rug, a painted circle or a puddle may lie under furniture and agents: give them `"y": 0.004`.
 They may be up to 7 m long. `scatter` keeps off them, and off everything that stands. A room's cells can be joined in
@@ -134,8 +144,12 @@ the front of the room (z above 3) stays low, or it hides the agents.
 2. `node kit/kit.ts shot <id>` and **look at every picture**. The check cannot see. The room is shown with stage 3 of its
    special place; add `stage=5` to see the last. Views of your own:
    `node kit/kit.ts shot <id> "show=desk&distance=5"`, `"size=3&hour=21"`, `"x=-3&z=1&distance=9"`.
+   `x` and `z` say where to look, `turn` from which side (0 the front, 1.57 the right, 3.14 the back), and `tilt` from
+   how high (0 level with the floor, 1.57 straight above). A model alone fits into the picture by itself: leave
+   `distance` out for a tall one, which 5 would cut off. `"show=prop&turn=3.14&tilt=0.2"` shows a prop from behind.
 3. Write down what is worst, fix it, and look again. **Do this at least twice.** Ask yourself:
    - From the hall (`hall-day.png`): do I see at once what this room is about? Does it differ from its neighbours?
+     They are the repository's own rooms here. Next to the user's rooms you see it in the studio, after step 7.
    - In the room (`room-day.png`): what draws the eye first? It should be the prop, then the agents.
    - Does anything hide an agent, a screen or the content of the special place?
    - Close up: do shapes cut into each other? Do hands reach the keyboard? Is anything floating?

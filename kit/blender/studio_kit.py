@@ -400,7 +400,10 @@ def ring(R, r, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, tube_sides=10, fla
 
 
 def sheet(fn, nu, nv, m=None, at=(0, 0, 0), rot=(0, 0, 0), thick=0.02, smooth=60):
-    """A thin surface from fn(u, v) -> (x, y, z) with u, v in 0..1: capes, cloth, leaves, flags."""
+    """A thin surface from fn(u, v) -> (x, y, z) with u, v in 0..1: capes, cloth, leaves, flags.
+
+    thick is added on one side: inside the curve, or behind a flat sheet with u to the right and v up.
+    """
     bm = bmesh.new()
     grid = [[bm.verts.new(fn(u / nu, v / nv)) for v in range(nv + 1)] for u in range(nu + 1)]
     for i in range(nu):
@@ -530,7 +533,7 @@ def light(at, color="#ffb866", power=1.0, radius=3.0):
 
 
 def effect(kind, at, color=None, rate=1.0):
-    """Where an effect comes out: sparks, glow, smoke, bubbles, embers, stars, magic, hearts, code."""
+    """Where an effect comes out: sparks, glow, smoke, bubbles, embers, stars, magic, hearts, code, dust, confetti, leaves, drops."""
     p = {"effect": kind, "rate": rate}
     if color:
         p["color"] = color

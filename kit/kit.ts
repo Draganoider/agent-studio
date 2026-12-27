@@ -156,7 +156,7 @@ function sets(id: string, extra: string[], name = id): Record<string, [string, s
     stages: [['stages', `${room}&show=special_1,special_2,special_3,special_4,special_5&hour=13&tilt=0.65&turn=0`]],
     sizes: [
       ['size-2', `${room}&size=2&stage=5&hour=13`],
-      ['size-3', `${room}&size=3&stage=5&hour=13`],
+      ['size-3', `${room}&size=3&stage=5&distance=54&z=7&hour=13`],
       ['quiet', `${room}&quiet=1&hour=13`],
     ],
     hall: [

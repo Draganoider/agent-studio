@@ -40,3 +40,9 @@ What changed in Agent Studio, newest first. The format follows
 - Rules for ignored folders and for counting the commits of added projects.
 - The main design document, `docs/DESIGN.md`. It replaces the design notes in the README.
 - Wiki pages on where live Claude Code and Codex session data can be read, and on similar projects.
+
+### Fixed
+
+- The room kit's guides: the number of models, all kinds of effects, places for decor where no helper sits, what to do
+  with the plain room's extra models, how to turn the camera, and `--out` for pictures of rooms that are not yours.
+- The kit's picture `size-3` shows the whole room. Its front was cut off.

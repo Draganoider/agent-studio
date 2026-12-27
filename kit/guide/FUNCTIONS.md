@@ -26,7 +26,7 @@ All sizes in metres, angles in degrees. `m` is the material.
 - **`ring(R, r, at=0, m=None, rot=0, sides=28, tube_sides=10, flat=1.0, scale=(1, 1, 1))`**<br>
   A torus lying flat. flat < 1 makes a low band, for example a scarf or a rug border.
 - **`sheet(fn, nu, nv, m=None, at=0, rot=0, thick=0.02, smooth=60)`**<br>
-  A thin surface from fn(u, v) -> (x, y, z) with u, v in 0..1: capes, cloth, leaves, flags.
+  A thin surface from fn(u, v) -> (x, y, z) with u, v in 0..1: capes, cloth, leaves, flags. thick is added on one side: inside the curve, or behind a flat sheet with u to the right and v up.
 - **`loft(fn, nu, nv, m=None, at=0, rot=0, smooth=50)`**<br>
   A closed body from fn(u, v) -> (x, y, z): u goes along it, v runs around it, both from 0 to 1. Both ends are filled. For animals, bottles, boats and other bodies that no other shape gives.
 - **`rock(size, at=0, m=None, seed=0, rough=0.18, rot=0, detail=2, base=True)`**<br>
@@ -63,7 +63,7 @@ Used with `with`.
 - **`light(at, color="#ffb866", power=1.0, radius=3.0)`**<br>
   A lamp. It lights the floor and everything near it at night and costs nothing extra.
 - **`effect(kind, at, color=None, rate=1.0)`**<br>
-  Where an effect comes out: sparks, glow, smoke, bubbles, embers, stars, magic, hearts, code.
+  Where an effect comes out: sparks, glow, smoke, bubbles, embers, stars, magic, hearts, code, dust, confetti, leaves, drops.
 
 ## For agents
 

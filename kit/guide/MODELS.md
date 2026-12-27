@@ -75,7 +75,7 @@ with its defaults, and what shapes cost, is in [FUNCTIONS.md](FUNCTIONS.md).
 | `slab([(x, y), ...], h, at, m)` | The same lying on the floor. |
 | `tube([points], r, m, smooth_path, r2)` | A bar along points: pipes, cables, horns, branches. |
 | `ring(R, r, at, m, rot, flat)` | A torus: tyres, handles, collars. |
-| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. Keep some `thick`: with 0 it can only be seen from one side. It gets thicker to one side only. |
+| `sheet(fn, nu, nv, m)` | A thin surface from `fn(u, v)`: cloth, leaves, flags. Keep some `thick`: with 0 it can only be seen from one side. It gets thicker to one side only: a curved sheet towards the inside of its curve, a flat one with `u` to the right and `v` up towards the back. For a flat one, swap `u` and `v` to get the other side. |
 | `loft(fn, nu, nv, m)` | A closed body from `fn(u, v)`: `u` goes along it, `v` around it. Animals, bottles, boats. |
 | `rock(size, at, m, seed, rough)` | A faceted stone or a bush. |
 | `quad(w, h, at, m)` | A flat plate: only for `screen` and `board`. |
@@ -101,7 +101,7 @@ behind glass look dull: give them a little glow (0.2 to 0.4).
 | `with node("board", at): quad(...)` | The same for the whiteboard, `name="board"`. |
 | `with node("lever", pivot):` | The machine's lever. Agents pull it at (0.55, −0.35, 1.35), and it turns around the pivot. |
 | `with node("drawer", at):` | The cabinet's drawer: slides 0.35 to the front. |
-| `with node("spin_x", pivot):` | Turns around the upright axis by itself, once in 7 s, against the clock seen from above: a train on it drives that way. Also `roll_` (like a wheel seen from the front, against the clock, 4.5 s), `bob_` (floats 6 cm up and down), `sway_` (like a plant, 3 degrees), `pulse_` (grows and shrinks by 3%). Two or three per room. `spin_slow_` and `roll_slow_` take five times as long, for big and heavy things. A `roll_` part turns around the front axis of the whole model, so a fan that is tilted would wobble. Agents have no such parts. |
+| `with node("spin_x", pivot):` | Turns around the upright axis by itself, once in 7 s, against the clock seen from above: a train on it drives that way. Also `roll_` (like a wheel seen from the front, against the clock, 4.5 s), `bob_` (floats 6 cm up and down), `sway_` (like a plant, 3 degrees), `pulse_` (grows and shrinks by 3%). Two or three per room. `spin_slow_` and `roll_slow_` take five times as long, for big and heavy things. Nothing turns with the clock, so the hand of a clock would run backwards: let its pendulum `sway_` instead. A `roll_` part turns around the front axis of the whole model, so a fan that is tilted would wobble. Agents have no such parts. |
 | `light(at, color, power, radius)` | A lamp: lights the floor and everything near it when it is dark. Free. Power 0.5 to 1.5, radius 2 to 5. Put one at everything that glows. |
 | `effect(kind, at, color, rate)` | Particles that come out here. One or two per room. `confetti` has its own colours. |
 | `mat(..., name="project")` | Takes the project's colour, also `project_dark`, `project_light`. |
@@ -124,7 +124,8 @@ side: put the nice things there. In script coordinates:
 - **sofa**: seat at z = 0.42, free from x = −0.95 to 0.95 and y = −0.45 to 0.25. The back is at y = +0.4.
 - **special_1 to 5**: write one function `place_(stage)` and add things with `if stage >= 3:`. The base stays
   the same, the outline changes with every stage, and stage 5 has something that moves or shines. Stay below about
-  1.8 m: the agent at the machine stands right behind it.
+  1.8 m: the agent at the machine stands right behind it. Only a narrow tip of stage 5, less than 1 m wide, may go
+  higher. The check does not warn about this, because its limit is 3.6 m.
 
 ![Five stages](images/stages.jpg)
 
