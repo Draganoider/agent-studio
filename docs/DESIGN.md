@@ -253,11 +253,66 @@ Sizes and the skeleton come before the models, because changing them later means
 - One command to start it, and a final name. `agent-studio` was free on npm on 2026-12-27, but
   several GitHub projects already use it.
 
+## Guesses made while building the first version
+
+Nobody could be asked while the first version was built, so these are guesses. Each can be changed
+without touching the decisions above.
+
+**The hall**
+
+- The outline has twelve sides, because a honeycomb with its corners cut fits it with little waste.
+- The hall has at least two rings and grows when a room goes further out, so that it never looks
+  crowded or lost.
+- Walls between the camera and the rooms fold down to a low edge, because rotating the hall would
+  otherwise hide everything behind them.
+- The meeting room is behind the lounge and the visitors area in front of it, near the door, because
+  both are used from there.
+- The lounge is round and not a six-sided platform, so that it is the one place that belongs to
+  nobody.
+- Free spots are shown as thin dashed outlines, so that you can see where a room could go.
+
+**Agents**
+
+- Movements are calculated instead of made in Blender: there is nothing to bend, one set fits every
+  outfit, and movements can follow the lever or the desk exactly.
+- An agent walks to another spot when its activity has lasted 12 seconds, and stays at least 9, so
+  that a series of short tools does not make it run around.
+- A command is pulled at the machine; after 45 seconds the agent waits with a coffee.
+- Without work, an agent stays at its desk for 20 seconds, then rests on its room's sofa. After 10
+  minutes it goes to the lounge, after 25 it sleeps, after an hour it goes home. If the sofa is
+  taken, it goes to the lounge at once.
+- Agents at desks turn their heads a little to the viewer, so that you see faces and not only the
+  backs of heads.
+- Eight helpers fit around a session; more are shown as "+3".
+- A helper that has written nothing for 15 minutes counts as finished, because some never say so.
+
+**Sessions**
+
+- A session that waits for its helpers in the background is shown as working with helpers.
+- Claude Code says when a session waits for an answer, so the "?" sign works. Codex does not.
+- A Codex session has no sign of being open. It stays for an hour after its last answer, and one that
+  a script started (`codex exec`) for a minute.
+- Step labels are the tool and the name of a file, never a command, a path or a message.
+
+**Rooms**
+
+- A new room, and one that was just unpacked, counts as active for a week, so that it does not lie
+  under sheets from the start.
+- The plain theme shows the first letter of the project's name on toy blocks and uses its colour, so
+  that two plain rooms can be told apart.
+- Archived projects stand on the shelf as a tiny version of their signature prop.
+- In the big map a click on a room jumps to it. Changing it is behind its own button, so that nobody
+  moves a room by accident.
+
+**The meeting**
+
+- It begins by itself after more than 45 minutes away, and a card lists the same numbers. The camera
+  goes there only when you ask for it.
+- It looks back at most 14 days.
+
 ## Still to find out
 
 - How detailed a room may be before the page gets slow, and whether the kit should enforce a limit.
 - How many desks really fit in each room size, and how small rooms get on one screen once there are
   three rings.
-- Whether the session files show that a session waits for an answer. Only nice to have.
-- How to tell that a Codex session is still open.
-- Whether smooth walking between spots is worth its cost for the first version.
+- How to tell that a Codex session is still open. Until then it is a guess from its last answer.

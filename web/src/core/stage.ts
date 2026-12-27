@@ -92,7 +92,7 @@ export class Stage {
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
       const since = (now - this.last) / 1000;
-      if (!this.moving && since < 1 / 75) return;
+      if (!this.moving && since < 1 / 85) return;
       this.last = now;
       this.frame(Math.min(0.1, since));
       this.adapt(since);
