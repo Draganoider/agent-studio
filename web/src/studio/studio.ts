@@ -387,22 +387,39 @@ export class Studio {
 
   /** The view that just shows the whole hall. */
   private fit(turn = 0, tilt = 0.79): Partial<View> {
-    const cam = new THREE.PerspectiveCamera(this.stage.camera.fov, this.stage.camera.aspect);
     const points = this.hall.outline.flatMap(([x, z]) => {
       const back = x * Math.sin(turn) + z * Math.cos(turn) < 0;
       return [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, back ? 4.6 : 0.8, z)];
     });
+    return this.frameOf(points, turn, tilt, { left: -0.985, right: 0.985, top: 0.86, bottom: -0.96 });
+  }
+
+  /** The view of one platform, with room for the strip, the sign and, on a wide window, the panel. */
+  private fitRoom(poly: Point[]): Partial<View> {
+    const middle = (Math.min(...poly.map((p) => p[1])) + Math.max(...poly.map((p) => p[1]))) / 2;
+    const points = poly.flatMap(([x, z]) => [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, z < middle ? 3.6 : 0.3, z)]);
+    const panel = Math.min(0.9, (330 / innerWidth) * 2);
+    const turn = this.rig.goal.turn;
+    return this.frameOf(points, turn, 0.72, { left: innerWidth > 1000 ? -1 + panel : -0.95, right: 0.97, top: 1 - 230 / innerHeight, bottom: -0.93 });
+  }
+
+  /** Finds the closest view in which all points lie inside a part of the window (-1..1 each way). */
+  private frameOf(points: THREE.Vector3[], turn: number, tilt: number, area: { left: number; right: number; top: number; bottom: number }): Partial<View> {
+    const cam = new THREE.PerspectiveCamera(this.stage.camera.fov, this.stage.camera.aspect);
     const v = new THREE.Vector3();
-    let shift = 0;
-    let near = 20;
+    const at = new THREE.Vector3(points.reduce((s, p) => s + p.x, 0) / points.length, 0, points.reduce((s, p) => s + p.z, 0) / points.length);
+    const back = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn));
+    const right = new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn));
+    const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    let near = 10;
     let far = 300;
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 20; i++) {
       const d = (near + far) / 2;
-      const c = Math.cos(tilt) * d;
       let box = { left: 9, right: -9, top: -9, bottom: 9 };
-      for (let k = 0; k < 4; k++) {
-        cam.position.set(Math.sin(turn) * (c + shift), Math.sin(tilt) * d, Math.cos(turn) * (c + shift));
-        cam.lookAt(Math.sin(turn) * shift, 0, Math.cos(turn) * shift);
+      for (let k = 0; k < 5; k++) {
+        cam.position.copy(at).addScaledVector(back, Math.cos(tilt) * d);
+        cam.position.y = Math.sin(tilt) * d;
+        cam.lookAt(at);
         cam.updateMatrixWorld();
         cam.updateProjectionMatrix();
         box = { left: 9, right: -9, top: -9, bottom: 9 };
@@ -413,13 +430,13 @@ export class Studio {
           box.top = Math.max(box.top, v.y);
           box.bottom = Math.min(box.bottom, v.y);
         }
-        // A little lower than the middle, because the strip is at the top.
-        shift -= ((box.top + box.bottom) / 2 + 0.05) * d * 0.28;
+        at.addScaledVector(back, -((box.top + box.bottom - area.top - area.bottom) / 2) * d * half * 1.2);
+        at.addScaledVector(right, ((box.left + box.right - area.left - area.right) / 2) * d * half * cam.aspect * 0.9);
       }
-      if (box.right < 0.985 && box.top - box.bottom < 1.82) far = d;
+      if (box.right - box.left < area.right - area.left && box.top - box.bottom < area.top - area.bottom) far = d;
       else near = d;
     }
-    return { x: Math.sin(turn) * shift, y: 0, z: Math.cos(turn) * shift, distance: far, tilt, turn };
+    return { x: at.x, y: 0, z: at.z, distance: far, tilt, turn };
   }
 
   overview(jump = false) {
@@ -432,21 +449,20 @@ export class Studio {
   flyTo(id: string) {
     if (id === 'news') return;
     this.selected = id;
-    const place = (at: Point, distance: number) => this.rig.fly({ x: at[0], y: 0.9, z: at[1] + 0.4, distance, tilt: 0.72 });
     if (id === 'lounge') {
       this.ui.select(null);
-      place([0, 0], 31);
+      this.rig.fly({ x: 0, y: 0.9, z: 0.4, distance: 31, tilt: 0.72 });
     } else if (id === 'meeting') {
       this.ui.select(null);
       this.rig.fly({ x: this.meeting.origin[0], y: 1.3, z: this.meeting.origin[1] - 0.6, distance: 24, tilt: 0.52, turn: 0 });
     } else if (id === 'visitors') {
       this.ui.select({ kind: 'room', id });
-      place(this.visitors.origin, 28);
+      this.rig.fly(this.fitRoom(this.visitors.outline));
     } else {
       const e = this.rooms.get(id);
       if (!e) return;
       this.ui.select({ kind: 'room', id });
-      place(e.room.center, [28, 40, 50][e.project.cells.length - 1]!);
+      this.rig.fly(this.fitRoom(e.room.outline));
     }
   }
 
@@ -595,12 +611,13 @@ export class Studio {
       this.signAge = 0;
       this.updateSigns();
     }
-    const near = distance < 42;
+    const near = distance < 58;
     if (near !== this.wasNear) {
       this.wasNear = near;
       this.signs.measure();
     }
     this.signs.focus = this.selected;
+    if (this.stage.frames % 15 === 0) this.signs.covered = this.ui.covered();
     if (document.body.dataset.at !== (this.selected ?? '')) document.body.dataset.at = this.selected ?? '';
     this.signs.update(this.stage.camera, turn, distance, innerWidth, innerHeight);
     this.ui.setZoomed(distance < (this.homeView.distance ?? 100) * 0.72);

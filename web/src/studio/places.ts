@@ -262,15 +262,16 @@ export class Visitors extends Shared {
     r.helperDesks = new HelperDesks(desk!, (at) => new Builder({ stage, makers: r.makers, origin: at, color: r.color }));
     r.floor({ pattern: 'tiles', colors: ['#aaa3b6', '#b6afc1', '#8d869b'], scale: 1.15, border: '#7d768b' }, '#5c566b', 0.55);
     const spot = (kind: SpotKind, x: number, z: number, deg: number): Spot => ({ kind, x: r.origin[0] + x, z: r.origin[1] + z, y: r.height, rot: rad(deg), scale: 1, users: new Set() });
-    for (const z of [-3.0, 0.1, 3.15]) {
-      for (const x of [-2.7, 0.55, 3.8]) {
+    // Helpers sit in the gaps between the columns, two to the right of each desk.
+    for (const [z, near, far] of [[-3.0, -0.2, 1.05], [0.1, -0.6, 0.65], [3.15, -1.05, 0.2]] as const) {
+      for (const x of [-3.35, -0.1, 3.15]) {
         const s = spot('desk', x, z, -62);
         s.screen = r.put(m.visitor_desk!, x, z, s.rot).hooks.screen;
         s.screen?.set(SCREEN.off);
         const [cx, cz] = Room.stand({ x, z, rot: s.rot, scale: 1 }, 0, 0.8);
         r.put(m.visitor_chair!, cx, cz, s.rot);
         r.spots.push(s);
-        r.helperSeats.push(spot('helper', x - 0.55, z + 1.6, -55), spot('helper', x + 0.95, z + 1.45, -55));
+        r.helperSeats.push(spot('helper', x + 1.72, z + near, -62), spot('helper', x + 1.72, z + far, -62));
       }
     }
     r.put(m.plant_big!, 0, -5.4, 1, 0.75);

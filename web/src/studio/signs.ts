@@ -71,8 +71,11 @@ export class Signs {
     }
   }
 
+  /** Parts of the window that hide what is behind them; a sign that reaches in there is left out. */
+  covered: DOMRect[] = [];
+
   update(camera: THREE.PerspectiveCamera, turn: number, distance: number, width: number, height: number) {
-    const near = distance < 42;
+    const near = distance < 58;
     this.layer.classList.toggle('near', near);
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     const list = [...this.signs.values()]
@@ -103,6 +106,10 @@ export class Signs {
         const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 2 && top < p.y + p.h + 2 && top + h > p.y - 2);
         if (!hit) break;
         top = hit.y - h - 3;
+      }
+      if (s.data.id !== this.focus && this.covered.some((c) => x + w / 2 > c.left && x - w / 2 < c.right && top + h > c.top && top < c.bottom)) {
+        s.root.style.visibility = 'hidden';
+        continue;
       }
       placed.push({ x, y: top, w, h });
       s.root.style.visibility = 'visible';

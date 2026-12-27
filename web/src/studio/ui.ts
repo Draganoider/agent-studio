@@ -56,6 +56,11 @@ export class Ui {
   private message = '';
   mapOpen = false;
 
+  /** The parts of the window that cards and maps cover right now. */
+  covered(): DOMRect[] {
+    return [this.strip, this.overview, this.small, this.panel].filter((e) => e === this.strip || e.classList.contains('on')).map((e) => e.getBoundingClientRect());
+  }
+
   constructor(
     root: HTMLElement,
     private hooks: UiHooks,
