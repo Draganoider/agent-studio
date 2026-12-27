@@ -568,7 +568,8 @@ export class Director {
     if (animation === 'lever' && w.spot) w.spot.lever?.(leverAngle(a.agent.context.t));
     if (w.where === 'cabinet' && w.spot && !this.drawers.has(w.spot)) this.drawers.set(w.spot, 0);
     if (animation === 'nap' || animation === 'doze') this.effects.stream('sleep', a.agent.head(V), dt);
-    if (animation === 'oops' && w.desk) this.effects.stream('smoke', V.set(w.desk.x, w.desk.y + 1.35, w.desk.z), dt, 1.3);
+    // The smoke comes out of the top of the monitor, not of the agent.
+    if (animation === 'oops' && w.desk) this.effects.stream('smoke', V.set(w.desk.x - Math.sin(w.desk.rot) * 0.24, w.desk.y + 1.62, w.desk.z - Math.cos(w.desk.rot) * 0.24), dt, 1.2);
     if (animation === 'type' && w.home.effect) {
       const e = w.home.effect;
       this.effects.stream(e.kind as EffectKind, a.agent.hand(V, Math.sin(a.settled * 3) > 0), dt, (e.rate ?? 1) * 0.35, e.color);

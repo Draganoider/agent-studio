@@ -1,5 +1,9 @@
-/** Name signs above the rooms: always upright, readable from any distance, never on top of each other. */
+/**
+ * Name signs of the rooms: always upright, readable from any distance, never on top of each other. Each hangs on
+ * the edge of its platform that faces the viewer, like a nameplate, so it covers nobody and it is clear whose it is.
+ */
 import * as THREE from 'three';
+import type { Point } from '../../../shared/hex.ts';
 import { el } from './words.ts';
 
 export interface SignData {
@@ -8,12 +12,12 @@ export interface SignData {
   /** Shown from close by. */
   detail: string;
   color: string;
-  /** Middle of the room and the height the sign floats at. */
+  /** Where a small tag floats. For the others: what the sign stays near to, such as the room's prop. */
   x: number;
   y: number;
   z: number;
-  /** How far behind the middle it floats, seen from the camera. */
-  back: number;
+  /** The platform's outline; the sign hangs on the corner nearest to the viewer. */
+  edge?: Point[];
   kind: 'room' | 'place' | 'small';
   dim: boolean;
 }
@@ -26,6 +30,8 @@ interface Sign {
   shown: string;
   width: number;
   height: number;
+  corner: Point | null;
+  at: Point | null;
 }
 
 const V = new THREE.Vector3();
@@ -50,7 +56,7 @@ export class Signs {
         const detail = el('span');
         const root = el('button.sign', { type: 'button', onclick: () => this.onClick(data.id) }, el('i'), title, detail);
         this.layer.append(root);
-        s = { data, root, title, detail, shown: '', width: 0, height: 0 };
+        s = { data, root, title, detail, shown: '', width: 0, height: 0, corner: null, at: null };
         this.signs.set(data.id, s);
       }
       s.data = data;
@@ -71,24 +77,41 @@ export class Signs {
     }
   }
 
+  /** The corner of the platform that faces the viewer. The sign glides there when the hall is turned. */
+  private hang(s: Sign, turn: number, dt: number): Point {
+    const { x, z, edge } = s.data;
+    if (!edge?.length) return [x, z];
+    const sin = Math.sin(turn);
+    const cos = Math.cos(turn);
+    // Of two corners that are just as near, the one closer to the prop. The current one keeps a small bonus.
+    const score = (p: Point) => p[0] * sin + p[1] * cos - 0.06 * Math.hypot(p[0] - x, p[1] - z) + (s.corner && p[0] === s.corner[0] && p[1] === s.corner[1] ? 0.7 : 0);
+    let best = edge[0]!;
+    for (const p of edge) if (score(p) > score(best)) best = p;
+    s.corner = best;
+    const k = s.at ? 1 - Math.exp(-dt * 7) : 1;
+    s.at = s.at ? [s.at[0] + (best[0] - s.at[0]) * k, s.at[1] + (best[1] - s.at[1]) * k] : [best[0], best[1]];
+    return s.at;
+  }
+
   /** Parts of the window that hide what is behind them; a sign that reaches in there is left out. */
   covered: DOMRect[] = [];
 
-  update(camera: THREE.PerspectiveCamera, turn: number, distance: number, width: number, height: number) {
+  update(camera: THREE.PerspectiveCamera, turn: number, distance: number, width: number, height: number, dt: number) {
     const near = distance < 58;
     this.layer.classList.toggle('near', near);
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     const list = [...this.signs.values()]
       .map((s) => {
         const d = s.data;
-        V.set(d.x - Math.sin(turn) * d.back, d.y, d.z - Math.cos(turn) * d.back);
+        const [ax, az] = this.hang(s, turn, dt);
+        V.set(ax, d.edge ? 0.35 : d.y, az);
         const away = V.distanceTo(camera.position);
         V.project(camera);
         return { s, away, x: ((V.x + 1) / 2) * width, y: ((1 - V.y) / 2) * height, behind: V.z > 1 };
       })
       .sort((a, b) => (a.s.data.kind === 'small' ? 1 : 0) - (b.s.data.kind === 'small' ? 1 : 0) || a.away - b.away);
     for (const { s, away, x, y, behind } of list) {
-      const out = behind || x < -60 || x > width + 60 || (y < -30 && s.data.id !== this.focus) || y > height + 60 || (s.data.kind === 'small' && !near) || (s.data.kind === 'place' && s.data.id === this.focus);
+      const out = behind || x < -60 || x > width + 60 || ((y < -30 || y > height + 60) && s.data.id !== this.focus) || (s.data.kind === 'small' && !near) || (s.data.kind === 'place' && s.data.id === this.focus);
       if (out) {
         if (s.root.style.visibility !== 'hidden') s.root.style.visibility = 'hidden';
         continue;
@@ -100,8 +123,8 @@ export class Signs {
       }
       const w = s.width * size;
       const h = s.height * size;
-      let top = y - h;
-      if (s.data.id === this.focus) top = Math.max(top, 66);
+      let top = s.data.edge ? y - h * 0.4 : y - h;
+      if (s.data.id === this.focus) top = Math.min(Math.max(top, 66), height - h - 12);
       for (let i = 0; i < 6; i++) {
         const hit = placed.find((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 2 && top < p.y + p.h + 2 && top + h > p.y - 2);
         if (!hit) break;

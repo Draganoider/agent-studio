@@ -209,9 +209,15 @@ def lounge_sofa():
 
 
 def beanbag_shape(m):
-    blob((1.16, 1.12, 0.6), (0, 0, 0), m, power=2.5, base=True, detail=24, taper=0.72)
-    blob((0.98, 0.5, 0.72), (0, 0.28, 0.22), m, power=2.5, base=True, detail=20, rot=(-14, 0, 0))
-    ball(0.05, (0, 0.44, 0.93), DARK, detail=1)
+    """One soft drop that leans back, with a dent where somebody sits."""
+    def lean(x, y, z):
+        front = min(1.0, max(0.0, 0.2 - y * 2.2))
+        dent = front * min(1.0, max(0.0, (z - 0.28) * 2.6))
+        return x * (1 + 0.06 * front), y + 0.3 * z * z + dent * 0.16 - 0.04, z - dent * 0.2
+
+    profile = [(0, 0), (0.44, 0), (0.55, 0.04), (0.61, 0.12), (0.63, 0.22), (0.61, 0.33), (0.565, 0.43), (0.5, 0.53), (0.43, 0.62), (0.355, 0.71), (0.28, 0.79), (0.21, 0.86), (0.145, 0.92), (0.09, 0.965), (0.04, 0.99), (0, 1.0)]
+    lathe(profile, m=m, sides=28, smooth=80, bend=lean)
+    ball(0.045, (0, 0.27, 1.0), DARK, detail=1)
 
 
 for _n, _m in (("teal", TEAL), ("coral", CORAL), ("mustard", MUSTARD), ("plum", PLUM)):

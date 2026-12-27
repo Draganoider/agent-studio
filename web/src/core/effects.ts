@@ -30,7 +30,7 @@ const TILES = 4;
 const recipes: Record<EffectKind, Recipe> = {
   sparks: { shape: [SHAPE.diamond, SHAPE.dot], life: [0.35, 0.8], size: [0.05, 0.09], grow: 0.2, spread: 0.9, up: [0.8, 1.9], gravity: -4, color: '#ffc45c', glow: 4, alpha: 1, rate: 14, jitter: 0.06, spin: 4 },
   glow: { shape: [SHAPE.dot], life: [1.4, 2.6], size: [0.05, 0.12], grow: 0.4, spread: 0.1, up: [0.12, 0.35], gravity: 0, color: '#9dffb0', glow: 3, alpha: 0.9, rate: 5, jitter: 0.3, spin: 0 },
-  smoke: { shape: [SHAPE.puff], life: [1.2, 2.2], size: [0.16, 0.3], grow: 2.6, spread: 0.12, up: [0.45, 0.8], gravity: 0, color: '#8b8794', glow: 0.5, alpha: 0.5, rate: 7, jitter: 0.08, spin: 0.6 },
+  smoke: { shape: [SHAPE.puff], life: [1.2, 2.0], size: [0.22, 0.38], grow: 1.7, spread: 0.1, up: [0.6, 0.95], gravity: 0, color: '#77727f', glow: 0.6, alpha: 0.8, rate: 5, jitter: 0.08, spin: 0.6 },
   bubbles: { shape: [SHAPE.bubble], life: [1.2, 2.4], size: [0.06, 0.15], grow: 1.3, spread: 0.12, up: [0.35, 0.75], gravity: 0, color: '#bff6ff', glow: 1.3, alpha: 0.85, rate: 5, jitter: 0.2, spin: 0 },
   embers: { shape: [SHAPE.dot], life: [0.9, 2], size: [0.025, 0.055], grow: 0.3, spread: 0.25, up: [0.5, 1.3], gravity: 0.2, color: '#ff8a3c', glow: 5, alpha: 1, rate: 9, jitter: 0.16, spin: 0 },
   stars: { shape: [SHAPE.star], life: [0.8, 1.5], size: [0.08, 0.16], grow: 0.2, spread: 0.35, up: [0.25, 0.7], gravity: 0, color: '#ffe27a', glow: 3, alpha: 1, rate: 5, jitter: 0.22, spin: 2 },

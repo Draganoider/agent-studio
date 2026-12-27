@@ -310,7 +310,7 @@ export const animations = {
       const think = hump(n, 5.4, 9, 0.5);
       const w = 1 - think;
       const x = sin(c.t * 1.7) * 0.2;
-      p.at(HAND_R, -0.2 + x * w + 0.09 * think, 1.2 + 0.09 * sin(c.t * 5.1) * w - 0.27 * think, 0.55 - 0.2 * think);
+      p.at(HAND_R, -0.2 + x * w + 0.09 * think, 1.2 + 0.09 * sin(c.t * 5.1) * w - 0.27 * think, 0.49 - 0.14 * think);
       p.at(HAND_L, 0.42 - 0.1 * think, 0.56 + 0.14 * think, 0.06 + 0.2 * think);
       p.turn(HEAD, -0.12 * w - 0.05 * think, -x * 0.5 * w + glance(c.t, c.seed, 2.4) * 0.3 * think + c.view * (0.4 + think), 0.09 * think);
       p.turn(BODY, 0, -0.06 * w, 0).move(BODY, 0, 0, -0.04 * think);
@@ -337,9 +337,9 @@ export const animations = {
       sit(p, c, -0.24);
       breathe(p, c, 1.5);
       p.move(BODY, 0, 0, -0.03).move(HEAD, 0, -0.02, -0.02);
-      p.at(HAND_L, 0.43, c.seat + 0.13, 0.1).at(HAND_R, -0.43, c.seat + 0.13, 0.1);
-      p.at(FOOT_L, 0.16, c.seat - 0.16, 0.52).at(FOOT_R, -0.16, c.seat - 0.16, 0.52);
-      p.turn(FOOT_L, -0.75, 0.1, 0).turn(FOOT_R, -0.75, -0.1, 0);
+      p.at(HAND_L, 0.38, c.seat + 0.2, 0.2).at(HAND_R, -0.38, c.seat + 0.2, 0.2);
+      p.at(FOOT_L, 0.16, c.seat + 0.02, 0.6).at(FOOT_R, -0.16, c.seat + 0.02, 0.6);
+      p.turn(FOOT_L, -0.95, 0.16, 0).turn(FOOT_R, -0.95, -0.16, 0);
       p.turn(HEAD, 0.05, glance(c.t, c.seed, 5) * 0.4 + c.view * 0.6, 0.05 * drift(c.t, c.seed));
       p.eyes = 1;
     },
@@ -379,9 +379,9 @@ export const animations = {
       const b = sin(c.t * 1.25 + c.seed * 6);
       p.move(BODY, 0, -0.02, 0).squash(BODY, -b * 0.02);
       p.move(HEAD, 0.02, -0.05 + b * 0.008, 0.0).turn(HEAD, 0.05 + b * 0.015, 0.1, 0.24);
-      p.at(HAND_L, 0.17, c.seat + 0.32 + b * 0.015, 0.2).at(HAND_R, -0.45, c.seat + 0.1, 0.12);
-      p.at(FOOT_L, 0.18, max(0.02, c.seat - 0.2), 0.5).at(FOOT_R, -0.18, max(0.02, c.seat - 0.23), 0.52);
-      p.turn(FOOT_L, -0.7, 0.25, 0).turn(FOOT_R, -0.7, -0.2, 0);
+      p.at(HAND_L, 0.15, c.seat + 0.34 + b * 0.015, 0.24).at(HAND_R, -0.15, c.seat + 0.3 + b * 0.015, 0.26);
+      p.at(FOOT_L, 0.18, max(0.05, c.seat - 0.04), 0.64).at(FOOT_R, -0.18, max(0.05, c.seat - 0.06), 0.66);
+      p.turn(FOOT_L, -0.95, 0.3, 0).turn(FOOT_R, -0.95, -0.25, 0);
       p.eyes = 0;
     },
   },

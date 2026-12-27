@@ -565,21 +565,21 @@ export class Studio {
     for (const { project: p, room } of this.rooms.values()) {
       const { busy, resting } = this.director.busyIn(p.id);
       const detail = p.status === 'quiet' ? 'quiet' : [busy && `${busy} working`, resting && `${resting} resting`].filter(Boolean).join(', ');
-      list.push({ id: p.id, title: p.name, detail, color: p.color, x: room.sign.x, z: room.sign.z, y: room.sign.y + 0.3, back: 0.4, kind: 'room', dim: p.status === 'quiet' || (!busy && !resting) });
+      list.push({ id: p.id, title: p.name, detail, color: p.color, x: room.sign.x, z: room.sign.z, y: 0, edge: room.outline, kind: 'room', dim: p.status === 'quiet' || (!busy && !resting) });
     }
     const [mx, mz] = this.meeting.origin;
     const [vx, vz] = this.visitors.origin;
-    list.push({ id: 'lounge', title: 'Lounge', detail: '', color: '#ffb060', x: 0, z: 0, y: 3.3, back: 5, kind: 'place', dim: false });
-    list.push({ id: 'meeting', title: 'Meeting room', detail: '', color: '#ff8f7a', x: mx, z: mz, y: 4.9, back: 3.4, kind: 'place', dim: false });
-    list.push({ id: 'visitors', title: 'Visitors', detail: '', color: '#c9c3d6', x: vx, z: vz, y: 2.2, back: 5, kind: 'place', dim: false });
+    list.push({ id: 'lounge', title: 'Lounge', detail: '', color: '#ffb060', x: 0, z: 0, y: 0, edge: this.lounge.outline, kind: 'place', dim: false });
+    list.push({ id: 'meeting', title: 'Meeting room', detail: '', color: '#ff8f7a', x: mx, z: mz, y: 0, edge: this.meeting.outline, kind: 'place', dim: false });
+    list.push({ id: 'visitors', title: 'Visitors', detail: '', color: '#c9c3d6', x: vx, z: vz, y: 0, edge: this.visitors.outline, kind: 'place', dim: false });
     const folders = new Map<string, Point[]>();
     for (const w of this.director.workers.values()) {
-      if (w.more && w.actor) list.push({ id: `more-${w.session.id}`, title: `+${w.more}`, detail: '', color: '#fff', x: w.actor.x, z: w.actor.z, y: 2.5, back: 0, kind: 'small', dim: false });
+      if (w.more && w.actor) list.push({ id: `more-${w.session.id}`, title: `+${w.more}`, detail: '', color: '#fff', x: w.actor.x, z: w.actor.z, y: 2.5, kind: 'small', dim: false });
       if (w.home.id !== 'visitors' || !w.actor || w.resting === 'lounge') continue;
       folders.set(w.session.folder, [...(folders.get(w.session.folder) ?? []), [w.actor.x, w.actor.z]]);
     }
     for (const [name, at] of folders) {
-      list.push({ id: `folder-${name}`, title: name, detail: '', color: '#c9c3d6', x: at.reduce((s, p) => s + p[0], 0) / at.length, z: at.reduce((s, p) => s + p[1], 0) / at.length, y: 2.45, back: 0, kind: 'small', dim: false });
+      list.push({ id: `folder-${name}`, title: name, detail: '', color: '#c9c3d6', x: at.reduce((s, p) => s + p[0], 0) / at.length, z: at.reduce((s, p) => s + p[1], 0) / at.length, y: 2.45, kind: 'small', dim: false });
     }
     this.signs.set(list);
   }
@@ -622,7 +622,7 @@ export class Studio {
     this.signs.focus = this.selected;
     if (this.stage.frames % 15 === 0) this.signs.covered = this.ui.covered();
     if (document.body.dataset.at !== (this.selected ?? '')) document.body.dataset.at = this.selected ?? '';
-    this.signs.update(this.stage.camera, turn, distance, innerWidth, innerHeight);
+    this.signs.update(this.stage.camera, turn, distance, innerWidth, innerHeight, dt);
     this.ui.setZoomed(distance < (this.homeView.distance ?? 100) * 0.72);
     this.hoverAge += dt;
     if (this.hoverAge > 0.08) {

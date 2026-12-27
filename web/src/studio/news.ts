@@ -12,10 +12,8 @@ import { el, fill, plural, span } from './words.ts';
 const TALK = 8;
 const LIMIT = 9;
 
-const hours = (minutes: number) => (minutes < 90 ? `${Math.round(minutes)} min` : `${(minutes / 60).toFixed(minutes < 600 ? 1 : 0)} h`);
-
 export function facts(i: ReportItem): string {
-  return [i.sessions && `${plural(i.sessions, 'session')} finished`, i.minutes >= 1 && `${hours(i.minutes)} of work`, i.commits && plural(i.commits, 'commit')].filter(Boolean).join(', ') || 'Got started';
+  return [i.sessions && `${plural(i.sessions, 'session')}`, i.minutes >= 1 && `${span(i.minutes * 60000)} of work`, i.commits && plural(i.commits, 'commit')].filter(Boolean).join(', ') || 'Got started';
 }
 
 interface Speaker {
@@ -70,7 +68,10 @@ export class News {
       const agent = new Agent({ model: l.worker, tool: 'claude', project: l.color, scale: 1 }, `${l.key}/worker/claude`, this.held, (i * 0.37) % 1);
       this.scene.add(agent.root);
       const actor = new Actor(agent, this.nav);
-      if (placed) actor.place(seat);
+      // The first speaker is already at the lectern.
+      const first = this.speakers.length === 0;
+      if (placed) actor.place(first ? this.meeting.stageStation : seat);
+      else if (first) actor.walkTo(this.meeting.stageStation);
       this.speakers.push({ item, actor, seat });
     });
     this.phase = 'gather';
@@ -155,9 +156,11 @@ export class News {
     const key = item ? item.project : this.phase;
     if (key === this.drawn) return;
     this.drawn = key;
+    const own = new THREE.Color(item?.color ?? '#6a5a9c');
+    const shade = (light: number) => `#${own.clone().multiplyScalar(light).getHexString()}`;
     const back = g.createLinearGradient(0, 0, w, h);
-    back.addColorStop(0, '#1d2740');
-    back.addColorStop(1, '#3a2a4d');
+    back.addColorStop(0, shade(0.2));
+    back.addColorStop(1, shade(0.07));
     g.fillStyle = back;
     g.fillRect(0, 0, w, h);
     const font = (size: number, weight = 800) => (g.font = `${weight} ${size}px 'Nunito Variable', sans-serif`);
@@ -165,42 +168,54 @@ export class News {
       do font(size, weight);
       while (g.measureText(text).width > room && (size -= 4) > 20);
     };
+    const bright = `#${own.clone().lerp(new THREE.Color('#ffffff'), 0.25).getHexString()}`;
     g.textBaseline = 'alphabetic';
     if (item) {
-      g.fillStyle = item.color;
-      g.fillRect(0, 0, 22, h);
+      g.fillStyle = bright;
+      g.fillRect(0, h - 26, w, 26);
+      fit(item.name, 118, w - 110);
       g.fillStyle = '#fff6ea';
-      fit(item.name, 92, w - 130);
-      g.fillText(item.name, 72, 132);
-      const numbers: [string, string][] = [
-        [String(item.sessions), item.sessions === 1 ? 'session' : 'sessions'],
-        [hours(item.minutes), 'of work'],
-        [String(item.commits), item.commits === 1 ? 'commit' : 'commits'],
+      g.fillText(item.name, 56, 138);
+      // Three numbers, as large as they fit: this is read from the other end of the hall.
+      const whole = Math.max(1, Math.round(item.minutes));
+      const parts: [string, string][][] = [
+        [[String(item.sessions), item.sessions === 1 ? 'session' : 'sessions']],
+        whole < 60 ? [[String(whole), 'min of work']] : [[String(Math.floor(whole / 60)), 'h'], [String(whole % 60), 'min']],
+        [[String(item.commits), item.commits === 1 ? 'commit' : 'commits']],
       ];
-      numbers.forEach(([n, label], i) => {
-        const x = 72 + i * 345;
-        g.fillStyle = item.color;
-        font(92);
-        g.fillText(n, x, 292);
-        g.fillStyle = '#d3c8de';
-        font(38, 700);
-        g.fillText(label, x, 344);
-      });
+      const shown = parts.filter((_, i) => [item.sessions, item.minutes >= 1, item.commits][i]);
+      let size = 190;
+      const width = () => shown.reduce((sum, p) => sum + p.reduce((n, [a, b]) => n + (font(size), g.measureText(a).width) + (font(size * 0.28, 700), g.measureText(b).width) + size * 0.16, 0), 0) + (shown.length - 1) * 40;
+      while (width() > w - 112 && size > 60) size -= 4;
+      let x = 56;
+      for (const p of shown) {
+        for (const [n, unit] of p) {
+          font(size);
+          g.fillStyle = bright;
+          g.fillText(n, x, 346);
+          x += g.measureText(n).width + size * 0.05;
+          font(size * 0.28, 700);
+          g.fillStyle = '#e6dcee';
+          g.fillText(unit, x, 346);
+          x += g.measureText(unit).width + size * 0.11;
+        }
+        x += 40;
+      }
       g.fillStyle = '#fff6ea';
-      item.titles.slice(0, 3).forEach((t, i) => {
-        font(36, 600);
+      item.titles.slice(0, 2).forEach((t, i) => {
+        font(44, 650);
         let s = t;
-        while (g.measureText('· ' + s).width > w - 150 && s.length > 4) s = s.slice(0, -2);
-        g.fillText('· ' + (s === t ? t : s.trimEnd() + '…'), 72, 428 + i * 52);
+        while (g.measureText(s).width > w - 130 && s.length > 4) s = s.slice(0, -2);
+        g.fillText(s === t ? t : s.trimEnd() + '…', 56, 444 + i * 62);
       });
     } else {
       g.textAlign = 'center';
       g.fillStyle = '#fff6ea';
-      font(76);
-      g.fillText(this.phase === 'gather' ? 'What happened' : this.phase === 'done' ? 'That was all' : 'Agent Studio', w / 2, h / 2 - 6);
-      g.fillStyle = '#b9aecb';
-      font(38, 700);
-      g.fillText(this.phase === 'gather' && this.report ? `in the last ${span(this.report.until - this.report.since)}` : this.phase === 'done' ? 'Back to work' : 'Nothing new to tell', w / 2, h / 2 + 58);
+      font(116);
+      g.fillText(this.phase === 'gather' ? 'What happened' : this.phase === 'done' ? 'That was all' : 'Agent Studio', w / 2, h / 2 + 6);
+      g.fillStyle = '#d3c8de';
+      font(52, 700);
+      g.fillText(this.phase === 'gather' && this.report ? `in the last ${span(this.report.until - this.report.since)}` : this.phase === 'done' ? 'Back to work' : 'Nothing new to tell', w / 2, h / 2 + 88);
       g.textAlign = 'left';
     }
     this.texture.needsUpdate = true;

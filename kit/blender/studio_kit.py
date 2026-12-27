@@ -269,8 +269,11 @@ def blob(size, at=(0, 0, 0), m=None, rot=(0, 0, 0), power=3.0, detail=20, taper=
         return _add(bm, m, smooth=60, name="blob", weighted=False)
 
 
-def lathe(profile, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, smooth=35, scale=(1, 1, 1), cap=True):
-    """Turn a profile [(radius, height), ...] around the vertical axis: vases, pawns, lamps."""
+def lathe(profile, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, smooth=35, scale=(1, 1, 1), cap=True, bend=None):
+    """Turn a profile [(radius, height), ...] around the vertical axis: vases, pawns, lamps.
+
+    bend(x, y, z) -> (x, y, z) moves every point afterwards: a leaning tip, a dent.
+    """
     bm = bmesh.new()
     rings = []
     sides = _sides(sides, max(r for r, _ in profile))
@@ -295,6 +298,9 @@ def lathe(profile, at=(0, 0, 0), m=None, rot=(0, 0, 0), sides=28, smooth=35, sca
             bm.faces.new(list(reversed(rings[0])))
         if len(rings[-1]) > 1:
             bm.faces.new(rings[-1])
+    if bend:
+        for v in bm.verts:
+            v.co = Vector(bend(*v.co))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     with place(at, rot, scale):
         return _add(bm, m, smooth=smooth, name="lathe")

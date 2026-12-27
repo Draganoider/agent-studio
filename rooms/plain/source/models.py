@@ -243,11 +243,13 @@ def tree(stage):
         for s in (-1, 1):
             ball(0.12, (s * 0.12, 0, 0.68), green[0], scale=(1.1, 0.6, 0.3), rot=(0, s * -28, 0), detail=2)
         return
-    h = {2: 0.7, 3: 1.2, 4: 1.6, 5: 1.95}[stage]
+    # Broad rather than tall: the agent at the machine stands right behind it.
+    h = {2: 0.55, 3: 0.8, 4: 0.95, 5: 1.1}[stage]
     r = {2: 0.05, 3: 0.09, 4: 0.13, 5: 0.17}[stage]
     top = (0.12 * h, 0, 0.3 + h)
     tube([(0, 0, 0.25), (-0.08 * h, 0.03, 0.3 + h * 0.45), top], r, trunk, r2=r * 0.55, smooth_path=4)
     crowns = {2: [(0, 0, 0, 0.3)], 3: [(0, 0, 0, 0.5), (-0.4, 0.1, -0.25, 0.33)], 4: [(0, 0, 0.05, 0.62), (-0.58, 0.05, -0.3, 0.42), (0.5, -0.15, -0.28, 0.4)], 5: [(0, 0, 0.12, 0.78), (-0.72, 0.05, -0.3, 0.52), (0.66, -0.18, -0.26, 0.5), (0.1, -0.5, -0.4, 0.4), (0, 0.5, -0.3, 0.5)]}[stage]
+    crowns = [(x * 0.95, y * 0.95, z * 0.8, s * 0.82) for x, y, z, s in crowns]
     for i, (x, y, z, s) in enumerate(crowns):
         c = (top[0] + x, top[1] + y, top[2] + z)
         if i:
@@ -285,11 +287,13 @@ def worker():
         for x, y, z, r, s in ((-0.24, -0.27, 0.56, (12, 22, 25), 0.3), (0.02, -0.32, 0.6, (18, -8, -8), 0.34), (0.25, -0.24, 0.57, (10, -30, -30), 0.28), (-0.1, 0.0, 0.74, (-10, 25, 10), 0.32), (0.18, 0.06, 0.73, (0, -28, 0), 0.3), (0, 0.27, 0.62, (-25, 5, 0), 0.34)):
             rock((s, s * 0.8, s * 0.62), (x, y, z), HAIR, seed=x * 9 + 3, rough=0.08, rot=r, detail=2, base=False)
     with piece("body"):
-        blob((0.6, 0.5, 0.62), (0, 0, 0), JEANS, power=3.2, base=True, detail=24, taper=0.72, taper_y=0.78)
-        box((0.32, 0.05, 0.17), (0, -0.235, 0.2), JEANS_D, bevel=0.025, rot=(-7, 0, 0))
+        # A hoodie in the project's colour, so that agents of different projects can be told apart in the lounge.
+        blob((0.6, 0.5, 0.62), (0, 0, 0), PROJECT_D, power=3.2, base=True, detail=24, taper=0.72, taper_y=0.78)
+        ring(0.265, 0.045, (0, 0, 0.045), JEANS, flat=1.3, scale=(1, 0.84, 1), sides=22, tube_sides=8)
+        box((0.32, 0.05, 0.17), (0, -0.235, 0.2), PROJECT, bevel=0.025, rot=(-7, 0, 0))
         for s in (-1, 1):
             tube([(s * 0.07, -0.225, 0.52), (s * 0.075, -0.25, 0.38)], 0.016, CREAM, sides=8)
-        ring(0.21, 0.09, (0, 0.05, 0.55), JEANS_D, flat=0.8, scale=(1, 0.95, 1), rot=(8, 0, 0), sides=18, tube_sides=8)
+        ring(0.21, 0.09, (0, 0.05, 0.55), PROJECT, flat=0.8, scale=(1, 0.95, 1), rot=(8, 0, 0), sides=18, tube_sides=8)
         scarf(R=0.225, z=0.615, r=0.07, tail_y=-0.262)
     hands(SKIN)
     feet(SHOE)

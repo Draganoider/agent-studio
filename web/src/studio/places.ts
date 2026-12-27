@@ -207,13 +207,17 @@ export class Meeting extends Shared {
     r.screen.applyMatrix4(at.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(panel.pivot)).multiply(quad.matrix));
     r.builder.group.add(r.screen);
     r.put(m.podium!, -3.35, -0.95, 0.35);
-    [0.35, 1.8, 3.25].forEach((z, row) => {
-      for (const s of row === 2 ? [-0.62, 0.62] : [-1, 1]) {
-        const x = s * 1.45 + 0.55 * (row === 2 ? 0 : 1);
+    // Every second row is moved by half a seat, so that nobody sits behind another. The aisle stays free.
+    [0.3, 1.75, 3.2].forEach((z, row) => {
+      for (const s of [-1, 1]) {
+        const x = s * 1.6 + 0.35 + (row === 1 ? 0.55 : 0);
         r.put(m.meeting_bench!, x, z, Math.PI);
         for (const k of [-0.55, 0.55]) r.seats.push({ x: r.origin[0] + x + k, z: r.origin[1] + z, rot: Math.PI, animation: 'listen', seat: 0.46, user: null });
       }
     });
+    // The front row fills up first, from the aisle outwards.
+    const rowOf = (z: number) => Math.round(z / 1.45);
+    r.seats.sort((a, b) => rowOf(a.z) - rowOf(b.z) || Math.abs(a.x - r.origin[0] - 0.35) - Math.abs(b.x - r.origin[0] - 0.35));
     r.put(m.plant_big!, 4.6, -2.9, 1.2, 0.8);
     r.put(m.plant_tree!, -4.9, -2.9, 2.2, 0.85);
     r.put(m.plant_big!, -4.65, 2.7, 0.3, 0.75);
