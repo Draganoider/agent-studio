@@ -99,6 +99,7 @@ function build(save?: string): boolean {
 
 function check(): boolean {
   const folder = folderOf(target);
+  if (folder === join(publicRooms, 'hall')) fail('"hall" is the furniture of the hall itself, not a room of a project, so the rules for rooms do not fit it. Build it with "build" and look at it in the page.');
   const { findings, triangles, bytes } = checkRoom(folder);
   const order = { error: 0, warning: 1 };
   for (const f of findings.sort((a, b) => order[a.level] - order[b.level])) console.log(`${f.level === 'error' ? 'ERROR  ' : 'warning'}  ${f.where}\n         ${f.text}`);

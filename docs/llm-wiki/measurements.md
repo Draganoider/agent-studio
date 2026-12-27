@@ -20,6 +20,32 @@ screen (`?demo&more=18`):
 - The page draws about 60 pictures a second when the camera is still, and none while it is hidden
   (0 frames in 1.5 seconds, checked by counting).
 
+The owner's real hall, with ten finished rooms and 38 made-up sessions (60 agents), measured the same way:
+
+| View | Frames per second | Slowest 1% |
+|---|---|---|
+| Whole hall, evening | 313 | 5.2 ms |
+| Whole hall, day | 311 | 5.2 ms |
+| Inside a room, night | 320 | 5.1 ms |
+| Two rooms from close up | 300 | 23 ms (once; 5.5 ms in the run before) |
+
+With the normal limit switched on the page draws about 70 pictures a second here. The screen gets 4.3 million
+triangles in 471 draw calls when the shadows are drawn too.
+
+## How big a room is on the screen
+
+Width in pixels of the platform of a small room in the opening view, from the back of the hall to the front:
+
+| Screen | Two rings | Three rings |
+|---|---|---|
+| 2560x1440 | 319 to 424 | 214 to 319 |
+| 1920x1080 | 232 to 305 | 156 to 229 |
+| 1366x768 | 156 to 202 | 105 to 151 |
+
+The names and the shapes of the rooms are still readable in the smallest of these. What an agent does is not: for
+that you fly to the room. After a room moved across the whole hall, its agents walked for up to 28 seconds until
+the last of them was back at work.
+
 ## What a finished room costs
 
 The heaviest finished rooms (90,000 to 130,000 triangles and 4 to 7 MB each), every one with its own copy of
