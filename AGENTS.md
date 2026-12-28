@@ -34,7 +34,7 @@ GitHub, so design details do not go there.
 
 ## Conventions
 
-- Git is local only for now: there is no remote and no pull requests.
+- The repository on GitHub is private, and there are no pull requests. Push only when the user asks for it.
 - Commits: an imperative subject of at most 72 characters with no type prefix, and a body that
   says why when the diff does not. No attribution trailers.
 - Scratch work goes in `.scratch/<topic>/`, which git ignores.
