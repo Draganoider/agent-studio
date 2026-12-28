@@ -90,12 +90,59 @@ test('decor in the way of agents or over the edge is an error', () => {
   assert.ok(errors.some((t) => /names a model "ghost"/.test(t)));
 });
 
+test('something flat may lie under everybody, but not over the edge', () => {
+  const at = (place: [number, number]) =>
+    copy((folder, room) => {
+      cpSync(join(rooms, 'trains', 'models', 'track.glb'), join(folder, 'models', 'track.glb'));
+      room.decor = { work: [{ model: 'track', at: place, y: 0.004 }] };
+    }).filter((f) => f.where === 'room.json, decor.work');
+  assert.deepEqual(at([0, 0]), []);
+  assert.ok(at([5.4, 0]).some((f) => f.level === 'error' && /over the edge/.test(f.text)));
+});
+
+/** Moves a whole model up inside its file. */
+function raise(file: string, by: number) {
+  const b = readFileSync(file);
+  const end = 20 + b.readUInt32LE(12);
+  const json = JSON.parse(b.toString('utf8', 20, end)) as { scene?: number; scenes: { nodes: number[] }[]; nodes: { translation?: number[] }[] };
+  for (const n of json.scenes[json.scene ?? 0]!.nodes) {
+    const [x, y, z] = json.nodes[n]!.translation ?? [0, 0, 0];
+    json.nodes[n]!.translation = [x!, y! + by, z!];
+  }
+  const text = JSON.stringify(json);
+  const chunk = Buffer.from(text + ' '.repeat((4 - (Buffer.byteLength(text) % 4)) % 4));
+  const head = Buffer.from(b.subarray(0, 20));
+  head.writeUInt32LE(20 + chunk.length + b.length - end, 8);
+  head.writeUInt32LE(chunk.length, 12);
+  writeFileSync(file, Buffer.concat([head, chunk, b.subarray(end)]));
+}
+
+test('a model that hovers is a warning, unless every place lifts it on purpose', () => {
+  const hovers = (...ys: (number | undefined)[]) =>
+    copy((folder, room) => {
+      raise(join(folder, 'models', 'topiary.glb'), 0.5);
+      room.decor = { compact: ys.map((y, i) => ({ model: 'topiary', at: [i ? 2.2 : -2.4, -4.5], y })) };
+    }).some((f) => f.where === 'models/topiary.glb' && /hovers/.test(f.text));
+  assert.equal(hovers(undefined), true);
+  assert.equal(hovers(1.2, undefined), true);
+  assert.equal(hovers(1.2, 0.8), false);
+});
+
 /** Where the helper of each seat sits, as [x, z]. */
 const seatsOf = (plan: keyof typeof PLANS) =>
   PLANS[plan].helpers.map((h): [number, number] => {
     const r = (h.rot * Math.PI) / 180;
     return [h.at[0] + Math.sin(r) * 0.35, h.at[1] + Math.cos(r) * 0.35];
   });
+
+test('high decor on the little desk of a helper is a warning too', () => {
+  const [h] = PLANS.compact.helpers;
+  const r = (h!.rot * Math.PI) / 180;
+  const findings = copy((_, room) => {
+    room.decor = { compact: [{ model: 'topiary', at: [h!.at[0] - Math.sin(r) * 0.3, h!.at[1] - Math.cos(r) * 0.3], scale: 0.5 }] };
+  });
+  assert.ok(findings.some((f) => f.level === 'warning' && /stands on helper seat 1:/.test(f.text)));
+});
 
 test('high decor on any seat for helpers is a warning', () => {
   for (const plan of ['compact', 'show', 'work', 'work2'] as const) {

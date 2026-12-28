@@ -7,6 +7,9 @@ What changed in Agent Studio, newest first. The format follows
 
 ### Added
 
+- `kit.ts shot`: a night picture of the largest size, `clean=1` for pictures without text, and views of your own beside
+  `all`. `kit.ts list --public` leaves out the private rooms.
+- The check finds flat decor that hangs over the edge of the platform.
 - W, A, S and D move the camera, whatever language the keyboard is set to. After moving by hand the view stays
   where it is until you fly somewhere.
 - A settings page behind the gear at the top: when agents go to the lounge and how long they stay there, when
@@ -43,9 +46,16 @@ What changed in Agent Studio, newest first. The format follows
 
 ### Fixed
 
+- `kit.ts shot` takes a picture again when the page was not ready in time. If that fails too, it names the picture and
+  ends with an error, instead of saving a black one and calling it done.
+- The picture of a quiet room no longer catches the sheets halfway down, and the check no longer calls decor that
+  `room.json` lifts on purpose hovering.
+- Blender files of the kit no longer hold the name of a folder on the computer that made them.
+- The guides named the wrong side of a chair as the one that the viewer sees.
 - Agents who walk to another place in their own room stay on its platform. Up to four in ten such walks led down into
   the hall and around the outside.
 - The room kit's guides: the number of models, all kinds of effects, places for decor where no helper sits, what to do
   with the plain room's extra models, how to turn the camera, and `--out` for pictures of rooms that are not yours.
 - The kit's picture `size-3` shows the whole room. Its front was cut off.
-- `kit.ts free` and the check count every seat for helpers, not only the first six of each floor plan.
+- `kit.ts free` and the check count every seat for helpers with its little desk, not only the first six
+  seats of each floor plan.

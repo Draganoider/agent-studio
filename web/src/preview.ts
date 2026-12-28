@@ -2,7 +2,7 @@
  * Shows one room, its agents or a single model without the rest of the studio. The kit uses it.
  *
  * ?room=<id>  &show=room | agents | <model>  &size=1..3  &hour=0..24  &stage=1..5  &color=<hex>
- * &turn, &tilt, &distance, &x, &z set the camera, &quiet=1 covers the room, &empty=1 leaves agents out.
+ * &turn, &tilt, &distance, &x, &z set the camera, &quiet=1 covers the room, &clean=1 hides the text and the buttons, &empty=1 leaves agents out.
  */
 import '@fontsource-variable/nunito';
 import * as THREE from 'three';
@@ -60,6 +60,7 @@ const held = await loadHeld('/rooms/hall/models/');
 const agents: Agent[] = [];
 const info = document.getElementById('info')!;
 const bar = document.getElementById('bar')!;
+if (q.has('clean')) info.style.display = bar.style.display = 'none';
 let rig!: CameraRig;
 
 function addAgent(model: Model, helper: boolean, station: Station, tool: 'claude' | 'codex', y = PLATFORM_HEIGHT): Agent {
@@ -124,6 +125,8 @@ if (show === 'room') {
     });
   }
   Object.assign(window, { room });
+  // The sheets take a moment to come down, and a picture would catch them on the way.
+  if (q.has('quiet')) room.update(2, 0, effects);
   stage.onFrame.push((dt, t) => room.update(dt, t, effects));
   info.textContent = `${theme.name}\n${room.triangles.toLocaleString('en')} triangles`;
   start({ distance: size === 1 ? 31 : 48, x: size === 1 ? 0 : 7, z: size === 3 ? 5 : 0, y: 0.6, tilt: 0.86 });

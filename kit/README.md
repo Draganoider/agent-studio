@@ -29,7 +29,7 @@ or Edge for the pictures. Run from the repository's root:
 
 ```
 node kit/kit.ts new space-garden --name="Space garden"   a working copy of the plain room
-node kit/kit.ts build space-garden                       runs its Blender script (seconds)
+node kit/kit.ts build space-garden                       runs its Blender script (5 to 60 seconds)
 node kit/kit.ts check space-garden                       what is wrong, and how to fix it
 node kit/kit.ts shot space-garden                        pictures: the room, day, night, close, the hall
 node kit/kit.ts use space-garden my-project              gives it to a project in the running studio

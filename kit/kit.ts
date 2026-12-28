@@ -11,7 +11,7 @@
  *                                                      or a view of your own such as "show=desk&distance=5"
  *   node kit/kit.ts preview <room>                     opens the room in the browser
  *   node kit/kit.ts use <room> <project>               gives the room to a project of the running studio
- *   node kit/kit.ts list                               all rooms
+ *   node kit/kit.ts list [--public]                    all rooms, or without the private ones
  *   node kit/kit.ts functions                          writes guide/FUNCTIONS.md again, after the kit was changed
  *
  * <room> is a room's id, or a path to its folder.
@@ -40,7 +40,9 @@ function fail(text: string): never {
 
 function folderOf(room: string | undefined): string {
   if (!room) fail('Which room? Give its id or the path to its folder.');
-  for (const p of [join(privateRooms, room), join(publicRooms, room), resolve(room)]) if (existsSync(join(p, 'room.json')) || existsSync(join(p, 'source'))) return p;
+  const found = [join(privateRooms, room), join(publicRooms, room), resolve(room)].filter((p) => existsSync(join(p, 'room.json')) || existsSync(join(p, 'source')));
+  if (found[1] && found[0]!.startsWith(privateRooms) && found[1].startsWith(publicRooms)) console.error(`There are two rooms "${room}". This is the private one; for the other give its path: rooms/${room}`);
+  if (found[0]) return found[0];
   fail(`There is no room "${room}". Make it with: node kit/kit.ts new ${room}`);
 }
 
@@ -112,6 +114,7 @@ function check(): boolean {
 /** Serves the page and this room, without any session data. */
 async function serve(folder: string, port = 0): Promise<string> {
   if (!existsSync(join(paths.repo, 'dist', 'preview.html')) || newest(join(paths.repo, 'web')) > statSync(join(paths.repo, 'dist', 'preview.html')).mtimeMs) {
+    console.log('Building the page, because its source is newer…');
     const r = spawnSync(process.execPath, [join(paths.repo, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'], { cwd: paths.repo, stdio: 'inherit' });
     if (r.status !== 0) fail('The page could not be built. Run "npm install" in the studio first.');
   }
@@ -157,6 +160,7 @@ function sets(id: string, extra: string[], name = id): Record<string, [string, s
     sizes: [
       ['size-2', `${room}&size=2&stage=5&hour=13`],
       ['size-3', `${room}&size=3&stage=5&distance=54&z=7&hour=13`],
+      ['size-3-night', `${room}&size=3&stage=5&distance=54&z=7&hour=21`],
       ['quiet', `${room}&quiet=1&hour=13`],
     ],
     hall: [
@@ -173,7 +177,7 @@ async function shot() {
   const room = JSON.parse(readFileSync(join(folder, 'room.json'), 'utf8')) as { decor?: Record<string, { model: string }[]>; scatter?: { model: string }[]; name?: string };
   const extra = [...new Set([...Object.values(room.decor ?? {}).flat(), ...(room.scatter ?? [])].map((d) => d.model))];
   const all = sets(id, extra, room.name);
-  const wanted = rest.includes('all') ? Object.keys(all) : rest.length ? rest : ['room', 'night', 'close', 'agents', 'stages', 'hall'];
+  const wanted = !rest.length ? ['room', 'night', 'close', 'agents', 'stages', 'hall'] : rest.flatMap((w) => (w === 'all' ? Object.keys(all) : [w]));
   // Anything with a "=" in it is a view of the user's own: "show=desk&distance=5".
   wanted.filter((w) => w.includes('=')).forEach((w) => (all[w] = [[w.replace(/[^\w.-]+/g, '_'), `preview.html?room=${id}&${w}&color=${color()}&hour=13`]]));
   // One picture of a set can be taken alone: "size-2".
@@ -182,12 +186,15 @@ async function shot() {
   const out = resolve(options.get('out') ?? join(folder, 'shots'));
   mkdirSync(out, { recursive: true });
   const base = await serve(folder);
-  const list = wanted.flatMap((w) => all[w]!);
+  // A picture that two sets share is taken once.
+  const list = [...new Map(wanted.flatMap((w) => all[w]!)).entries()];
+  let failed = false;
   // A few pages at a time: each one draws as fast as it can.
   for (let i = 0; i < list.length; i += 4) {
     const pairs = list.slice(i, i + 4).flatMap(([name, query]) => [join(out, `${name}.png`), `${base}/${query}`]);
-    await new Promise<void>((done) => spawn(process.execPath, [join(paths.repo, 'scripts', 'shot.mjs'), ...pairs, `--size=${options.get('size') ?? '1600x900'}`], { stdio: 'inherit' }).on('exit', () => done()));
+    await new Promise<void>((done) => spawn(process.execPath, [join(paths.repo, 'scripts', 'shot.mjs'), ...pairs, `--size=${options.get('size') ?? '1600x900'}`], { stdio: 'inherit' }).on('exit', (code) => ((failed ||= code !== 0), done())));
   }
+  if (failed) fail('\nSome pictures failed, see above. Take those again by their names, best while the computer is less busy.');
   console.log(`\nLook at every picture in ${out}`);
   process.exit(0);
 }
@@ -219,6 +226,7 @@ function free() {
 
 function list() {
   for (const [what, root] of [['private', privateRooms], ['public', publicRooms]] as const) {
+    if (what === 'private' && options.has('public')) continue;
     for (const id of existsSync(root) ? readdirSync(root) : []) {
       const f = join(root, id, 'room.json');
       if (id !== 'hall' && existsSync(f)) console.log(`${what.padEnd(8)} ${id.padEnd(28)} ${(JSON.parse(readFileSync(f, 'utf8')) as { name: string }).name}`);

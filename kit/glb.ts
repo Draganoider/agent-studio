@@ -32,6 +32,8 @@ export interface Glb {
   max: Vec3;
   /** Middles of the squares of CELL metres that the model covers between ankle and head height. */
   footprint: [number, number][];
+  /** The same for what lies lower than the ankles, such as a rug. */
+  flat: [number, number][];
 }
 
 export const CELL = 0.1;
@@ -102,16 +104,17 @@ export function readGlb(path: string): Glb {
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   let total = 0;
   const covered = new Set<string>();
+  const lying = new Set<string>();
 
   const cover = (a: Vec3, b: Vec3, c: Vec3) => {
-    if (Math.max(a[1], b[1], c[1]) < LOW || Math.min(a[1], b[1], c[1]) > HIGH) return;
+    if (Math.min(a[1], b[1], c[1]) > HIGH) return;
     const steps = Math.min(60, Math.ceil(Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(a[0] - c[0], a[2] - c[2])) / (CELL * 0.7)) || 1);
     for (let i = 0; i <= steps; i++) {
       for (let j = 0; j <= steps - i; j++) {
         const u = i / steps;
         const v = j / steps;
         const at = (k: 0 | 1 | 2) => a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v;
-        if (at(1) >= LOW && at(1) <= HIGH) covered.add(`${Math.floor(at(0) / CELL)},${Math.floor(at(2) / CELL)}`);
+        if (at(1) <= HIGH) (at(1) >= LOW ? covered : lying).add(`${Math.floor(at(0) / CELL)},${Math.floor(at(2) / CELL)}`);
       }
     }
   };
@@ -157,5 +160,6 @@ export function readGlb(path: string): Glb {
     for (const c of n.children ?? []) visit(c, node.name, m);
   };
   for (const r of json.scenes?.[json.scene ?? 0]?.nodes ?? []) visit(r, null, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  return { bytes: file.length, nodes, materials, triangles: total, min, max, footprint: [...covered].map((k) => k.split(',').map((n) => (Number(n) + 0.5) * CELL) as [number, number]) };
+  const middles = (squares: Set<string>) => [...squares].map((k) => k.split(',').map((n) => (Number(n) + 0.5) * CELL) as [number, number]);
+  return { bytes: file.length, nodes, materials, triangles: total, min, max, footprint: middles(covered), flat: middles(lying) };
 }

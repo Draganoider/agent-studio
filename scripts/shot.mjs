@@ -126,11 +126,22 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const pairs = args.filter((a) => !a.startsWith('--'));
   const browser = await openBrowser({ width, height });
   let next = 0;
+  const failed = [];
   const work = async () => {
     for (let i = next; i < pairs.length; i = next) {
       next += 2;
-      const page = await browser.page(pairs[i + 1], { width, height });
-      await page.ready();
+      let page = await browser.page(pairs[i + 1], { width, height });
+      if (!(await page.ready(30_000))) {
+        // A busy computer can take that long, so it gets a second chance.
+        await page.close();
+        page = await browser.page(pairs[i + 1], { width, height });
+        if (!(await page.ready(30_000))) {
+          failed.push(pairs[i]);
+          console.log(pairs[i], 'FAILED, no picture taken\n  ' + page.logs.join('\n  '));
+          await page.close();
+          continue;
+        }
+      }
       await sleep(wait);
       if (js) {
         const r = await page.evaluate(js);
@@ -146,5 +157,5 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   await Promise.all([work(), work(), work()]);
   await browser.close();
   // Chrome's helper processes keep the pipe open for a while; nothing is left to wait for.
-  process.exit(0);
+  process.exit(failed.length ? 1 : 0);
 }

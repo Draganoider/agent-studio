@@ -41,8 +41,9 @@ where the cells of a bigger room meet.
 An eleventh builder came with only the `agent-studio-room` skill and the kit, and found places where the guides were wrong.
 One was worse than it looked. `kit.ts free` and the check counted only the first six helper seats of a plan, as if those
 were used most. The studio really gives a helper the free seat nearest to its worker's desk (`helperSeat` in
-`web/src/studio/director.ts`), so in `compact` the first helpers of desks 1 and 2 take seats 9 and 8. Both count every
-seat now, and 4 of the 12 rooms made before that turned out to have decor on one.
+`web/src/studio/director.ts`), so in `compact` the first helpers of desks 1 and 2 take seats 9 and 8. The little desk that
+grows beside a seat was not counted either. Both count every seat with its desk now, and most of the rooms made before
+that turned out to have decor on one.
 
 ## Costs
 

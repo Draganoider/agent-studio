@@ -12,7 +12,7 @@ All sizes in metres, angles in degrees. `m` is the material.
 - **`cyl(r, h, at=0, m=None, rot=0, r2=None, bevel=0.02, sides=24, seg=2, base=True, smooth=40)`**<br>
   A cylinder or cone standing on `at` (or centred on it when base=False). r2 = top radius. **`at` is the middle of its bottom**, or its middle with `base=False`.
 - **`ball(r, at=0, m=None, scale=(1, 1, 1), rot=0, detail=3, flat=False, squash=None)`**<br>
-  A sphere. scale makes it an egg, detail 1..4 sets the roundness, flat=True shows the facets. Small balls, cylinders, lathes and rings get less detail by themselves. squash=(bottom, top) flattens it: 0.5 cuts the lower half to half its height.
+  A sphere. scale makes it an egg, detail 1..4 sets the roundness, flat=True shows the facets. Small ones get less detail by themselves: at most 2 below a radius of 9 cm, 1 below 1.8 cm. squash=(bottom, top) flattens it: 0.5 cuts the lower half to half its height.
 - **`blob(size, at=0, m=None, rot=0, power=3.0, detail=20, taper=1.0, taper_y=None, base=False, bulge=0.0)`**<br>
   A soft rounded block ("super-ellipsoid"): power 2 is an egg, 3 to 4 a pillow, 8 nearly a box. Good for heads and bodies. taper scales the top, bulge widens the lower half. **`at` is its middle**, or the middle of its bottom with `base=True`.
 - **`lathe(profile, at=0, m=None, rot=0, sides=28, smooth=35, scale=(1, 1, 1), cap=True, bend=None)`**<br>
@@ -48,7 +48,7 @@ All sizes in metres, angles in degrees. `m` is the material.
 Used with `with`.
 
 - **`place(at=0, rot=0, scale=(1, 1, 1))`**<br>
-  Everything built inside the block is moved, rotated (degrees) and scaled together.
+  Everything built inside the block is moved, rotated (degrees) and scaled together. rot turns around x first, then y, then z. Nest two of them for another order.
 - **`to_viewer(x=0, y=0.2, by=24)`**<br>
   Turns what is built inside around the point (x, y), towards the viewer. For monitors.
 - **`node(name, at=0)`**<br>
@@ -95,6 +95,9 @@ Used inside `piece(...)`, except `hands` and `feet`, which make their own pieces
 
 One spot of a room with everything in it should stay below 150,000 triangles. When the check counts too many,
 look for many small parts: `seg=1`, `bevel=0` or fewer `sides` make them three to ten times cheaper.
+
+Small round things get fewer sides by themselves: at most 22 below a radius of 30 cm, 16 below 15 cm, 12 below
+7.5 cm and 8 below 3 cm. Pleats and petals made with `lathe` need more than that, so build those bigger.
 
 | Call | Triangles |
 |---|---|

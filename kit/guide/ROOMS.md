@@ -24,7 +24,7 @@ one metal, one light neutral. Check that the floor is clearly lighter or darker 
 Look at the rooms that exist and be different from them in the main colour, the floor and the outline of the prop:
 `node kit/kit.ts list` names them, and `node kit/kit.ts shot <other room> room --out=<folder>` takes a picture of one.
 Give `--out` for every room that is not yours, or the pictures land in that room's own folder. The names of private
-rooms tell what somebody works on, so they do not belong into a public room.
+rooms tell what somebody works on, so they do not belong into a public room: `list --public` leaves them out.
 
 Use original designs only. Nothing may be copied from an existing game, film or brand.
 
@@ -49,6 +49,7 @@ name under `workers` or `decor` in `room.json`. The check lists every model that
 ## 3. The models
 
 Every room has the same 15 models. Their exact sizes, parts and limits are in [`spec.json`](../spec.json).
+The check warns above 150,000 triangles in one spot and 10 MB for the whole room.
 How to build them is in [MODELS.md](MODELS.md).
 
 | Model | What it is for |
@@ -85,6 +86,8 @@ Everything else is **decor**: as many extra models as you like, named in `room.j
 }
 ```
 
+`name` is the name of the theme, for the list where the user chooses one. The label in the hall shows the project's name.
+
 | Field | Meaning |
 |---|---|
 | `floor.pattern` | `planks`, `checker`, `tiles`, `stone`, `grass`, `carpet`, `metal`, `blocks`, `concrete`, `sand`, `grid`, `dirt` |
@@ -97,7 +100,7 @@ Everything else is **decor**: as many extra models as you like, named in `room.j
 | `stages` | Commits at which the special place reaches stages 1 to 5. Projects have from 6 to a few thousand commits, so the steps grow. |
 | `decor` | Extra models for each floor plan, `any` for all of them. `y` lifts a model that hangs or stands on something. |
 | `workers` | More looks for the workers beside `worker`, for example `["worker_2", "worker_3"]`. Every session keeps the one it gets. Optional: one strong character is enough. |
-| `scatter` | Small things spread by chance over free floor: pebbles, grass, coins. Keep them under 0.1 high. |
+| `scatter` | Small things spread by chance over free floor: pebbles, grass, coins. Keep them under 0.1 high. `count` is for one cell, `scale` from the smallest to the biggest, and `edge` how many metres they keep from the edge of the platform. They may lie where agents walk or stand. |
 
 `project`, `project_dark` and `project_light` may be used in place of a colour: they become the colour that
 the user gave the project.
@@ -120,17 +123,22 @@ fits:
 
 | Plan | Free places `[x, z]` |
 |---|---|
-| `compact` | `[-2.4, -4.5]` behind (0.8 m), `[2.2, -4.5]` behind (0.8 m, less beside a wide prop), `[-4.7, 2.8]` left (1.4 m), `[0.7, 5.1]` in front, low (1.2 m) |
-| `show` | `[4.0, -2.3]` (2.9 m), `[-2.9, -3.8]` (1.2 m), `[-0.3, 4.5]` and `[3.1, 3.8]` low (1.3 m) |
-| `work` | `[-1.7, -4.1]` (2.1 m), `[1.7, -4.3]` (1.6 m), `[4.5, 0.6]` (1.8 m), `[0.3, 5.0]` low (1.7 m) |
-| `work2` | `[2.1, -3.6]` (2.3 m), `[-1.7, -4.2]` (1.8 m), `[4.5, 2.2]` (1.8 m), `[-4.6, 2.7]` (1.7 m) |
+| `compact` | `[-2.4, -4.5]` behind (0.8 m), `[2.2, -4.5]` behind (0.8 m, less beside a wide prop), `[-4.7, 2.8]` left (1.4 m), `[4.7, 0.3]` right (1.4 m), `[1.3, 5.0]` in front, low (1.0 m) |
+| `show` | `[4.0, -2.3]` (2.9 m), `[-3.0, -3.9]` (1.2 m), `[-3.3, 2.4]` and `[2.1, 3.0]` low (1.0 m) |
+| `work` | `[-1.6, -4.1]` (2.1 m), `[1.7, -4.3]` (1.6 m), `[-4.7, 2.8]` (1.4 m), `[3.6, 0.5]` low, or it hides the agent at the machine (1.4 m), `[0.8, 5.2]` low (1.2 m) |
+| `work2` | `[2.1, -3.6]` (2.3 m), `[-1.7, -4.2]` (1.8 m), `[4.5, -2.7]` (1.7 m), `[-4.6, 2.7]` (1.7 m), `[4.8, 2.0]` (1.3 m) |
 
-`node kit/kit.ts free <id>` lists the gaps that your own furniture leaves, with how wide each one is. It keeps the seats
-of the helpers free (`helpers` in `floor-plans.json`), because a helper may come to any of them: only flat things may
-lie there.
+Agents find their way around everything that stands, so decor in one of these places never blocks them. Do not put the same
+things into every plan: side by side in a large room they look like copies.
+
+`node kit/kit.ts free <id>` lists the gaps that your own furniture leaves, with how wide each one is, also those in the
+middle of the room. Keep the middle for flat things: agents cross it all the time, and decor there makes them go around. It keeps the seats
+and little desks of the helpers free (`helpers` in `floor-plans.json`), because a helper may come to any of them: only
+flat things may lie there.
 
 Flat things such as a rug, a painted circle or a puddle may lie under furniture and agents: give them `"y": 0.004`.
-They may be up to 7 m long. `scatter` keeps off them, and off everything that stands. A room's cells can be joined in
+They may be up to 7 m long and 5 cm high. They cover the dark line that runs along the edge, 0.6 m in from it, so keep them
+inside it. One big shape looks like a rug, a few small ones look like ground. `scatter` keeps off them, and off everything that stands. A room's cells can be joined in
 any direction, so the strip between two cells stays free of decor; `scatter` (tufts, crumbs, bones) does reach it.
 Put something with a `light` near the strip in `show` and `work`, or it is a dark gap at night.
 
@@ -145,7 +153,7 @@ the front of the room (z above 3) stays low, or it hides the agents.
    `node kit/kit.ts shot <id> "show=desk&distance=5"`, `"size=3&hour=21"`, `"x=-3&z=1&distance=9"`.
    `x` and `z` say where to look, `turn` from which side (0 the front, 1.57 the right, 3.14 the back), and `tilt` from
    how high (0 level with the floor, 1.57 straight above). A model alone fits into the picture by itself: leave
-   `distance` out for a tall one, which 5 would cut off. `"show=prop&turn=3.14&tilt=0.2"` shows a prop from behind.
+   `distance` out for a tall one, which 5 would cut off, and for several in a row. `"show=prop&turn=3.14&tilt=0.2"` shows a prop from behind.
 3. Write down what is worst, fix it, and look again. **Do this at least twice.** Ask yourself:
    - From the hall (`hall-day.png`): do I see at once what this room is about? Does it differ from its neighbours?
      They are the repository's own rooms here. Next to the user's rooms you see it in the studio, after step 7.
@@ -156,9 +164,15 @@ the front of the room (z above 3) stays low, or it hides the agents.
    - At night (`room-night.png`): is there warm light in the room? Is anything a white spot?
    - Stages (`stages.png`): is every stage clearly more than the one before?
    - Sizes 2 and 3 (`shot <id> sizes`): are there large empty floors? Add decor to those plans.
+   - `quiet.png`, a room without work for a week: does anything stick through the sheets over the furniture?
 
 Plain `shot` takes the pictures that show the whole room. While you model, `shot <id> models` is better: it shows every
-model alone. `shot <id> all` takes everything, and a name such as `size-2` or `models-prop` takes just that one.
+model alone. `shot <id> all` takes everything, and a name such as `size-2` or `models-prop` takes just that one. Your own
+views can follow in the same command. `all` takes two minutes or more on a busy computer, so give it time. When a picture
+fails, the command says so at the end: take that one again. If the studio's own page is out of date, `shot` builds it first.
+
+More for your own views: `play=type,ask` and `face=3.14` with `show=agents`, `quiet=1`, `stage=1` to `5`, and `clean=1`, which
+leaves out the text in the corner, for a picture to show around. The whole large room fits with `size=3&distance=54&z=7`.
 
 ## 7. Put it into the studio
 

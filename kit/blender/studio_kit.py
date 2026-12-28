@@ -96,7 +96,10 @@ VIEW = 24
 
 @contextmanager
 def place(at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
-    """Everything built inside the block is moved, rotated (degrees) and scaled together."""
+    """Everything built inside the block is moved, rotated (degrees) and scaled together.
+
+    rot turns around x first, then y, then z. Nest two of them for another order.
+    """
     _stack.append(_stack[-1] @ _matrix(at, rot, scale))
     try:
         yield
@@ -236,7 +239,7 @@ def cyl(r, h, at=(0, 0, 0), m=None, rot=(0, 0, 0), r2=None, bevel=0.02, sides=24
 def ball(r, at=(0, 0, 0), m=None, scale=(1, 1, 1), rot=(0, 0, 0), detail=3, flat=False, squash=None):
     """A sphere. scale makes it an egg, detail 1..4 sets the roundness, flat=True shows the facets.
 
-    Small balls, cylinders, lathes and rings get less detail by themselves.
+    Small ones get less detail by themselves: at most 2 below a radius of 9 cm, 1 below 1.8 cm.
 
     squash=(bottom, top) flattens it: 0.5 cuts the lower half to half its height.
     """
@@ -701,6 +704,13 @@ def build(folder):
         finish(n, folder)
     if BLEND:
         bpy.context.scene["about"] = "One collection per model. See kit/guide/MODELS.md, 'Modelling by hand'."
+        # Blender's file browser remembers a folder of this computer, and that would be shared with the file.
+        # The long name first, because Blender leaves the rest of the old one in the file.
+        for area in (a for screen in bpy.data.screens for a in screen.areas):
+            for space in area.spaces:
+                if space.type == "FILE_BROWSER" and space.params:
+                    for folder in (b"/" * 1000, b"//"):
+                        space.params.directory = folder
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND), compress=True)
         print(f"[kit] saved {BLEND}")
 

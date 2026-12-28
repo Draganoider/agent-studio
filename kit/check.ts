@@ -97,7 +97,10 @@ export function checkRoom(folder: string): CheckResult {
     else if (!SPEC.models[name]) {
       // Something flat may run through the whole room, like a rug or rails.
       const size: Vec3 = m.max[1]! - m.min[1]! <= 0.25 ? [7, 0.25, 7] : SPEC.decor.size;
-      checkModel(name, m, { required: false, nodes: [], about: '', ...SPEC.decor, size }, error, warning);
+      const places = Object.values(room.decor ?? {}).flatMap((l) => l ?? []).filter((d) => d.model === name);
+      // Whoever lifts a model with "y" in every place wants it to hang.
+      const lifted = places.length > 0 && places.every((d) => d.y) && !(room.scatter ?? []).some((s) => s.model === name);
+      checkModel(name, m, { required: false, nodes: [], about: '', ...SPEC.decor, size }, error, warning, lifted);
     }
   }
   for (const name of workers) {
@@ -153,7 +156,7 @@ function checkFile(room: RoomFile, error: Say, warning: Say) {
   for (const k of Object.keys(room.decor ?? {})) if (!PLAN_NAMES.includes(k)) error(at, `"decor.${k}" is not a floor plan. Use: ${PLAN_NAMES.join(', ')}.`);
 }
 
-function checkModel(name: string, m: Glb, spec: ModelSpec, error: Say, warning: Say) {
+function checkModel(name: string, m: Glb, spec: ModelSpec, error: Say, warning: Say, lifted = false) {
   const at = `models/${name}.glb`;
   const names = new Set(m.nodes.map((n) => n.name));
   for (const n of spec.nodes) {
@@ -179,7 +182,7 @@ function checkModel(name: string, m: Glb, spec: ModelSpec, error: Say, warning: 
   });
   const agent = spec === SPEC.models.worker || spec === SPEC.models.helper;
   if (m.min[1]! < -0.03) error(at, `It goes ${f(-m.min[1]!)} m into the floor. The floor is at height 0.`);
-  if (m.min[1]! > 0.05 && !agent) warning(at, `It hovers ${f(m.min[1]!)} m above the floor. Is that on purpose?`);
+  if (m.min[1]! > 0.05 && !agent && !lifted) warning(at, `It hovers ${f(m.min[1]!)} m above the floor. Is that on purpose?`);
   if (!agent && Math.abs((m.min[0]! + m.max[0]!) / 2) > 0.6) warning(at, `Its middle is ${f((m.min[0]! + m.max[0]!) / 2)} m beside its origin. Build around (0, 0, 0).`);
   if (m.triangles > spec.triangles) (m.triangles > spec.triangles * 1.6 ? error : warning)(at, `It has ${Math.round(m.triangles).toLocaleString('en')} triangles, and ${spec.triangles.toLocaleString('en')} are enough. Use fewer "sides" and a lower "detail" for small round things.`);
   const textures = m.materials.filter((x) => x.textured).length;
@@ -300,7 +303,12 @@ function floorOf(plan: CellPlanName, models: Map<string, Glb>) {
   if (p.machine) free.push(round('the place in front of the machine', p.machine, 0.3, 1.15, 0.35));
   if (p.sofa) free.push(round('the place in front of the sofa', p.sofa, 0, 0.9, 0.4));
   // A helper takes the free seat nearest to its worker's desk, so every seat of the plan is used.
-  const seats = p.helpers.map((h, i) => round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3));
+  // Its desk belongs to the seat: it grows out of the floor there.
+  const seats = p.helpers.map((h, i) => {
+    const seat = round(`helper seat ${i + 1}`, h, 0, 0.35, 0.3);
+    for (const c of footprint('', h, models.get('helper_desk'))?.cells ?? []) seat.cells.add(c);
+    return seat;
+  });
   return { fixed, free, seats };
 }
 
@@ -347,7 +355,8 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
     if (!m || !own) continue;
     const at = `room.json, decor.${plan}`;
     const name = `"${d.model}" at [${d.at.join(', ')}]`;
-    const cells = m.footprint.map(([x, z]) => toRoom(d, x, z));
+    // Something flat, such as a rug, stands nowhere, but it may not hang over the edge either.
+    const cells = (m.footprint.length ? m.footprint : m.flat).map(([x, z]) => toRoom(d, x, z));
     const outside = cells.filter(([x, z]) => !within(x, z, poly)).length / Math.max(1, cells.length);
     if (outside > 0.12) error(at, `${name} stands over the edge of the platform (${Math.round(outside * 100)}% of it). Move it towards the middle.`);
     else if (outside > 0.04) warning(at, `${name} lies over the glowing edge of the platform (${Math.round(outside * 100)}% of it). Move it a little towards the middle.`);
@@ -355,7 +364,7 @@ function checkPlan(plan: CellPlanName, room: RoomFile, models: Map<string, Glb>,
     if (d.y) continue;
     for (const o of [...fixed, ...decor]) if (o && shared(own, o) > 0.05) warning(at, `${name} stands inside ${o.name} (${f(shared(own, o))} m² of the same floor).`);
     // Rugs and floor lines are fine under a helper, so only things with some height count.
-    if (m.max[1]! - m.min[1]! > 0.12) for (const o of seats) if (shared(own, o) > 0.05) warning(at, `${name} stands on ${o.name}: a helper would sit in it.`);
+    if (m.max[1]! - m.min[1]! > 0.12) for (const o of seats) if (shared(own, o) > 0.05) warning(at, `${name} stands on ${o.name}: a helper or its desk would be inside it.`);
     for (const o of free) if (shared(own, o) > 0.02) error(at, `${name} blocks ${o.name}, so agents would walk into it.`);
     decor.push(own);
   }
