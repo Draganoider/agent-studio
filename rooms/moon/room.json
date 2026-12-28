@@ -1,0 +1,333 @@
+{
+  "name": "Moon Garden",
+  "about": "Moon rabbits in gardening suits grow flowers of light in a crater, and bulbs in pots help them. For anything about gardens, growing or quiet apps.",
+  "floor": {
+    "pattern": "dirt",
+    "colors": [
+      "#a49bc0",
+      "#b3aacd",
+      "#8f86ac"
+    ],
+    "scale": 1,
+    "gloss": 0,
+    "border": "#3a2f6b"
+  },
+  "side": "#2c2453",
+  "screen": "#a8f0d8",
+  "light": "#ffc795",
+  "effect": {
+    "kind": "glow",
+    "color": "#ffd98a"
+  },
+  "stages": [
+    1,
+    10,
+    50,
+    200,
+    1000
+  ],
+  "workers": [
+    "worker_2",
+    "worker_3"
+  ],
+  "decor": {
+    "compact": [
+      {
+        "model": "bell_lamp",
+        "at": [
+          -2.4,
+          -4.5
+        ],
+        "rot": 0,
+        "scale": 0.9
+      },
+      {
+        "model": "flag",
+        "at": [
+          2.25,
+          -4.5
+        ],
+        "rot": 0,
+        "scale": 0.95
+      },
+      {
+        "model": "glade",
+        "at": [
+          -4.75,
+          2.75
+        ],
+        "rot": 20,
+        "scale": 1
+      },
+      {
+        "model": "glade",
+        "at": [
+          4.8,
+          0.2
+        ],
+        "rot": -30,
+        "scale": 0.8
+      },
+      {
+        "model": "crater_big",
+        "at": [
+          -1.6,
+          3.7
+        ],
+        "rot": -22,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          -2.3,
+          -1.9
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "tracks",
+        "at": [
+          0.6,
+          1.7
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          1.4,
+          4.25
+        ],
+        "rot": 70,
+        "y": 0.004
+      }
+    ],
+    "show": [
+      {
+        "model": "rover",
+        "at": [
+          4.0,
+          -2.3
+        ],
+        "rot": -30,
+        "scale": 1.1
+      },
+      {
+        "model": "bell_lamp",
+        "at": [
+          -3.0,
+          -3.9
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "glade",
+        "at": [
+          -4.7,
+          3.2
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "crater_big",
+        "at": [
+          -1.5,
+          3.75
+        ],
+        "rot": -22,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          -2.7,
+          0.0
+        ],
+        "rot": 40,
+        "y": 0.004
+      },
+      {
+        "model": "tracks",
+        "at": [
+          1.9,
+          0.0
+        ],
+        "rot": 25,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          1.9,
+          4.1
+        ],
+        "rot": 70,
+        "y": 0.004
+      }
+    ],
+    "work": [
+      {
+        "model": "dome",
+        "at": [
+          -1.6,
+          -4.1
+        ],
+        "rot": 0,
+        "scale": 0.9
+      },
+      {
+        "model": "bell_lamp",
+        "at": [
+          1.7,
+          -4.4
+        ],
+        "rot": 0,
+        "scale": 0.9
+      },
+      {
+        "model": "glade",
+        "at": [
+          -4.7,
+          2.8
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "crater_big",
+        "at": [
+          0.9,
+          4.2
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          -4.4,
+          -0.9
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "tracks",
+        "at": [
+          -1.3,
+          1.3
+        ],
+        "rot": -20,
+        "y": 0.004
+      },
+      {
+        "model": "glade",
+        "at": [
+          4.7,
+          0.5
+        ],
+        "rot": -30,
+        "scale": 0.9
+      }
+    ],
+    "work2": [
+      {
+        "model": "rover",
+        "at": [
+          4.4,
+          -3.0
+        ],
+        "rot": -30,
+        "scale": 0.95
+      },
+      {
+        "model": "dome",
+        "at": [
+          2.1,
+          -3.6
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "bell_lamp",
+        "at": [
+          -1.7,
+          -4.3
+        ],
+        "rot": 0,
+        "scale": 0.9
+      },
+      {
+        "model": "crater_big",
+        "at": [
+          -2.7,
+          2.6
+        ],
+        "rot": 0,
+        "y": 0.004
+      },
+      {
+        "model": "crater_small",
+        "at": [
+          1.7,
+          4.0
+        ],
+        "rot": 40,
+        "y": 0.004
+      },
+      {
+        "model": "tracks",
+        "at": [
+          1.4,
+          0.4
+        ],
+        "rot": 60,
+        "y": 0.004
+      },
+      {
+        "model": "glade",
+        "at": [
+          -4.6,
+          3.0
+        ],
+        "rot": 0,
+        "scale": 1
+      },
+      {
+        "model": "flag",
+        "at": [
+          4.9,
+          2.1
+        ],
+        "rot": 180,
+        "scale": 0.85
+      }
+    ]
+  },
+  "scatter": [
+    {
+      "model": "pebble",
+      "count": 14,
+      "scale": [
+        0.5,
+        1.2
+      ],
+      "edge": 0.4
+    },
+    {
+      "model": "spark_sprout",
+      "count": 14,
+      "scale": [
+        0.8,
+        1.4
+      ],
+      "edge": 0.4
+    }
+  ]
+}

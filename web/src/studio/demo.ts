@@ -36,12 +36,12 @@ type Plan = [id: string, name: string, color: string, theme: string, cells: Cell
 const PROJECTS: Plan[] = [
   ['crown', 'Castle and Crown', '#7fb2ff', 'chess', [[1, 0]], 128, 'active'],
   ['boats', 'Paper Boats', '#ffb347', 'plain', [[-1, 0], [-2, 0]], 640, 'active'],
-  ['moon', 'Moon Garden', '#b48cff', 'plain', [[-1, 1]], 32, 'active'],
+  ['moon', 'Moon Garden', '#b48cff', 'moon', [[-1, 1]], 32, 'active'],
   ['trains', 'Tiny Trains', '#ff7a6b', 'trains', [[1, -1]], 210, 'active'],
-  ['reef', 'Pixel Reef', '#48d0c4', 'plain', [[2, 0], [1, 1]], 1400, 'active'],
-  ['owl', 'Owl Radio', '#ffd65c', 'plain', [[-1, 2]], 12, 'active'],
+  ['reef', 'Pixel Reef', '#48d0c4', 'reef', [[2, 0], [1, 1]], 1400, 'active'],
+  ['owl', 'Owl Radio', '#ffd65c', 'owl', [[-1, 2]], 12, 'active'],
   ['kite', 'Weather Kite', '#8fe07a', 'plain', [[2, -1]], 74, 'active'],
-  ['bakery', 'Bakery Bot', '#ff9ec4', 'plain', [[1, -2], [2, -2]], 340, 'active'],
+  ['bakery', 'Bakery Bot', '#ff9ec4', 'bakery', [[1, -2], [2, -2]], 340, 'active'],
   ['lantern', 'Lantern Maps', '#e8a35c', 'plain', [[-2, 1]], 55, 'quiet'],
   ['choir', 'Cloud Choir', '#9fb4c8', 'plain', [[-1, -1]], 18, 'active'],
   ['socks', 'Sock Finder', '#c98bff', 'plain', [[-2, 2]], 5, 'archived'],
@@ -85,29 +85,37 @@ export class DemoSource implements Source {
   private listeners: ((s: StudioState) => void)[] = [];
   private n = 0;
   private rnd: () => number;
+  private build: string;
+  /** Nothing changes by itself: for screenshots that can be compared. */
+  private still: boolean;
 
   constructor(
-    private build: string,
-    /** Nothing changes by itself: for screenshots that can be compared. */
-    private still = false,
+    build: string,
+    still = false,
     more = 0,
     /** Shows this room in the place of the chess room, for trying it out. */
     tryRoom: string | null = null,
     tryName: string | null = null,
     tryColor: string | null = null,
   ) {
+    this.build = build;
+    this.still = still;
     let seed = 20;
     this.rnd = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647);
     const now = Date.now();
-    this.projects = PROJECTS.map(([id, name, color, theme, cells, count, status]) => ({
+    // The room to try replaces the one that has it already, and brings that one's sessions along.
+    const twin = tryRoom && tryRoom !== 'plain' ? PROJECTS.find((p) => p[3] === tryRoom && p[0] !== 'crown') : undefined;
+    const titles = tryRoom && tryRoom !== 'chess' ? [...SESSIONS.filter((s) => s[0] === twin?.[0]).map((s) => s[2]), 'First steps', 'A better idea'] : [];
+    const own = SESSIONS.filter((s) => !twin || s[0] !== twin[0]).map((s): Seat => (s[0] === 'crown' && titles.length ? [s[0], s[1], titles.shift()!, s[3], s[4], s[5], s[6]] : s));
+    this.projects = PROJECTS.filter((p) => p !== twin).map(([id, name, color, theme, cells, count, status]) => ({
       id, theme: id === 'crown' && tryRoom ? tryRoom : theme, name: id === 'crown' && tryName ? tryName : name, color: id === 'crown' && tryColor ? `#${tryColor}` : color, themeVersion: '1', cells, pinned: id === 'crown', status, count, counts: 'commits', period: 'total',
       lastWorkAt: now - (status === 'active' ? 0 : status === 'quiet' ? 9 * DAY : 40 * DAY),
     }));
     const extra: Seat[] = Array.from({ length: more }, (_, i) => {
-      const p = PROJECTS[i % 10]!;
-      return [p[0], p[0], `Extra session ${i + 1}`, i % 3 ? 'claude' : 'codex', NEXT[i % 5]![0], (i * 7) % 50, i % 2] as Seat;
+      const p = this.projects[i % (twin ? 9 : 10)]!;
+      return [p.id, p.id, `Extra session ${i + 1}`, i % 3 ? 'claude' : 'codex', NEXT[i % 5]![0], (i * 7) % 50, i % 2] as Seat;
     });
-    this.sessions = [...SESSIONS, ...extra].map((s) => this.session(...s));
+    this.sessions = [...own, ...extra].map((s) => this.session(...s));
   }
 
   private session(project: string | null, folder: string, title: string, tool: Tool, activity: Activity, since: number, helpers: number): SessionState & { until: number } {
@@ -149,6 +157,10 @@ export class DemoSource implements Source {
         { id: 'plain', name: 'Plain', about: "The studio's own theme, for projects without a room of their own." },
         { id: 'chess', name: 'Royal chess hall', about: 'Kings in capes write the code, pawns help them.' },
         { id: 'trains', name: 'Tiny Trains', about: 'A model railway grown to life size, with moles at the engines.' },
+        { id: 'reef', name: 'Pixel Reef', about: 'Sea creatures build a small game around a shy giant octopus.' },
+        { id: 'moon', name: 'Moon Garden', about: 'Moon rabbits grow flowers of light around an old rocket.' },
+        { id: 'bakery', name: 'Bakery Bot', about: "Enamel robots in chef's hats bake, walking cupcakes help them." },
+        { id: 'owl', name: 'Owl Radio', about: 'Owls run a radio station at night, and fireflies help them.' },
       ],
       visitors: [...visitors].map(([name, sessions]) => ({ key: name, name, sessions })),
       ignored: this.ignored,

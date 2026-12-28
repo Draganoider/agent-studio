@@ -45,6 +45,13 @@ were used most. The studio really gives a helper the free seat nearest to its wo
 grows beside a seat was not counted either. Both count every seat with its desk now, and most of the rooms made before
 that turned out to have decor on one.
 
+Four more agents built `reef`, `moon`, `bakery` and `owl` at the same time from the guides alone, in 42 to 45 minutes each
+and with three to eight rounds of pictures. All four rooms passed the check without a warning, and nothing had to be sent
+back. What they found was mostly in the tool: on a busy computer `shot` saved black pictures and reported success. Their
+explanations were not always right. One wrote that a mirrored `sheet` turns inside out, but a test in Blender showed
+that the kit sorts the sides of curved and lying sheets by itself, and only a flat one that stands depends on the
+direction of `u` and `v`. Test such a report before it goes into a guide.
+
 ## Costs
 
 A finished room has 60,000 to 130,000 triangles and 3 to 5 MB of models, and is drawn with about 10 to 25

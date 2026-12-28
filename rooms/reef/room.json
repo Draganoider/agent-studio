@@ -1,0 +1,298 @@
+{
+  "name": "Pixel Reef",
+  "about": "Sea creatures build a small game around a shy giant octopus, and a coral garden grows with every commit. For games, water and anything about the sea.",
+  "floor": {
+    "pattern": "sand",
+    "colors": [
+      "#4fb0ac",
+      "#5cbdb6",
+      "#48a6a2"
+    ],
+    "scale": 1,
+    "gloss": 0.1,
+    "border": "#17596a"
+  },
+  "side": "#134655",
+  "screen": "#7ff5e0",
+  "light": "#ffd9a0",
+  "effect": {
+    "kind": "bubbles",
+    "color": "#d8fff8"
+  },
+  "workers": [
+    "worker_2",
+    "worker_3",
+    "worker_4"
+  ],
+  "decor": {
+    "compact": [
+      {
+        "model": "dune",
+        "at": [
+          0,
+          -3.3
+        ],
+        "y": 0.004
+      },
+      {
+        "model": "kelp",
+        "at": [
+          -2.4,
+          -4.5
+        ]
+      },
+      {
+        "model": "kelp",
+        "at": [
+          2.3,
+          -4.6
+        ],
+        "rot": 60,
+        "scale": 0.9
+      },
+      {
+        "model": "school",
+        "at": [
+          -2.7,
+          -3.75
+        ],
+        "y": 2.8,
+        "scale": 0.8
+      },
+      {
+        "model": "pearl_lamp",
+        "at": [
+          -4.75,
+          2.75
+        ],
+        "rot": 20
+      },
+      {
+        "model": "coral_rock",
+        "at": [
+          4.85,
+          0.3
+        ],
+        "rot": -30,
+        "scale": 0.8
+      },
+      {
+        "model": "castle",
+        "at": [
+          1.3,
+          5.0
+        ],
+        "rot": 10
+      }
+    ],
+    "show": [
+      {
+        "model": "dune",
+        "at": [
+          0.2,
+          -2.5
+        ],
+        "y": 0.004,
+        "scale": 1.2
+      },
+      {
+        "model": "dune",
+        "at": [
+          -0.4,
+          2.9
+        ],
+        "y": 0.004,
+        "scale": 0.72,
+        "rot": 25
+      },
+      {
+        "model": "kelp",
+        "at": [
+          -3.0,
+          -3.9
+        ],
+        "scale": 1.1
+      },
+      {
+        "model": "wreck",
+        "at": [
+          4.0,
+          -2.4
+        ],
+        "rot": -14
+      },
+      {
+        "model": "school",
+        "at": [
+          3.9,
+          -2.5
+        ],
+        "y": 2.9,
+        "rot": 40
+      },
+      {
+        "model": "pearl_lamp",
+        "at": [
+          -4.7,
+          3.3
+        ],
+        "rot": 20
+      },
+      {
+        "model": "castle",
+        "at": [
+          2.1,
+          3.0
+        ],
+        "rot": 10
+      }
+    ],
+    "work": [
+      {
+        "model": "dune",
+        "at": [
+          -1.3,
+          1.5
+        ],
+        "y": 0.004,
+        "scale": 1.0,
+        "rot": 35
+      },
+      {
+        "model": "dune",
+        "at": [
+          2.7,
+          -2.0
+        ],
+        "y": 0.004,
+        "scale": 0.75,
+        "rot": 200
+      },
+      {
+        "model": "arcade",
+        "at": [
+          -1.65,
+          -4.2
+        ],
+        "rot": 4,
+        "scale": 1.1
+      },
+      {
+        "model": "kelp",
+        "at": [
+          1.7,
+          -4.4
+        ]
+      },
+      {
+        "model": "pearl_lamp",
+        "at": [
+          -4.7,
+          2.8
+        ],
+        "rot": 20
+      },
+      {
+        "model": "coral_rock",
+        "at": [
+          3.7,
+          0.4
+        ],
+        "rot": -20,
+        "scale": 0.7
+      }
+    ],
+    "work2": [
+      {
+        "model": "dune",
+        "at": [
+          1.2,
+          0.9
+        ],
+        "y": 0.004,
+        "scale": 1.2,
+        "rot": 160
+      },
+      {
+        "model": "dune",
+        "at": [
+          -3.0,
+          -2.3
+        ],
+        "y": 0.004,
+        "scale": 0.85,
+        "rot": 70
+      },
+      {
+        "model": "arcade",
+        "at": [
+          2.1,
+          -3.8
+        ],
+        "rot": -20,
+        "scale": 1.15
+      },
+      {
+        "model": "kelp",
+        "at": [
+          -1.7,
+          -4.3
+        ],
+        "scale": 1.05
+      },
+      {
+        "model": "coral_rock",
+        "at": [
+          4.5,
+          -2.7
+        ],
+        "rot": -30
+      },
+      {
+        "model": "pearl_lamp",
+        "at": [
+          -4.7,
+          2.7
+        ],
+        "rot": 20
+      },
+      {
+        "model": "castle",
+        "at": [
+          4.7,
+          2.0
+        ],
+        "rot": -20
+      }
+    ]
+  },
+  "scatter": [
+    {
+      "model": "shell",
+      "count": 5,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "edge": 0.5
+    },
+    {
+      "model": "star",
+      "count": 3,
+      "scale": [
+        0.7,
+        1.1
+      ],
+      "edge": 0.5
+    },
+    {
+      "model": "grass",
+      "count": 12,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "edge": 0.4
+    }
+  ]
+}

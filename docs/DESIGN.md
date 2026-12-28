@@ -250,11 +250,17 @@ Sizes and the skeleton come before the models, because changing them later means
 
 ## Before it goes public
 
+Done:
+
 - A demo mode with made-up projects, for screenshots, testing and an online demo.
 - Hiding or renaming a project, so the screen can be shared.
 - An MIT license, and only art we made or may redistribute.
-- One command to start it, and a final name. `agent-studio` was free on npm on 2026-12-27, but
-  several GitHub projects already use it.
+- One command to start it.
+
+Open:
+
+- A final name. `agent-studio` was free on npm on 2026-12-27, but several GitHub projects already use it.
+- A first try on macOS and on Linux.
 
 ## Guesses made while building the first version
 

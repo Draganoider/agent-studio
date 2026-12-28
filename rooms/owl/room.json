@@ -1,0 +1,62 @@
+{
+  "name": "Owl Radio",
+  "about": "A night-time radio station in a forest clearing: owls present the show and fireflies help them. For anything about sound, radio, podcasts or the night.",
+  "floor": {
+    "pattern": "grass",
+    "colors": ["#38573a", "#40603e", "#2d4830"],
+    "scale": 1,
+    "gloss": 0,
+    "border": "#3d2b26"
+  },
+  "side": "#3d2b26",
+  "screen": "#ffc766",
+  "light": "#ffb85c",
+  "effect": {
+    "kind": "glow",
+    "color": "#ffd65c"
+  },
+  "stages": [1, 10, 50, 200, 1000],
+  "workers": ["worker_2", "worker_3"],
+  "decor": {
+    "compact": [
+      { "model": "spruce", "at": [-2.55, -4.35], "rot": 0, "scale": 0.72 },
+      { "model": "spruce", "at": [2.45, -4.4], "rot": 160, "scale": 0.66 },
+      { "model": "lamp_post", "at": [-4.75, 3.0], "rot": -50, "scale": 0.95 },
+      { "model": "stump", "at": [4.75, 0.3], "rot": 0, "scale": 0.8 },
+      { "model": "slices", "at": [0.1, 4.75], "rot": -65, "y": 0.004 },
+      { "model": "slices", "at": [0.35, 1.6], "rot": 80, "y": 0.004 },
+      { "model": "slices", "at": [0.3, -0.9], "rot": 100, "y": 0.004 }
+    ],
+    "show": [
+      { "model": "pond", "at": [4, -2.3], "rot": 0, "scale": 1.05 },
+      { "model": "spruce", "at": [-3, -3.9], "rot": 0, "scale": 0.9 },
+      { "model": "lamp_post", "at": [-4.8, 3.1], "rot": -50, "scale": 1 },
+      { "model": "slices", "at": [-0.45, 4.4], "rot": 78, "y": 0.004 },
+      { "model": "slices", "at": [-0.15, 2.55], "rot": 80, "y": 0.004 },
+      { "model": "slices", "at": [0.2, 0.3], "rot": 82, "y": 0.004 }
+    ],
+    "work": [
+      { "model": "mast", "at": [-1.6, -4.1], "rot": 0, "scale": 1 },
+      { "model": "spruce", "at": [1.7, -4.4], "rot": 0, "scale": 0.9 },
+      { "model": "lamp_post", "at": [-4.9, 2.9], "rot": 0, "scale": 0.95 },
+      { "model": "stump", "at": [3.6, 0.5], "rot": 0, "scale": 0.9 },
+      { "model": "slices", "at": [0.6, 4.7], "rot": 88, "y": 0.004 },
+      { "model": "slices", "at": [-0.2, 1.7], "rot": 125, "y": 0.004 },
+      { "model": "slices", "at": [-1.5, -1.3], "rot": 100, "y": 0.004 }
+    ],
+    "work2": [
+      { "model": "spruce", "at": [2.1, -3.7], "rot": 0, "scale": 1.1 },
+      { "model": "toadstools", "at": [-1.7, -4.2], "rot": 0, "scale": 1.1 },
+      { "model": "lamp_post", "at": [-4.75, 2.8], "rot": -40, "scale": 1 },
+      { "model": "stump", "at": [4.5, -2.7], "rot": 0, "scale": 1 },
+      { "model": "slices", "at": [0.95, 4.4], "rot": 95, "y": 0.004 },
+      { "model": "slices", "at": [0.9, 1.3], "rot": 88, "y": 0.004 },
+      { "model": "slices", "at": [1.35, -1.9], "rot": 84, "y": 0.004 }
+    ]
+  },
+  "scatter": [
+    { "model": "fern", "count": 22, "scale": [0.8, 1.5], "edge": 0.3 },
+    { "model": "glimmer", "count": 14, "scale": [0.8, 1.4], "edge": 0.4 },
+    { "model": "pebble", "count": 8, "scale": [0.6, 1.2], "edge": 0.4 }
+  ]
+}

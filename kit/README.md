@@ -20,7 +20,7 @@ folder with one settings file, the models (GLB files) and the Blender script tha
 | [`spec.json`](spec.json) | The exact sizes, part names and limits. The check reads the same file. |
 | [`floor-plans.json`](floor-plans.json) | Where everything stands, for each size of room. |
 | [`../rooms/chess/`](../rooms/chess/) | A finished room with its script. Read it before you write yours. |
-| [`../rooms/trains/`](../rooms/trains/) | Another one, made with nothing but this kit. |
+| [`../rooms/`](../rooms/) | Five more, made with nothing but this kit: `trains`, `reef`, `moon`, `bakery` and `owl`. |
 
 ## Quick start
 

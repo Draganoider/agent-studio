@@ -92,4 +92,8 @@ Parameters for the address, for looking at one thing:
 graphics card. It pauses the page first: a page that draws as fast as it can leaves the browser no time,
 and one picture took 12 to 28 seconds instead of 3.
 
+`node scripts/film.mjs out.webp "<address>" --from="x=17&z=-2&distance=36&tilt=0.68"` records a moving picture, such as the
+one at the top of the README (needs ffmpeg). It draws and saves one picture after the other, so it runs smoothly on any
+computer. Keep the camera still: with a moving one the file was three times as big and looked blocky.
+
 `npm run test:page` drives the whole page against made-up sessions (about a minute).
