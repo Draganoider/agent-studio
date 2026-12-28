@@ -72,6 +72,9 @@ export interface FolderInfo {
   sessions: number;
 }
 
+/** What happens when the user signs in to Windows: nothing, the studio starts, or it starts and opens the page. */
+export type Startup = 'off' | 'quiet' | 'page';
+
 export interface StudioState {
   /** Build of the page the server delivers; the page reloads when it changes. */
   build: string;
@@ -83,6 +86,8 @@ export interface StudioState {
   visitors: FolderInfo[];
   ignored: string[];
   options: Options;
+  /** Null where the studio cannot start by itself. */
+  startup: Startup | null;
   /** Why nothing can be shown, in words for the user. */
   problem?: string;
 }
@@ -103,7 +108,7 @@ export interface Report {
   items: ReportItem[];
 }
 
-/** Changes the page may ask for. They only touch the app's own settings. */
+/** Changes the page may ask for. They only touch the app's own settings, and `startup` the shortcut that starts it. */
 export type StudioAction =
   /** Changes nothing: may this folder get a room? */
   | { type: 'check'; path: string }
@@ -114,7 +119,8 @@ export type StudioAction =
   | { type: 'remove'; id: string }
   | { type: 'ignore'; key?: string; path?: string }
   | { type: 'unignore'; path: string }
-  | { type: 'options'; options: Partial<Options> };
+  | { type: 'options'; options: Partial<Options> }
+  | { type: 'startup'; startup: Startup };
 
 export interface ActionResult {
   ok: boolean;

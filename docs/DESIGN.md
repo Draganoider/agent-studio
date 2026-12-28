@@ -198,7 +198,8 @@ the activity lasts. Short ones are shown at the desk.
   limits, so you cannot get lost or look from under the floor.
 - **Settings page:** opens from the gear in the top strip and holds the times that are a matter of taste: when
   agents go to the lounge and how long they stay, when rooms go quiet and to the shelf, and when there is a
-  meeting. A change counts at once. The times named in this document are the standard ones.
+  meeting. A change counts at once. The times named in this document are the standard ones. On Windows it also
+  decides whether the studio starts when the user signs in, and whether it opens the page then.
 
 ## Look
 

@@ -165,6 +165,7 @@ export class DemoSource implements Source {
       visitors: [...visitors].map(([name, sessions]) => ({ key: name, name, sessions })),
       ignored: this.ignored,
       options: this.options,
+      startup: null,
     });
   }
 

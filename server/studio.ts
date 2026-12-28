@@ -15,6 +15,7 @@ import type { Paths } from './paths.ts';
 import { realProcesses, type Processes } from './processes.ts';
 import type { RawSession } from './session.ts';
 import { isCells, isColor, isCounts, isId, isPeriod, SettingsFile, type Project } from './settings.ts';
+import { StartupLink } from './startup.ts';
 import { readThemes, type Theme } from './themes.ts';
 
 const DAY = 86_400_000;
@@ -51,12 +52,14 @@ export class StudioServer {
   private stopped = false;
 
   private paths: Paths;
+  private startup: StartupLink;
   private options: { extraRooms?: Record<string, string>; processes?: Processes; now?: () => number };
 
   constructor(paths: Paths, options: { extraRooms?: Record<string, string>; processes?: Processes; now?: () => number } = {}) {
     this.paths = paths;
     this.options = options;
     this.settings = new SettingsFile(paths.data);
+    this.startup = new StartupLink(paths.startup, paths.repo);
     this.ignored = new Ignored(() => this.settings.value.ignored);
     this.claude = new ClaudeReader(paths.claude, this.ignored, options.processes ?? realProcesses);
     this.codex = new CodexReader(paths.codex, this.ignored, () => homeAfter(this.settings.value.options));
@@ -284,6 +287,7 @@ export class StudioServer {
       visitors: [...visitors.values()],
       ignored: this.settings.value.ignored,
       options,
+      startup: this.startup.value,
       ...(this.settings.broken && { problem: `Nothing is shown, because the settings file cannot be read. Repair it: ${this.settings.path}` }),
     };
   }
@@ -319,6 +323,11 @@ export class StudioServer {
       const found = this.newFolder(a);
       return 'error' in found ? { ok: false, error: found.error } : { ok: true };
     }
+    if (a.type === 'startup') {
+      const done = await this.startup.set(a.startup);
+      await this.refresh();
+      return done;
+    }
     const result = await this.change(a);
     if (result.ok) {
       this.settings.save();
@@ -348,7 +357,7 @@ export class StudioServer {
     return { path };
   }
 
-  private async change(a: Exclude<StudioAction, { type: 'check' }>): Promise<ActionResult> {
+  private async change(a: Exclude<StudioAction, { type: 'check' | 'startup' }>): Promise<ActionResult> {
     const s = this.settings.value;
     const no = (error: string): ActionResult => ({ ok: false, error });
     if (a.type === 'add') {

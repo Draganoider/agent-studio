@@ -204,7 +204,7 @@ h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 800; 
 .setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .setting label { font-weight: 700; }
 .setting .hint { grid-column: 1 / -1; margin: 0; }
-.setting select { color-scheme: dark; width: 150px; padding: 7px 10px; border: 1px solid #ffffff2a; border-radius: 10px; background: #1f1925; font-weight: 700; cursor: pointer; }
+.setting select { color-scheme: dark; width: 172px; padding: 7px 10px; border: 1px solid #ffffff2a; border-radius: 10px; background: #1f1925; font-weight: 700; cursor: pointer; }
 .settings button:disabled { opacity: 0.45; cursor: default; }
 
 /* what happened while you were away */

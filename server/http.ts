@@ -16,6 +16,8 @@ export interface ServerOptions {
   /** Only files, no sessions: for looking at rooms. */
   filesOnly?: boolean;
   processes?: Processes;
+  /** Ends the program, for `npm stop`. */
+  stop?: () => void;
 }
 
 const MAX_BODY = 32 * 1024;
@@ -118,6 +120,10 @@ export function createStudioServer(options: ServerOptions): Server {
       const result = await studio.act(action);
       // A refusal is an answer, not a broken request: the page shows its words.
       return sendJson(res, result);
+    }
+    if (url.pathname === '/api/stop' && req.method === 'POST' && options.stop) {
+      res.on('finish', options.stop);
+      return sendJson(res, { ok: true });
     }
     res.writeHead(404).end();
   }

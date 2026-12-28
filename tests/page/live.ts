@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { encoded } from '../../server/folders.ts';
@@ -69,7 +69,7 @@ async function startServer() {
   server = spawn(process.execPath, ['server/index.ts'], {
     cwd: REPO,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, AGENT_STUDIO_PORT: String(PORT), AGENT_STUDIO_HOME: join(root, 'studio'), CLAUDE_CONFIG_DIR: join(root, 'claude'), CODEX_HOME: join(root, 'codex') },
+    env: { ...process.env, AGENT_STUDIO_PORT: String(PORT), AGENT_STUDIO_HOME: join(root, 'studio'), CLAUDE_CONFIG_DIR: join(root, 'claude'), CODEX_HOME: join(root, 'codex'), APPDATA: join(root, 'windows') },
   });
   let text = '';
   server.stdout!.on('data', (d) => (text += d));
@@ -331,6 +331,16 @@ try {
     await js(`document.querySelector('.settings .actions button').click()`);
     await until('the standard is back', `studio.state.options.loungeFor === 60 && document.querySelector('.settings select[name=loungeFor]').value === '60'`);
     await until('the agent goes home', `${who}.resting === 'away' && !${who}.actor`, 5);
+    if (process.platform === 'win32') {
+      const link = join(root, 'windows', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Agent Studio.lnk');
+      await choose('startup', 'quiet');
+      await until('the studio starts with Windows', `studio.state.startup === 'quiet' && !document.querySelector('.settings select[name=startup]').disabled`, 25);
+      assert.ok(existsSync(link));
+      await page.shot(join(SHOTS, '5-settings-startup.png'));
+      await choose('startup', 'off');
+      await until('and no longer', `studio.state.startup === 'off'`);
+      assert.ok(!existsSync(link));
+    }
     await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
     await until('Esc closes it', `!document.querySelector('.settings.on')`);
     c.end();

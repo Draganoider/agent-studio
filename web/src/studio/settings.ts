@@ -1,6 +1,6 @@
-/** The settings page: how long agents rest, when rooms are packed away, and when there is a meeting. */
+/** The settings page: how long agents rest, when rooms are packed away, when there is a meeting, and whether the studio starts with Windows. */
 import { CHOICES, STANDARD, type Options } from '../../../shared/options.ts';
-import type { ActionResult } from '../../../shared/types.ts';
+import type { ActionResult, Startup } from '../../../shared/types.ts';
 import { el, plural } from './words.ts';
 
 interface Row {
@@ -35,23 +35,37 @@ const PARTS: { title: string; rows: Row[] }[] = [
   },
 ];
 
+const STARTS: [Startup, string][] = [['off', 'Do nothing'], ['quiet', 'Start the studio'], ['page', 'Start and open it']];
+
 export class SettingsPage {
   isOpen = false;
   private fields = new Map<keyof Options, HTMLSelectElement>();
   private error = el('p.error', { role: 'alert', hidden: true });
   private standard = el('button', { type: 'button', onclick: () => void this.send(STANDARD) }, 'Back to the standard times');
   private options = STANDARD;
+  private startup: Startup | null = null;
+  private start = el('select', { id: 'setting-startup', name: 'startup', 'aria-describedby': 'setting-startup-hint' }, ...STARTS.map(([value, words]) => el('option', { value }, words)));
+  private starting = el(
+    'section',
+    { hidden: true },
+    el('h3', {}, 'This computer'),
+    el('div.setting', {}, el('label', { htmlFor: 'setting-startup' }, 'When you sign in to Windows'), this.start, el('p.hint', { id: 'setting-startup-hint' }, 'It then runs without a window. “npm stop” in its folder ends it.')),
+  );
   private box = el(
     'div.box',
     { tabIndex: -1 },
     el('h2', {}, 'Settings'),
-    el('div.scroll', {}, ...PARTS.map((p) => el('section', {}, el('h3', {}, p.title), ...p.rows.map((r) => this.row(r))))),
+    el('div.scroll', {}, ...PARTS.map((p) => el('section', {}, el('h3', {}, p.title), ...p.rows.map((r) => this.row(r)))), this.starting),
     el('div.foot', {}, this.error, el('div.actions', {}, this.standard)),
     el('button.close', { type: 'button', ariaLabel: 'Close the settings', onclick: () => this.close() }, '×'),
   );
   readonly root = el('div.settings', { role: 'dialog', ariaLabel: 'Settings' }, this.box);
 
-  constructor(private save: (o: Partial<Options>) => Promise<ActionResult>) {
+  constructor(
+    private save: (o: Partial<Options>) => Promise<ActionResult>,
+    private saveStartup: (s: Startup) => Promise<ActionResult>,
+  ) {
+    this.start.addEventListener('change', () => void this.sendStartup(this.start.value as Startup));
     this.root.addEventListener('pointerdown', (e) => {
       if (e.target === this.root) this.close();
     });
@@ -71,8 +85,12 @@ export class SettingsPage {
   }
 
   /** Shows what is saved. An open list is left alone as long as its value is still right. */
-  update(options: Options) {
+  update(options: Options, startup: Startup | null) {
     this.options = options;
+    this.startup = startup;
+    this.starting.hidden = !startup;
+    // While Windows writes the shortcut, the old answer must not jump back into the list.
+    if (startup && !this.start.disabled) this.start.value = startup;
     for (const [name, field] of this.fields) {
       const value = String(options[name]);
       if (field.value === value) continue;
@@ -97,7 +115,15 @@ export class SettingsPage {
     const r = await this.save(changes);
     this.say(r.ok ? '' : (r.error ?? 'That did not work.'));
     // What was refused must not stay in the list as if it was saved.
-    if (!r.ok) this.update(this.options);
+    if (!r.ok) this.update(this.options, this.startup);
+  }
+
+  private async sendStartup(value: Startup) {
+    this.start.disabled = true;
+    const r = await this.saveStartup(value);
+    this.start.disabled = false;
+    this.say(r.ok ? '' : (r.error ?? 'That did not work.'));
+    this.update(this.options, r.ok ? value : this.startup);
   }
 
   private say(text: string) {

@@ -62,7 +62,10 @@ export class Ui {
   private shape = 0;
   private message = '';
   mapOpen = false;
-  readonly settings = new SettingsPage((options) => this.hooks.act({ type: 'options', options }));
+  readonly settings = new SettingsPage(
+    (options) => this.hooks.act({ type: 'options', options }),
+    (startup) => this.hooks.act({ type: 'startup', startup }),
+  );
 
   /** Whether a page lies over the whole studio. */
   get covers(): boolean {
@@ -95,7 +98,7 @@ export class Ui {
     this.showSmall();
     this.showPanel();
     this.hello.classList.toggle('on', !state.projects.length);
-    this.settings.update(state.options);
+    this.settings.update(state.options, state.startup);
     if (this.mapOpen) this.showMap();
   }
 

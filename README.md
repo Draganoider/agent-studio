@@ -78,7 +78,10 @@ give a folder a room, or to ignore it.
 | Click a room or an agent | Fly there and see what is going on |
 | Esc | See everything again |
 | Map | Add, move, resize, rename, pin, archive or remove rooms |
-| Gear | How long agents rest, when rooms are packed away, when there is a meeting |
+| Gear | How long agents rest, when rooms are packed away, when there is a meeting, and whether the studio starts with Windows |
+
+To have it always there, open the gear and choose what happens "When you sign in to Windows". The studio then runs without a
+window, and `npm stop` ends it. This works only on Windows so far.
 
 `AGENT_STUDIO_PORT` sets another port. Your projects, settings and own rooms are kept in `~/.agent-studio`, outside
 this repository.
