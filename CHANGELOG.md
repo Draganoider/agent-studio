@@ -5,6 +5,13 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A room that was made for a project puts itself into the studio. `kit.ts use <room> <project folder>` adds a project that the
+  studio does not know yet, with a name, a free colour and the nearest free spot, and the open page shows it with its theme
+  at once. Before, only a project that had been added by hand could get a room. It also works while the studio is off.
+- `kit.ts shot` says so when no project has the room yet.
+
 ## [0.1.1] - 2026-12-27
 
 Getting it and starting it is a download and a double-click now.

@@ -1,5 +1,6 @@
 /** Everything flat on top of the scene: the strip, the maps, the panel and the tooltip. */
 import { cellKey, ringOf, type Cell } from '../../../shared/hex.ts';
+import { freeColor, nice, PALETTE } from '../../../shared/newroom.ts';
 import { homeAfter } from '../../../shared/options.ts';
 import type { Counts, Period, ProjectState, SessionState, StudioAction, StudioState } from '../../../shared/types.ts';
 import type { ActionResult } from '../../../shared/types.ts';
@@ -7,8 +8,6 @@ import { freeCells, shapes, suggest } from '../../../shared/place.ts';
 import { honeycomb, type MapRoom } from './map.ts';
 import { SettingsPage } from './settings.ts';
 import { DOING, el, fill, plural, span, svg } from './words.ts';
-
-export const PALETTE = ['#7fb2ff', '#48d0c4', '#8fe07a', '#ffd65c', '#ffb347', '#ff7a6b', '#ff9ec4', '#b48cff', '#c0c8d8'];
 
 export interface UiHooks {
   flyTo(id: string): void;
@@ -282,9 +281,8 @@ export class Ui {
 
   private add(name: string, key?: string, path?: string) {
     const free = freeCells(this.state!.projects, this.rings(1));
-    const used = new Set(this.state!.projects.map((p) => p.color));
     this.open({
-      id: null, key, path, name, color: PALETTE.find((c) => !used.has(c)) ?? PALETTE[this.state!.projects.length % PALETTE.length]!, theme: 'plain',
+      id: null, key, path, name, color: freeColor(this.state!.projects), theme: 'plain',
       cells: suggest(1, free) ?? [], counts: 'commits', period: 'total', original: [],
     });
   }
@@ -531,12 +529,6 @@ export class Ui {
 function gear(): SVGElement {
   const teeth = Array.from({ length: 8 }, (_, i) => svg('rect', { x: 10.4, y: 1.6, width: 3.2, height: 4.6, rx: 1, transform: `rotate(${i * 45} 12 12)` }));
   return svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { 'fill-rule': 'evenodd', d: 'M12 4.6a7.4 7.4 0 1 1 0 14.8a7.4 7.4 0 0 1 0-14.8zM12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 0 0 0-6.4z' }), ...teeth);
-}
-
-/** my-cool_app → My cool app */
-export function nice(folder: string): string {
-  const s = folder.replace(/[-_]+/g, ' ').trim();
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function statusLine(p: ProjectState, busy: number, resting: number): string {

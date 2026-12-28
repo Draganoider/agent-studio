@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { encoded } from '../../server/folders.ts';
@@ -368,6 +368,23 @@ try {
     assert.equal(settings().projects.length, 1);
     assert.equal(execFileSync('git', ['-C', boats, 'rev-list', '--count', 'HEAD'], { encoding: 'utf8' }).trim(), '12');
     await click('.big-map button.close');
+  });
+  await step('a room that was made for another project comes into the hall by itself', async () => {
+    const pool = project('tide-pool', 60);
+    const room = join(root, 'studio', 'rooms', 'pool-room');
+    cpSync(join(REPO, 'rooms', 'reef'), room, { recursive: true, filter: (p) => !/[\\/](shots|source)$/.test(p) });
+    writeFileSync(join(room, 'room.json'), readFileSync(join(room, 'room.json'), 'utf8').replace(/"name": "[^"]*"/, '"name": "Pool room"'));
+    assert.equal(await js(`studio.rooms.has('tide-pool')`), false);
+    const said = execFileSync(process.execPath, [join(REPO, 'kit', 'kit.ts'), 'use', 'pool-room', '.'], { cwd: pool, encoding: 'utf8', env: { ...process.env, AGENT_STUDIO_PORT: String(PORT), AGENT_STUDIO_HOME: join(root, 'studio') } });
+    assert.match(said, /in the hall now/);
+    await until('the room is there with its own theme', `studio.rooms.get('tide-pool')?.theme.name === 'Pool room'`);
+    assert.equal(settings().projects.at(-1)!.name, 'Tide pool');
+    await sleep(2500);
+    await page.shot(join(SHOTS, '6-new-room.png'));
+    await js(`studio.flyTo('tide-pool')`);
+    await sleep(2000);
+    await page.shot(join(SHOTS, '6-new-room-close.png'));
+    await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
   });
   await step('after a while away, the meeting tells what happened', async () => {
     await js(`localStorage.setItem('agent-studio.last-visit', String(Date.now() - 5 * 3600_000))`);

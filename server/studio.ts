@@ -331,6 +331,8 @@ export class StudioServer {
     const result = await this.change(a);
     if (result.ok) {
       this.settings.save();
+      // The room may have been finished a moment ago.
+      this.themesAt = 0;
       await this.refresh();
     }
     return result;

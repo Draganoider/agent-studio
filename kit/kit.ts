@@ -10,11 +10,12 @@
  *                                                      one, best while modelling), sizes, all, a single picture (size-2),
  *                                                      or a view of your own such as "show=desk&distance=5"
  *   node kit/kit.ts preview <room>                     opens the room in the browser
- *   node kit/kit.ts use <room> <project>               gives the room to a project of the running studio
+ *   node kit/kit.ts use <room> <folder of a project>   gives the room to a project. One that the studio does not know yet is
+ *                                                      added to it (--name="My project" and --color=#5f9dea are up to you)
  *   node kit/kit.ts list [--public]                    all rooms, or without the private ones
  *   node kit/kit.ts functions                          writes guide/FUNCTIONS.md again, after the kit was changed
  *
- * <room> is a room's id, or a path to its folder.
+ * <room> is a room's id, or a path to its folder. In "use", a project that is in the studio already can be named by its id.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +24,9 @@ import { basename, join, resolve } from 'node:path';
 import { buildPage } from '../scripts/page.mjs';
 import { createStudioServer } from '../server/http.ts';
 import { defaultPaths } from '../server/paths.ts';
+import { SettingsFile } from '../server/settings.ts';
 import { checkRoom, freePlaces } from './check.ts';
+import { giveRoom } from './use.ts';
 
 const KIT = import.meta.dirname;
 const paths = defaultPaths();
@@ -77,7 +80,7 @@ function newRoom() {
   if (!options.has('public')) script = script.replace('os.path.join(HERE, "..", "..", "..", "kit", "blender")', JSON.stringify(join(KIT, 'blender').replaceAll('\\', '/')));
   writeFileSync(join(folder, 'source', 'models.py'), script);
   cpSync(join(plain, 'models'), join(folder, 'models'), { recursive: true });
-  console.log(`Made ${folder}\n\n1. Read ${join(KIT, 'guide', 'ROOMS.md')} and MODELS.md\n2. Edit source/models.py and room.json\n3. node kit/kit.ts build ${target}\n4. node kit/kit.ts check ${target}\n5. node kit/kit.ts shot ${target}`);
+  console.log(`Made ${folder}\n\n1. Read ${join(KIT, 'guide', 'ROOMS.md')} and MODELS.md\n2. Edit source/models.py and room.json\n3. node kit/kit.ts build ${target}\n4. node kit/kit.ts check ${target}\n5. node kit/kit.ts shot ${target}\n6. node kit/kit.ts use ${target} "<the project's folder>", and it is in the studio`);
 }
 
 function build(save?: string): boolean {
@@ -187,6 +190,8 @@ async function shot() {
   }
   if (failed) fail('\nSome pictures failed, see above. Take those again by their names, best while the computer is less busy.');
   console.log(`\nLook at every picture in ${out}`);
+  // The step that is easy to forget: without it the finished room stays invisible.
+  if (folder === join(privateRooms, id) && !new SettingsFile(paths.data).value.projects.some((p) => p.theme === id)) console.log(`No project has this room yet. When it is done: node kit/kit.ts use ${id} "<the project's folder>"`);
   process.exit(0);
 }
 
@@ -201,13 +206,10 @@ async function preview() {
 }
 
 async function use() {
-  const id = basename(folderOf(target));
-  if (!rest[0]) fail('Which project? Give its id, for example: node kit/kit.ts use space-garden my-project');
-  const base = `http://127.0.0.1:${process.env.AGENT_STUDIO_PORT ?? 4820}`;
-  const r = await fetch(`${base}/api/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'update', id: rest[0], theme: id }) }).catch(() => fail('The studio is not running. Start it with "npm start", or choose the theme in the big map.'));
-  const result = (await r.json()) as { ok: boolean; error?: string };
-  console.log(result.ok ? `${rest[0]} has the room ${id} now.` : result.error);
-  process.exitCode = result.ok ? 0 : 1;
+  if (!rest[0]) fail('Which project? Give its folder, for example: node kit/kit.ts use space-garden "C:/projects/my-game"');
+  const { ok, text } = await giveRoom(paths, Number(process.env.AGENT_STUDIO_PORT ?? 4820), folderOf(target), rest[0], { name: options.get('name'), color: options.get('color') });
+  if (!ok) fail(text);
+  console.log(text);
 }
 
 function free() {

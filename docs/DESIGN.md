@@ -81,8 +81,9 @@ the rest are shown as a number.
 
 1. **It appears.** Its agents sit in the visitors area under a sign with the folder name, so you
    see them working at once.
-2. **You decide.** Add the project, ignore it, or do nothing. Rooms are never created
-   automatically, because most folders are one-offs.
+2. **You decide.** Add the project, ignore it, or do nothing. A session alone never creates a room,
+   because most folders are one-offs. Asking an agent to make a room for a project is a decision too:
+   the finished room adds the project by itself, with its theme, and you can change the rest later.
 3. **You add it.** You choose its name, theme, size, spot and special place, and Claude builds its
    models ([Making a room](#making-a-room)). Until they are ready it uses a plain theme.
 4. **It goes quiet.** After a week without work the lights go off and sheets cover the furniture.

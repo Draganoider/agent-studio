@@ -176,8 +176,13 @@ leaves out the text in the corner, for a picture to show around. The whole large
 
 ## 7. Put it into the studio
 
-`node kit/kit.ts use <id> <project>` while the studio runs, or open the big map, click the room, *Change*, and
-choose the theme. The studio notices new versions of the models by itself.
+`node kit/kit.ts use <id> "<the project's folder>"` gives the room to the project in that folder. **Do this as soon as the
+room is finished**, or nobody sees it. A project that the studio does not know yet is added, with the name of its folder, a
+free colour and the nearest free spot; `--name="..."` and `--color=#5f9dea` choose the first two. The page that is open
+shows the room at once. If the studio is not running, the room is there with the next start.
+
+The user can also choose the theme by hand: big map, click the room, *Change*. The studio notices new versions of the
+models by itself.
 
 If you make the room from inside another project, change nothing in that project: the room lives in the
 studio's own folder.

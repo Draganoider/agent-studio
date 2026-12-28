@@ -125,13 +125,13 @@ is for. It is a construction set that your AI agent works with:
 How to get a room:
 
 1. Install [Blender](https://www.blender.org) 4.2 or newer. The pictures also need Chrome or Edge.
-2. Start the studio, and add your project on the map.
-3. Open Claude Code or Codex in your project's folder and write this, with your own idea for the room if you have one:
+2. Open Claude Code or Codex in your project's folder and write this, with your own idea for the room if you have one:
 
-   > Build a room for this project with the kit in `<folder of agent-studio>/kit`, and give it to the project in the studio.
+   > Build a room for this project with the kit in `<folder of agent-studio>/kit`, and put it into the studio.
 
-4. Wait. The reef, the moon garden, the bakery and the owl radio took about 45 minutes each. Then the room is in the
-   studio. You can also choose it yourself: open the map, click the room, then *Change*, and pick it under *Theme*.
+3. Wait. The reef, the moon garden, the bakery and the owl radio took about 45 minutes each. Then the room appears in the
+   studio by itself, also when you had not added the project before. Its name, colour, size and spot can be changed on the
+   map: click the room, then *Change*.
 
 Every room has the same places, so every movement works in every room. How they look is free: a desk can be a chess
 table, a shell or a tree stump. Your own rooms stay on your computer unless you decide to share one.

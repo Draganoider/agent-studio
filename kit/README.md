@@ -31,7 +31,7 @@ node kit/kit.ts new space-garden --name="Space garden"   a working copy of the p
 node kit/kit.ts build space-garden                       runs its Blender script (5 to 60 seconds)
 node kit/kit.ts check space-garden                       what is wrong, and how to fix it
 node kit/kit.ts shot space-garden                        pictures: the room, day, night, close, the hall
-node kit/kit.ts use space-garden my-project              gives it to a project in the running studio
+node kit/kit.ts use space-garden "C:/path/to/project"    puts it into the studio, for the project in this folder
 ```
 
 New rooms are made in `~/.agent-studio/rooms/`, which is private: they often show what a project is

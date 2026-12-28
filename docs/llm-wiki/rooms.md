@@ -9,6 +9,10 @@ The server looks for a theme in `~/.agent-studio/rooms/<id>` first and then in t
 A model that a room lacks is taken from `rooms/plain`. The state holds a version for each theme, made from
 its files' dates, so an open page loads a room again when its models were built again.
 
+A room gets into the hall with `kit.ts use` ([`kit/use.ts`](../../kit/use.ts)). It asks the running studio through the same
+actions as the page, `add` or `update`. When no studio answers, it makes the same change itself, and a studio that does run
+finds it, because it reads the settings file again whenever that changed.
+
 `rooms/hall` is not a room: it holds the models of the hall, the lounge, the meeting room, the visitors
 area and the things agents carry.
 
