@@ -66,6 +66,7 @@ i.rest { width: 11px; height: 11px; clip-path: none; border-radius: 50%; backgro
 @media (max-width: 1240px) { .banner.on ~ .hello.on { transform: translateY(-56px); } }
 .hello h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
 .hello p { margin: 0 0 14px; color: var(--soft); }
+.hello a { margin-left: 14px; color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .hello button { border: 0; background: #ffb84f; color: #2b1d10; padding: 8px 16px; border-radius: 10px; font-weight: 800; }
 
 /* small map */

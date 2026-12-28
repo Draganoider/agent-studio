@@ -49,6 +49,7 @@ export class Ui {
     el('h2', {}, 'This studio has no rooms yet'),
     el('p', {}, 'Every project you add gets its own room, and its agents work there. Sessions that are open already sit with the visitors.'),
     el('button.main', { type: 'button', onclick: () => this.openMap('path') }, 'Add your first project'),
+    el('a', { href: '?demo', target: '_blank', rel: 'noopener' }, 'See the demo'),
   );
   private state: StudioState | null = null;
   private selection: Selection = null;

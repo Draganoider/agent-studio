@@ -145,6 +145,7 @@ try {
   await step('an empty studio opens', async () => {
     assert.ok(await page.ready());
     await until('it says how to begin', `document.querySelector('.hello.on')`);
+    assert.equal(await js(`document.querySelector('.hello.on a').href`), `${BASE}/?demo`);
     await sleep(700);
     await page.shot(join(SHOTS, '1-empty.png'));
   });
