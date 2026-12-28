@@ -1,6 +1,7 @@
 /** Renderer, sun, sky and the frame loop. The studio and the kit's preview both use it. */
 import * as THREE from 'three';
 import { daylightAt, type Daylight } from './daylight.ts';
+import { lightNow } from './sun.ts';
 import { LightField } from './lightfield.ts';
 import { shared } from './materials.ts';
 import { Post } from './post.ts';
@@ -174,9 +175,7 @@ export class Stage {
 
   updateLight() {
     this.lightAge = 0;
-    const now = new Date();
-    const hour = this.hour ?? now.getHours() + now.getMinutes() / 60;
-    const l = daylightAt(hour);
+    const l = daylightAt(this.hour ?? lightNow());
     this.light = l;
     this.sun.color.copy(l.sun);
     this.sun.intensity = l.sunPower;

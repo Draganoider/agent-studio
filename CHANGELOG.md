@@ -57,6 +57,8 @@ The first release.
 
 ### Fixed
 
+- It gets dark in the studio when it really does. The light followed the same hours all year, so the sun was still up long
+  after a winter sunset. Now it follows the date and the time zone.
 - `kit.ts shot` takes a picture again when the page was not ready in time. If that fails too, it names the picture and
   ends with an error, instead of saving a black one and calling it done.
 - The picture of a quiet room no longer catches the sheets halfway down, and the check no longer calls decor that

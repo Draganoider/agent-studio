@@ -208,7 +208,8 @@ big heads. We model everything ourselves in Blender; image generation is for con
 textures. It has to run all day next to real work, so it must be light on the graphics card.
 
 The hall should feel warm: wooden or carpeted walkways and soft lamps rather than a dark, cold
-floor. It follows the real time of day: sun through the windows by day, lamps at night.
+floor. It follows the real time of day: sun through the windows by day, lamps at night. The sun rises and sets
+as it does that day in the user's time zone, so a winter evening is dark early.
 
 ## How it is built
 

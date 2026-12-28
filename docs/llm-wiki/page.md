@@ -15,6 +15,7 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 | `core/agent.ts`, `poses.ts`, `stations.ts` | Agents, their movements, and where they stand for each piece of furniture |
 | `core/screens.ts`, `effects.ts` | All monitors and boards, and all particles: one draw each |
 | `core/stage.ts`, `post.ts`, `daylight.ts` | Renderer, sun, the picture's last steps, the time of day |
+| `core/sun.ts`, `zones.ts` | Sunrise and sunset from the date and the city of the time zone, without asking for the location |
 | `studio/studio.ts` | Applies each new state: loads, moves and packs rooms, hall, shelf, camera, mouse |
 | `studio/director.ts` | Decides where every agent is and what it does |
 | `studio/nav.ts`, `actor.ts` | Ways along the carpets and within rooms, and walking |
@@ -83,7 +84,7 @@ Parameters for the address, for looking at one thing:
 | `still` | With `demo`: nothing changes by itself, so that two pictures can be compared |
 | `more=18` | With `demo`: that many extra sessions |
 | `try=<room>` | With `demo`: puts that room in the place of the chess room (`tryName`, `tryColor`) |
-| `hour=21.5` | A fixed time of day |
+| `hour=21.5` | A fixed time of day, always with sunrise at 7 and sunset at 18, whatever the season is |
 | `room=<id>`, `session=<id>`, `map` | Starts there; `lounge`, `meeting` and `visitors` are rooms too |
 | `news=480` | Starts the meeting for the last 480 minutes |
 | `x y z distance turn tilt` | A fixed camera |

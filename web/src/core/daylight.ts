@@ -1,4 +1,4 @@
-/** What the light looks like at each hour of the day. */
+/** What the light looks like at each hour of a day on which the sun rises at 7 and sets at 18. `sun.ts` fits it to the real day. */
 import * as THREE from 'three';
 
 interface Key {

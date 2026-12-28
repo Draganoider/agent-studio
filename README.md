@@ -31,7 +31,7 @@ lounge, and goes home after a while.
 | | |
 |:---:|:---:|
 | ![The whole hall by day, with made-up projects](docs/images/hall-day.jpg) | ![The same hall at night](docs/images/hall-night.jpg) |
-| **By day** | **By night**: the light follows your clock |
+| **By day** | **By night**: the sun sets when it does where you live |
 | ![Agents resting on sofas and beanbags](docs/images/lounge.jpg) | ![The map with every room and who works in it](docs/images/map.jpg) |
 | **The lounge** in the middle | **The map**, to find, add and move rooms |
 
