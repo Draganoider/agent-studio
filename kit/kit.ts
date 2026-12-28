@@ -17,9 +17,10 @@
  * <room> is a room's id, or a path to its folder.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { basename, join, resolve } from 'node:path';
+import { buildPage } from '../scripts/page.mjs';
 import { createStudioServer } from '../server/http.ts';
 import { defaultPaths } from '../server/paths.ts';
 import { checkRoom, freePlaces } from './check.ts';
@@ -113,20 +114,10 @@ function check(): boolean {
 
 /** Serves the page and this room, without any session data. */
 async function serve(folder: string, port = 0): Promise<string> {
-  if (!existsSync(join(paths.repo, 'dist', 'preview.html')) || newest(join(paths.repo, 'web')) > statSync(join(paths.repo, 'dist', 'preview.html')).mtimeMs) {
-    console.log('Building the page, because its source is newer…');
-    const r = spawnSync(process.execPath, [join(paths.repo, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'], { cwd: paths.repo, stdio: 'inherit' });
-    if (r.status !== 0) fail('The page could not be built. Run "npm install" in the studio first.');
-  }
+  if (!buildPage(['web', 'shared', 'kit/floor-plans.json'])) fail('The page could not be built.');
   const server = createStudioServer({ port, paths, extraRooms: { [basename(folder)]: folder }, filesOnly: true, quiet: true });
   await new Promise((done) => server.once('listening', done));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}
-
-function newest(dir: string): number {
-  let t = 0;
-  for (const e of readdirSync(dir, { withFileTypes: true })) t = Math.max(t, e.isDirectory() ? newest(join(dir, e.name)) : statSync(join(dir, e.name)).mtimeMs);
-  return t;
 }
 
 const color = () => (options.get('color') ?? '#ffb648').replace('#', '');

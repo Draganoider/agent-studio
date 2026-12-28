@@ -24,8 +24,7 @@ folder with one settings file, the models (GLB files) and the Blender script tha
 
 ## Quick start
 
-You need Node 24 or newer, `npm install` run once in the repository, Blender 4.2 or newer, and Chrome
-or Edge for the pictures. Run from the repository's root:
+You need Node 24 or newer, Blender 4.2 or newer, and Chrome or Edge for the pictures. Run from the repository's root:
 
 ```
 node kit/kit.ts new space-garden --name="Space garden"   a working copy of the plain room
