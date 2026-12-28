@@ -34,7 +34,8 @@ GitHub, so design details do not go there.
 
 ## Conventions
 
-- The repository on GitHub is private, and there are no pull requests. Push only when the user asks for it.
+- The repository is on GitHub, for everyone to read, and there are no pull requests. Push only when the user asks for it,
+  and check first that nothing private goes along.
 - Commits: an imperative subject of at most 72 characters with no type prefix, and a body that
   says why when the diff does not. No attribution trailers.
 - Scratch work goes in `.scratch/<topic>/`, which git ignores.

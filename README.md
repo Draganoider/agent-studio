@@ -61,9 +61,15 @@ You need [Node.js](https://nodejs.org) 24 or newer and a current browser. The ha
 computer without a graphics card of its own may be too slow for it. That was not tried yet.
 
 ```
+git clone https://github.com/Draganoider/agent-studio.git
+cd agent-studio
 npm install
 npm start
 ```
+
+Without git, download the source code of the
+[latest release](https://github.com/Draganoider/agent-studio/releases/latest), unpack it, and run the last two commands in
+its folder.
 
 The first start builds the page and opens `http://127.0.0.1:4820`. To look around with made-up projects first, run
 `npm start -- --demo`.

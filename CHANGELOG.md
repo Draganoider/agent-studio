@@ -12,7 +12,7 @@ What changed in Agent Studio, newest first. The format follows
 - Four more rooms in the repository, made with nothing but the kit's guides: a coral reef, a moon garden, a bakery and
   a radio station for owls. The demo shows them, and a room to try takes the place of its twin there.
 - The README as a page for GitHub, with pictures of everything, and the MIT license as a file.
-- A private repository on GitHub, and the rule that agents push to it only when asked.
+- The repository on GitHub, and the rule that agents push to it only when asked.
 - `scripts/film.mjs`, which records the page as a short moving picture.
 - `kit.ts shot`: a night picture of the largest size, `clean=1` for pictures without text, and views of your own beside
   `all`. `kit.ts list --public` leaves out the private rooms.
