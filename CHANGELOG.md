@@ -5,6 +5,10 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-27
+
+A room that an agent made for a project appears in the studio by itself.
+
 ### Changed
 
 - A room that was made for a project puts itself into the studio. `kit.ts use <room> <project folder>` adds a project that the
@@ -97,6 +101,7 @@ The first release.
 - `kit.ts free` and the check count every seat for helpers with its little desk, not only the first six
   seats of each floor plan.
 
-[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Draganoider/agent-studio/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Draganoider/agent-studio/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Draganoider/agent-studio/releases/tag/v0.1.0
