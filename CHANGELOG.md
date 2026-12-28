@@ -5,6 +5,10 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+The first release.
+
 ### Added
 
 - The studio can start when you sign in to Windows, with or without opening the page. The switch is on the settings page.
@@ -66,3 +70,6 @@ What changed in Agent Studio, newest first. The format follows
 - The kit's picture `size-3` shows the whole room. Its front was cut off.
 - `kit.ts free` and the check count every seat for helpers with its little desk, not only the first six
   seats of each floor plan.
+
+[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Draganoider/agent-studio/releases/tag/v0.1.0
