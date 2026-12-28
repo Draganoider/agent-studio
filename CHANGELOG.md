@@ -5,9 +5,22 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+Getting it and starting it is a download and a double-click now.
+
+### Added
+
+- `Start Agent Studio.cmd` starts the studio with a double-click on Windows, and says what to do when Node.js is missing or
+  too old, or when the zip is not unpacked yet.
+- A zip with the finished page for every release. It needs Node.js and nothing else.
+- "See the demo" on the first screen, for a studio without rooms.
+
 ### Changed
 
-- The README explains what the room kit is, that nobody needs it to use the studio, and how to get a room with it.
+- `npm start` gets the build tools by itself the first time, so `npm install` is not needed any more.
+- The README has a download button, explains what the room kit is, that nobody needs it to use the studio, and how to get a
+  room with it. Its pictures come from GitHub's download server, because the usual one often did not deliver them.
 
 ## [0.1.0] - 2026-12-27
 
@@ -77,5 +90,6 @@ The first release.
 - `kit.ts free` and the check count every seat for helpers with its little desk, not only the first six
   seats of each floor plan.
 
-[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Draganoider/agent-studio/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Draganoider/agent-studio/releases/tag/v0.1.0
