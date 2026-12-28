@@ -46,7 +46,7 @@ lounge, and goes home after a while.
 
 ## Six rooms to begin with
 
-AI agents built them all with the [room kit](kit/README.md). Five of them got nothing but its guides and an idea.
+AI agents built them all with the [room kit](#make-a-room-for-your-project). Five of them got nothing but its guides and an idea.
 
 | | | |
 |:---:|:---:|:---:|
@@ -96,14 +96,28 @@ this repository.
 
 ![The same desk in six worlds](docs/images/desks.jpg)
 
+You do not need this to use the studio. A new project gets the plain room, or one of the six above if you choose it on the
+map. But a project can also have a room of its own, and that is what the **room kit** in the folder [`kit`](kit/README.md)
+is for. It is a construction set that your AI agent works with:
+
+- **Guides:** how a room works, how large things are, and how to keep the style of the studio.
+- **Building blocks** for Blender, a free 3D program: shapes, materials and parts of characters.
+- **A tool** that builds the room, checks it for mistakes, takes pictures so that the agent sees what it made, and gives the
+  finished room to your project.
+
+How to get a room:
+
+1. Install [Blender](https://www.blender.org) 4.2 or newer. The pictures also need Chrome or Edge.
+2. Start the studio, and add your project on the map.
+3. Open Claude Code or Codex in your project's folder and write this, with your own idea for the room if you have one:
+
+   > Build a room for this project with the kit in `<folder of agent-studio>/kit`, and give it to the project in the studio.
+
+4. Wait. The reef, the moon garden, the bakery and the owl radio took about 45 minutes each. Then the room is in the
+   studio. You can also choose it yourself: open the map, click the room, then *Change*, and pick it under *Theme*.
+
 Every room has the same places, so every movement works in every room. How they look is free: a desk can be a chess
-table, a shell or a tree stump. You do not have to model anything yourself. Ask Claude Code or Codex:
-
-> Build a room for this project with the kit in `<this repository>/kit`.
-
-The agent reads the guides, picks a theme, builds the models with a [Blender](https://www.blender.org) script, checks
-them and takes pictures until the room looks right. It needs Blender 4.2 or newer. Your own rooms stay on your computer
-unless you decide to share one.
+table, a shell or a tree stump. Your own rooms stay on your computer unless you decide to share one.
 
 ![The people of six rooms](docs/images/people.jpg)
 

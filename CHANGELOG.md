@@ -5,6 +5,10 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The README explains what the room kit is, that nobody needs it to use the studio, and how to get a room with it.
+
 ## [0.1.0] - 2026-12-27
 
 The first release.
