@@ -17,7 +17,8 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 | `core/stage.ts`, `post.ts`, `daylight.ts` | Renderer, sun, the picture's last steps, the time of day |
 | `studio/studio.ts` | Applies each new state: loads, moves and packs rooms, hall, shelf, camera, mouse |
 | `studio/director.ts` | Decides where every agent is and what it does |
-| `studio/nav.ts`, `actor.ts` | Ways along the carpets, and walking |
+| `studio/nav.ts`, `actor.ts` | Ways along the carpets and within rooms, and walking |
+| `core/obstacles.ts` | The floor that furniture covers |
 | `studio/ui.ts`, `map.ts`, `settings.ts`, `signs.ts`, `news.ts` | Everything flat: strip, maps, panel, settings, signs, the meeting |
 | [`shared/options.ts`](../../shared/options.ts) | The times on the settings page: standard, limits and choices. The server checks with it, the page draws from it |
 

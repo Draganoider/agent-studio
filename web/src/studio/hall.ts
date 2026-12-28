@@ -6,7 +6,7 @@ import { Builder, placeMatrix, type PanelFactory, type StageLike } from '../core
 import type { Daylight } from '../core/daylight.ts';
 import type { Lamp } from '../core/lightfield.ts';
 import { hallFloorMaterial, matte, shared, type MatteMaterial } from '../core/materials.ts';
-import type { Obstacle } from '../core/room.ts';
+import type { Obstacle } from '../core/obstacles.ts';
 import type { Rest } from './places.ts';
 
 export const HALL_MODELS = '/rooms/hall/models/';

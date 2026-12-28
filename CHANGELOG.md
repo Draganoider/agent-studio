@@ -43,6 +43,8 @@ What changed in Agent Studio, newest first. The format follows
 
 ### Fixed
 
+- Agents who walk to another place in their own room stay on its platform. Up to four in ten such walks led down into
+  the hall and around the outside.
 - The room kit's guides: the number of models, all kinds of effects, places for decor where no helper sits, what to do
   with the plain room's extra models, how to turn the camera, and `--out` for pictures of rooms that are not yours.
 - The kit's picture `size-3` shows the whole room. Its front was cut off.

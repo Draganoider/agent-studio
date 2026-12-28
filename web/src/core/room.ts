@@ -7,6 +7,7 @@ import { Builder, disposeTree, placeMatrix, type Hooks, type PanelFactory, type 
 import type { Effects } from './effects.ts';
 import type { Lamp } from './lightfield.ts';
 import { matte, type FloorStyle } from './materials.ts';
+import { blockOf, insideRect, type Obstacle } from './obstacles.ts';
 import { buildPlatform } from './platform.ts';
 import { SCREEN } from './screens.ts';
 import { sheetsOver } from './sheets.ts';
@@ -26,15 +27,6 @@ export interface Spot extends Hooks {
   seat?: number;
   /** Who uses it. */
   users: Set<string>;
-}
-
-export interface Obstacle {
-  x: number;
-  z: number;
-  /** Half the width and depth. */
-  w: number;
-  d: number;
-  rot: number;
 }
 
 export interface RoomOptions {
@@ -481,31 +473,10 @@ export class HelperDesks {
   }
 }
 
-export function blockOf(s: { x: number; z: number; rot: number; scale: number }, model: Model): Obstacle {
-  const b = model.bounds;
-  const cx = ((b.min.x + b.max.x) / 2) * s.scale;
-  const cz = ((b.min.z + b.max.z) / 2) * s.scale;
-  return {
-    x: s.x + cx * Math.cos(s.rot) + cz * Math.sin(s.rot),
-    z: s.z - cx * Math.sin(s.rot) + cz * Math.cos(s.rot),
-    w: ((b.max.x - b.min.x) / 2) * s.scale,
-    d: ((b.max.z - b.min.z) / 2) * s.scale,
-    rot: s.rot,
-  };
-}
-
 /** A point beside (x) and in front of (z) a placed thing, in the same space as the place. */
 export function offset(place: Place, x: number, z: number): Point {
   const r = rad(place.rot);
   return [place.at[0] + x * Math.cos(r) + z * Math.sin(r), place.at[1] - x * Math.sin(r) + z * Math.cos(r)];
-}
-
-export function insideRect(x: number, z: number, o: Obstacle, margin: number): boolean {
-  const dx = x - o.x;
-  const dz = z - o.z;
-  const lx = dx * Math.cos(o.rot) - dz * Math.sin(o.rot);
-  const lz = dx * Math.sin(o.rot) + dz * Math.cos(o.rot);
-  return Math.abs(lx) < o.w + margin && Math.abs(lz) < o.d + margin;
 }
 
 export { assemble, disposeTree, placeMatrix };

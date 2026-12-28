@@ -1,8 +1,16 @@
-/** Finds ways through the hall: along the carpets, around furniture, never across another project. */
-import { cellAt, cellCenter, insidePolygon, SPACING, type Point } from '../../../shared/hex.ts';
-import { insideRect, type Obstacle } from '../core/room.ts';
+/**
+ * Finds ways through the hall: along the carpets, around furniture, never across another project. Whoever
+ * stays in a room stays on its platform.
+ */
+import { cellAt, cellCenter, edgeDistance, insidePolygon, SPACING, type Point } from '../../../shared/hex.ts';
+import { insideRect, type Obstacle } from '../core/obstacles.ts';
 
 const STEP = 0.4;
+/** What a step past something in a crowded room costs, and one right through it. */
+const TIGHT = 4;
+const THROUGH = 30;
+/** What a step along the edge of a platform costs, so that nobody walks with one foot in the air. */
+const EDGE = 2.5;
 
 export interface Area {
   id: string;
@@ -16,8 +24,11 @@ export class Nav {
   private half = 0;
   /** 0 = hall floor, otherwise the area's number. */
   private zone = new Uint8Array(0);
+  /** 0 = free, 1 = too close to something, 2 = something stands here. */
   private blocked = new Uint8Array(0);
   private carpet = new Uint8Array(0);
+  /** 1 = on a platform, but close to its edge. */
+  private edge = new Uint8Array(0);
   private numbers = new Map<string, number>();
   private areas: Area[] = [];
   private g = new Float32Array(0);
@@ -32,6 +43,7 @@ export class Nav {
     this.zone = new Uint8Array(n);
     this.blocked = new Uint8Array(n);
     this.carpet = new Uint8Array(n);
+    this.edge = new Uint8Array(n);
     this.g = new Float32Array(n);
     this.from = new Int32Array(n);
     this.stamp = new Uint32Array(n);
@@ -60,7 +72,8 @@ export class Nav {
           if (!insidePolygon(x, z, a.outline)) continue;
           const k = j * this.size + i;
           this.zone[k] = index + 1;
-          this.blocked[k] = a.obstacles.some((o) => insideRect(x, z, o, 0.24)) ? 1 : 0;
+          this.edge[k] = edgeDistance(x, z, a.outline) < 0.4 ? 1 : 0;
+          this.blocked[k] = a.obstacles.reduce((b, o) => (b === 2 || insideRect(x, z, o, 0) ? 2 : insideRect(x, z, o, 0.24) ? 1 : b), 0);
         }
       }
     });
@@ -124,10 +137,34 @@ export class Nav {
   path(a: Point, b: Point): Point[] {
     const za = this.numbers.get(this.areaAt(...a) ?? '') ?? 0;
     const zb = this.numbers.get(this.areaAt(...b) ?? '') ?? 0;
-    const allowed = (z: number) => z === 0 || z === za || z === zb;
+    // Within a room nobody steps down into the hall to get around the furniture: they squeeze past it instead.
+    const stays = za > 0 && za === zb;
+    const allowed = stays ? (z: number) => z === za : (z: number) => z === 0 || z === za || z === zb;
     const start = this.nearestFree(a[0], a[1], allowed);
     const goal = this.nearestFree(b[0], b[1], allowed);
     if (start < 0 || goal < 0) return [b];
+    const cells = this.search(start, goal, allowed, stays, false) ?? (stays ? this.search(start, goal, allowed, stays, true) : null);
+    if (!cells) return [b];
+    if (!stays) return smooth(this.keepRight(cells), b, 3);
+    // Round corners as generously as the platform allows, but never over its edge.
+    const { outline } = this.areas[za - 1]!;
+    const crossed = cells.filter((p) => this.stands(p)).length;
+    for (const every of [3, 2]) {
+      const way = smooth(cells, b, every);
+      const steps = along(way);
+      if (steps.every((p) => insidePolygon(...p, outline)) && (crossed || !steps.some((p) => this.stands(p) && Math.hypot(p[0] - b[0], p[1] - b[1]) > 0.9))) return way;
+    }
+    return smooth(cells, b, 1);
+  }
+
+  /** Whether furniture stands at a point. */
+  private stands(p: Point): boolean {
+    const [i, j] = this.cell(...p);
+    return this.blocked[j * this.size + i] === 2;
+  }
+
+  /** The cheapest way over the grid. With `squeeze` it may also brush past furniture, or go through as a last resort. */
+  private search(start: number, goal: number, allowed: (zone: number) => boolean, stays: boolean, squeeze: boolean): Point[] | null {
     const n = this.size;
     const gi = goal % n;
     const gj = Math.floor(goal / n);
@@ -157,11 +194,11 @@ export class Nav {
           const y = j + dj;
           if (x < 0 || y < 0 || x >= n || y >= n) continue;
           const m = y * n + x;
-          if (this.blocked[m] || closed[m] || !allowed(this.zone[m]!)) continue;
+          if ((this.blocked[m] && !squeeze) || closed[m] || !allowed(this.zone[m]!)) continue;
           // Do not squeeze diagonally between two corners.
-          if (di && dj && (this.blocked[j * n + x] || this.blocked[y * n + i])) continue;
-          const cost = (di && dj ? 1.414 : 1) * (this.zone[m] || this.carpet[m] ? 1 : 1.7);
-          const g = this.g[k]! + cost;
+          if (di && dj && !squeeze && (this.blocked[j * n + x] || this.blocked[y * n + i])) continue;
+          const floor = this.blocked[m] === 2 ? THROUGH : this.blocked[m] ? TIGHT : stays && this.edge[m] ? EDGE : this.zone[m] || this.carpet[m] ? 1 : 1.7;
+          const g = this.g[k]! + (di && dj ? 1.414 : 1) * floor;
           if (this.stamp[m] === this.run && g >= this.g[m]!) continue;
           this.stamp[m] = this.run;
           this.g[m] = g;
@@ -170,11 +207,10 @@ export class Nav {
         }
       }
     }
-    if (this.stamp[goal] !== this.run) return [b];
+    if (this.stamp[goal] !== this.run) return null;
     const cells: Point[] = [];
     for (let k = goal; k >= 0; k = this.from[k]!) cells.push(this.point(k % n, Math.floor(k / n)));
-    cells.reverse();
-    return smooth(this.keepRight(cells), b);
+    return cells.reverse();
   }
 
   /** People who meet in a walkway pass each other on the right. */
@@ -186,8 +222,11 @@ export class Nav {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const k = 0.34 * Math.min(1, Math.min(i, n - 1 - i) / 5);
       const q: Point = [p[0] - ((b[1] - a[1]) / l) * k, p[1] + ((b[0] - a[0]) / l) * k];
-      const [ci, cj] = this.cell(...q);
-      return this.zone[cj * this.size + ci] || this.blocked[cj * this.size + ci] ? p : q;
+      const at = (o: Point) => {
+        const [ci, cj] = this.cell(...o);
+        return cj * this.size + ci;
+      };
+      return this.zone[at(p)] || this.zone[at(q)] || this.blocked[at(q)] ? p : q;
     });
   }
 }
@@ -200,9 +239,18 @@ function carpetDistance(x: number, z: number): number {
   return SPACING / 2 - Math.max(px, px * 0.5 + pz * 0.8660254);
 }
 
-/** Rounds the corners of a grid path. */
-function smooth(cells: Point[], end: Point): Point[] {
-  let pts = cells.filter((_, i) => i % 3 === 0 || i === cells.length - 1);
+/** Points along a way, a small step apart. */
+function along(way: Point[]): Point[] {
+  return way.flatMap((p, i) => {
+    const a = way[i - 1] ?? p;
+    const n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / (STEP / 4)));
+    return Array.from({ length: n }, (_, k): Point => [a[0] + ((p[0] - a[0]) * (k + 1)) / n, a[1] + ((p[1] - a[1]) * (k + 1)) / n]);
+  });
+}
+
+/** Rounds the corners of a grid path. The more cells it leaves out, the rounder they get. */
+function smooth(cells: Point[], end: Point, every: number): Point[] {
+  let pts = cells.filter((_, i) => i % every === 0 || i === cells.length - 1);
   pts.push(end);
   for (let k = 0; k < 2; k++) {
     const out: Point[] = [pts[0]!];
