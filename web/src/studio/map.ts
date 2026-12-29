@@ -8,6 +8,8 @@ export interface MapRoom {
   project: ProjectState;
   busy: number;
   resting: number;
+  /** Left out of the hall by the filter. Its spot is still taken. */
+  hidden: boolean;
 }
 
 const path = (poly: Point[]) => 'M' + poly.map(([x, z]) => `${x.toFixed(2)} ${z.toFixed(2)}`).join('L') + 'Z';
@@ -70,10 +72,10 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
   place(LOUNGE, 'Lounge');
   place(MEETING, 'Meeting');
   place(VISITORS, 'Visitors');
-  for (const { project: p, busy, resting } of o.rooms) {
+  for (const { project: p, busy, resting, hidden } of o.rooms) {
     if (p.status === 'archived') continue;
     const off = o.match ? !o.match.has(p.id) : false;
-    const g = svg('g', { key: `room-${p.id}`, class: `room ${p.status}${busy ? ' busy' : ''}${off ? ' off' : ''}${o.selected === p.id ? ' selected' : ''}${o.pick ? ' still' : ''}`, style: `--c:${p.color}`, onclick: o.pick ? undefined : go(p.id) });
+    const g = svg('g', { key: `room-${p.id}`, class: `room ${p.status}${busy ? ' busy' : ''}${off ? ' off' : ''}${hidden ? ' hidden' : ''}${o.selected === p.id ? ' selected' : ''}${o.pick ? ' still' : ''}`, style: `--c:${p.color}`, onclick: o.pick || hidden ? undefined : go(p.id) });
     g.append(svg('path', { d: path(outline(p.cells)) }));
     if (o.names) {
       const { x, z, wide } = middle(p.cells);
@@ -81,7 +83,7 @@ export function honeycomb(o: HoneycombOptions): SVGElement {
       const top = z - (words.length - 1) * 0.85 - 0.25;
       words.forEach((w, i) => g.append(svg('text', { x, y: top + i * 1.9 }, w)));
       const parts = [busy && `${busy} working`, resting && `${resting} resting`].filter(Boolean);
-      const status = p.status === 'quiet' ? ['quiet'] : !parts.length ? ['nobody in'] : wide ? [parts.join(', ')] : parts;
+      const status = hidden ? ['not shown'] : p.status === 'quiet' ? ['quiet'] : !parts.length ? ['nobody in'] : wide ? [parts.join(', ')] : parts;
       status.forEach((t, i) => g.append(svg('text', { x, y: top + words.length * 1.9 + 0.1 + i * 1.55, class: 'status' }, String(t))));
       if (p.pinned) g.append(svg('g', { class: 'pin', transform: `translate(${x} ${top - 2.75}) rotate(28)` }, svg('path', { d: 'M-0.62 -0.95h1.24l-0.18 0.85l0.42 0.45h-1.72l0.42 -0.45zM-0.11 0.35h0.22l-0.11 1z' })));
     }

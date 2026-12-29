@@ -17,6 +17,7 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 | `core/stage.ts`, `post.ts`, `daylight.ts` | Renderer, sun, the picture's last steps, the time of day |
 | `core/sun.ts`, `zones.ts` | Sunrise and sunset from the date and the city of the time zone, without asking for the location |
 | `studio/studio.ts` | Applies each new state: loads, moves and packs rooms, hall, shelf, camera, mouse |
+| `studio/recent.ts` | The filter: what of a state was active lately. `Studio.apply` draws only that |
 | `studio/director.ts` | Decides where every agent is and what it does |
 | `studio/nav.ts`, `actor.ts` | Ways along the carpets and within rooms, and walking |
 | `core/obstacles.ts` | The floor that furniture covers |
@@ -54,6 +55,10 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
   second, and at first replaced every button. A click whose button went away between press and release did
   nothing (6 of 40 on the big map), and the keyboard lost its place. Things in a list that changes need a `key`.
 - **The settings page is built once and only its values change.** `fill` would lose what is chosen in a list.
+- **The filter hides rooms from the hall, not from the map.** `Ui` gets the whole state and the filtered one. Free spots
+  have to come from the whole one, or somebody builds on the spot of a hidden room.
+- **A filter needs the clock.** The server is silent while nothing changes, so the page applies the last state again
+  every 30 seconds, with a new `now`. With the old one the agents' clock would jump back.
 - **Keys are read by their place** (`code`, not `key`), or W, A, S and D would do nothing on a Russian keyboard.
 - **`moved` is not `dragged`** (`camera.ts`). `dragged` only stops the end of a drag from being a click. `moved` stays
   until the camera flies somewhere, and keeps the page from going back to the opening view by itself.
@@ -86,6 +91,7 @@ Parameters for the address, for looking at one thing:
 | `try=<room>` | With `demo`: puts that room in the place of the chess room (`tryName`, `tryColor`) |
 | `hour=21.5` | A fixed time of day, always with sunrise at 7 and sunset at 18, whatever the season is |
 | `room=<id>`, `session=<id>`, `map` | Starts there; `lounge`, `meeting` and `visitors` are rooms too |
+| `recent=week` | Starts with that filter: `hour`, `3hours`, `today`, `3days`, `week`, `month`, `year` or `all` |
 | `news=480` | Starts the meeting for the last 480 minutes |
 | `x y z distance turn tilt` | A fixed camera |
 

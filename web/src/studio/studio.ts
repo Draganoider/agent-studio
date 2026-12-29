@@ -1,6 +1,6 @@
 /** Puts everything together: loads the hall and the rooms, follows the state, and draws. */
 import * as THREE from 'three';
-import { cellKey, outline, ringOf, type Point } from '../../../shared/hex.ts';
+import { cellKey, outline, ringOf, type Cell, type Point } from '../../../shared/hex.ts';
 import { stageFor, type RoomFile } from '../../../shared/theme.ts';
 import { MEETING, VISITORS, type ProjectState, type StudioState } from '../../../shared/types.ts';
 import { forgetAgents, type HeldModels } from '../core/agent.ts';
@@ -20,6 +20,7 @@ import { Hall, HALL_MODELS } from './hall.ts';
 import { Nav, type Area } from './nav.ts';
 import { News } from './news.ts';
 import { FoldingDesks, Lounge, Meeting, Visitors } from './places.ts';
+import { isRecent, onlyRecent, type Recent } from './recent.ts';
 import { Signs, type SignData } from './signs.ts';
 import { LiveSource, type Source } from './source.ts';
 import { Ui } from './ui.ts';
@@ -47,6 +48,7 @@ export interface StudioOptions {
 }
 
 const LAST_VISIT = 'agent-studio.last-visit';
+const RECENT_CHOICE = 'agent-studio.recent';
 
 /** Radians above the horizon. Lower shows more faces, higher shows more of the rooms at the back. */
 const OVERVIEW_TILT = 0.7;
@@ -75,6 +77,12 @@ export class Studio {
   private held: HeldModels = {};
   private state: StudioState | null = null;
   private pending: StudioState | null = null;
+  /** The newest state that came in, and how far the server's clock is ahead of the page's. */
+  private latest: StudioState | null = null;
+  private ahead = 0;
+  private recent: Recent = 'all';
+  /** Rooms that were added or unpacked since the filter was chosen. They stay, or a new room would never be seen. */
+  private fresh = new Set<string>();
   private working = false;
   private first = true;
   private rings = 0;
@@ -99,6 +107,8 @@ export class Studio {
     this.director = new Director(this.stage.scene, this.nav, this.effects, this.folding, this.held);
     this.rig = new CameraRig(this.stage.camera, canvas, { x: 0, y: 0, z: 0, distance: 100, tilt: OVERVIEW_TILT, turn: 0 }, this.stage.focus);
     this.signs = new Signs(document.getElementById('signs')!, (id) => this.flyTo(id));
+    const chosen = q.get('recent') ?? (options.demo ? null : localStorage.getItem(RECENT_CHOICE));
+    if (isRecent(chosen)) this.recent = chosen;
     this.ui = new Ui(
       document.getElementById('ui')!,
       {
@@ -106,8 +116,10 @@ export class Studio {
         overview: () => this.overview(),
         act: (a) => this.source.act(a),
         counts: (id) => this.director.busyIn(id),
+        show: (recent) => this.show(recent),
       },
       options.demo,
+      this.recent,
     );
     this.ui.onSession = (id) => this.selectSession(id);
     this.source = options.demo ? new DemoSource(options.build, q.has('still'), Number(q.get('more') ?? 0), q.get('try'), q.get('tryName'), q.get('tryColor')) : new LiveSource();
@@ -139,13 +151,15 @@ export class Studio {
       for (const place of [lounge, meeting, visitors]) place.setLight(l);
       this.news.setLight(l.lamp);
     };
-    this.buildHall([]);
+    this.buildHall([], []);
     stage.updateLight();
     stage.onFrame.push((dt, time) => this.frame(dt, time));
     this.source.start(
       (s) => this.receive(s),
       (ok) => this.ui.connection(ok),
     );
+    // Time goes on without news from the server, too.
+    setInterval(() => this.recent !== 'all' && this.again(), 30_000);
   }
 
   // --- state ---------------------------------------------------------------------------------------------
@@ -156,8 +170,23 @@ export class Studio {
       location.reload();
       return;
     }
+    this.latest = s;
+    this.ahead = s.now - Date.now();
     this.pending = s;
     void this.work();
+  }
+
+  /** Draws only what was active in this time. */
+  private show(recent: Recent) {
+    this.recent = recent;
+    this.fresh.clear();
+    if (!this.options.demo) localStorage.setItem(RECENT_CHOICE, recent);
+    this.again();
+  }
+
+  /** Applies the newest state once more, as of now. */
+  private again() {
+    if (this.latest) this.receive({ ...this.latest, now: Date.now() + this.ahead });
   }
 
   /** Applies states one after the other, always the newest one. */
@@ -175,19 +204,24 @@ export class Studio {
     }
   }
 
-  private async apply(s: StudioState) {
-    this.state = s;
+  private async apply(all: StudioState) {
+    const before = this.state?.projects;
+    if (before) for (const p of all.projects) if (p.status !== 'archived' && !before.some((o) => o.id === p.id && o.status !== 'archived')) this.fresh.add(p.id);
+    this.state = all;
+    const s = onlyRecent(all, this.recent, this.fresh);
     this.director.setClock(s.now);
     this.director.options = s.options;
     const placed = this.first;
     const open = s.projects.filter((p) => p.status !== 'archived');
-    const used = open.flatMap((p) => p.cells);
-    const usedKey = used.map(cellKey).sort().join('|');
-    const archivedNow = [...this.rooms.values()].filter((e) => !open.some((p) => p.id === e.project.id));
-    for (const e of archivedNow) await this.closeRoom(e, true);
+    // The spot of a room that the filter hides is empty, but not free.
+    const taken = all.projects.filter((p) => p.status !== 'archived').flatMap((p) => p.cells);
+    const usedKey = [open.flatMap((p) => p.cells), taken].map((cells) => cells.map(cellKey).sort().join('|')).join('/');
+    const closed = [...this.rooms.values()].filter((e) => !open.some((p) => p.id === e.project.id));
+    await Promise.all(closed.map((e) => this.closeRoom(e, true)));
+    if (this.selected && has(all, this.selected) && !has(s, this.selected)) this.overview();
     if (usedKey !== this.usedKey) {
       this.usedKey = usedKey;
-      this.buildHall(open);
+      this.buildHall(open, taken);
     }
     if (placed) {
       const entries = await Promise.all(open.map((p) => this.loadRoom(p).catch((e) => this.failed(p, e))));
@@ -214,9 +248,9 @@ export class Studio {
       if (placed) e.room.awake = p.status === 'quiet' ? 0 : 1;
     }
     await this.showShelf(s.projects.filter((p) => p.status === 'archived'));
-    if (archivedNow.length || placed || this.navDirty) this.buildNav();
+    if (closed.length || placed || this.navDirty) this.buildNav();
     this.director.sync(s.sessions, placed);
-    this.ui.update(s);
+    this.ui.update(all, s);
     this.updateSigns();
     if (placed) {
       this.first = false;
@@ -374,10 +408,10 @@ export class Studio {
 
   // --- hall -----------------------------------------------------------------------------------------------------
 
-  private buildHall(open: ProjectState[]) {
-    const cells = open.flatMap((p) => p.cells);
-    const rings = Math.max(2, ...cells.map(ringOf));
-    const used = new Set([...cells, MEETING, VISITORS].map(cellKey));
+  /** `taken` are the spots of all rooms, those that are not shown included. */
+  private buildHall(open: ProjectState[], taken: Cell[]) {
+    const rings = Math.max(2, ...open.flatMap((p) => p.cells).map(ringOf));
+    const used = new Set([...taken, MEETING, VISITORS].map(cellKey));
     this.platforms = open.map((p) => outline(p.cells));
     this.hall.build(rings, used, this.platforms);
     this.director.door = this.hall.door;
@@ -668,5 +702,6 @@ export class Studio {
 }
 
 const same = (a: ProjectState, b: ProjectState) => a.cells.map(cellKey).join('|') === b.cells.map(cellKey).join('|');
+const has = (s: StudioState, id: string) => s.projects.some((p) => p.id === id) || s.sessions.some((x) => x.id === id);
 const V = new THREE.Vector3();
 const V2 = new THREE.Vector3();

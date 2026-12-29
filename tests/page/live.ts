@@ -20,10 +20,12 @@ const root = mkdtempSync(join(tmpdir(), 'agent-studio-page-'));
 const children: ChildProcess[] = [];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function project(name: string, commits: number): string {
+/** `daysAgo` is how old its commits are. */
+function project(name: string, commits: number, daysAgo = 0): string {
   const p = join(root, 'projects', name);
   mkdirSync(p, { recursive: true });
-  const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=Nobody', '-c', 'user.email=nobody@example.com', '-C', p, ...a], { stdio: 'ignore' });
+  const date = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+  const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=Nobody', '-c', 'user.email=nobody@example.com', '-C', p, ...a], { stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
   git('init', '-q');
   for (let i = 0; i < commits; i++) git('commit', '-q', '--allow-empty', '-m', `Step ${i + 1}`);
   return p;
@@ -348,12 +350,61 @@ try {
     await until('the session is gone', `!${who}`);
     await until('nobody is left behind', `studio.director.leaving.size === 0`, 40);
   });
+  await step('the filter draws only what was active lately, and gives everything back', async () => {
+    const choose = (value: string) => js(`(() => { const f = document.querySelector('.strip select'); f.value = ${JSON.stringify(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const rooms = () => js<string[]>(`[...studio.rooms.keys()].sort()`);
+    const all = await rooms();
+    const attic = project('old-attic', 2, 5);
+    const c = new FakeSession('dddd', attic, 'Dust the attic', 'idle', 5 * 86_400_000);
+    await until('the visitor is known', `studio.state.visitors.some((v) => v.name === 'old-attic')`);
+    await choose('hour');
+    await until('the filter is on', `document.querySelector('.strip select.on')`);
+    assert.equal(await js(`studio.director.workers.has('c-dddd')`), false, 'who rests for days is not drawn');
+    await click('button', 'Map');
+    await type('path', attic);
+    await submit();
+    await click('.big-map button', 'Build the room').catch(() => sleep(500).then(() => click('.big-map button', 'Build the room')));
+    await until('a room that was just added is shown', `studio.rooms.has('old-attic')`);
+    await click('.big-map button.close');
+    await js(`studio.flyTo('old-attic')`);
+    await choose('3hours');
+    await until('the old room is packed away', `!studio.rooms.has('old-attic')`);
+    // After a choice with the mouse the keys are for the camera again, after one with the keyboard they are not.
+    const focused = (by: string) => js<boolean>(`(() => { const f = document.querySelector('.strip select'); f.focus(); f.dispatchEvent(new Event('${by}', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); const on = document.activeElement === f; f.blur(); return on; })()`);
+    assert.deepEqual([await focused('pointerdown'), await focused('keydown')], [false, true]);
+    await until('nobody looks at an empty spot', `studio.selected === null && !document.querySelector('.panel.on')`);
+    assert.deepEqual(await rooms(), all, 'the others stay');
+    await sleep(1500);
+    await page.shot(join(SHOTS, '6-filter.png'));
+    await click('button', 'Map');
+    assert.ok(await js(`document.querySelectorAll('.big-map g.room.hidden').length === 1`), 'the map still knows where it is');
+    assert.ok(await js(`[...document.querySelectorAll('.big-map li')].some((x) => x.textContent.includes('Old attic') && x.textContent.includes('5 days ago'))`));
+    await sleep(400);
+    await page.shot(join(SHOTS, '6-filter-map.png'));
+    const spot = settings().projects.find((p) => p.id === 'old-attic')!.cells;
+    await click('.big-map li button.edit', 'Change');
+    assert.equal(await js(`studio.ui.state.projects.length`), all.length + 1, 'its spot is not offered to others');
+    await click('.big-map button', 'All rooms');
+    await click('.big-map button.close');
+    await js(`location.reload()`);
+    await sleep(800);
+    await page.ready();
+    assert.deepEqual([await js(`document.querySelector('.strip select').value`), await rooms()], ['3hours', all], 'the choice is kept');
+    await choose('week');
+    await until('the room is back', `studio.rooms.has('old-attic')`);
+    assert.deepEqual(settings().projects.find((p) => p.id === 'old-attic')!.cells, spot, 'in its old place');
+    await choose('all');
+    c.end();
+    await js(`studio.source.act({ type: 'remove', id: 'old-attic' })`);
+    await until('the attic is gone', `!studio.rooms.has('old-attic')`);
+  });
   await step('every room fits into a narrow window too', async () => {
     const size = (width: number, height: number) => page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
     await size(360, 800);
     // The corners of all rooms, in parts of the window: 0 is the left edge and 1 the right one.
     const across = `(() => { const V = studio.stage.camera.position.constructor; return studio.platforms.flat().map(([x, z]) => (new V(x, 0.3, z).project(studio.stage.camera).x + 1) / 2); })()`;
+    assert.ok(await js(`(({ left, right }) => left >= 0 && right <= innerWidth)(document.querySelector('.strip').getBoundingClientRect())`), 'the strip fits');
     await until('all of them are inside', `innerWidth === 360 && ${across}.every((x) => x > 0 && x < 1)`, 10);
     await page.shot(join(SHOTS, '5-narrow.png'));
     await size(1440, 860);

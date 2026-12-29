@@ -189,7 +189,10 @@ the activity lasts. Short ones are shown at the desk.
   when it is quiet.
 - **Name signs** float above every room, always face the camera and stay readable at any zoom. Up
   close they add details, such as how many agents are working.
-- **Top strip:** how many agents are working and how many are resting.
+- **Top strip:** how many agents are working and how many are resting, of those that are shown.
+- **Filter:** a list in the top strip draws only what was active lately: any time (the standard), the last hour,
+  3 hours, today, or the last 3 days, week, month or year. The rest leaves the hall until the filter is changed
+  or work starts again. It belongs to the page and not to the settings: every browser keeps its own choice.
 - **Small map,** top right, shown only when zoomed in, because zoomed out you see everything anyway.
 - **Big map:** opens from the small one. A flat honeycomb with names, status and search. Clicking a
   room jumps to it, and rooms are added, moved, resized, pinned and archived here.
@@ -338,6 +341,18 @@ without touching the decisions above.
   map is closed and opened again; "All rooms" drops it. Esc is pressed too easily to lose work.
 - In the big map a click on a room jumps to it. Changing it is behind its own button, so that nobody
   moves a room by accident.
+
+**The filter**
+
+- A session that works counts as active, however long its step takes. One that rests or waits for an answer was
+  last active when that began. A room was active when a session worked in it or something was committed.
+- "Today" begins at midnight. All others count back from now, a month as 30 days and a year as 365.
+- A hidden room keeps its spot: the floor there stays bare, without the dashed outline of a free one. The maps show it
+  faded, and it can still be changed there.
+- A room that was added or unpacked while a filter is on stays until another one is chosen, or nobody would see
+  that it worked.
+- The shelf and the meeting do not follow the filter. The first holds what has no room anyway, and the second has
+  its own time.
 
 **The meeting**
 

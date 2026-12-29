@@ -6,6 +6,7 @@ import type { Counts, Period, ProjectState, SessionState, StudioAction, StudioSt
 import type { ActionResult } from '../../../shared/types.ts';
 import { freeCells, shapes, suggest } from '../../../shared/place.ts';
 import { honeycomb, type MapRoom } from './map.ts';
+import { isRecent, RECENT, type Recent } from './recent.ts';
 import { SettingsPage } from './settings.ts';
 import { DOING, el, fill, plural, span, svg } from './words.ts';
 
@@ -15,6 +16,8 @@ export interface UiHooks {
   act(a: StudioAction): Promise<ActionResult>;
   /** What the studio knows about who is really there. */
   counts(id: string): { busy: number; resting: number };
+  /** Draws only what was active in this time. */
+  show(recent: Recent): void;
 }
 
 type Selection = { kind: 'session'; id: string } | { kind: 'room'; id: string } | null;
@@ -35,6 +38,16 @@ interface Draft {
 
 export class Ui {
   private strip = el('div.strip');
+  /** Whether the filter was last touched with the mouse and not with the keyboard. */
+  private byMouse = false;
+  private recent = el(
+    'select.recent',
+    {
+      name: 'recent', title: 'Show only what was active in this time', ariaLabel: 'Show only what was active in this time', onchange: () => this.chooseRecent(),
+      onpointerdown: () => (this.byMouse = true), onkeydown: () => (this.byMouse = false),
+    },
+    ...Object.entries(RECENT).map(([value, { label }]) => el('option', { value }, label)),
+  );
   private banner = el('div.banner');
   private connected = true;
   private tip = el('div.tip');
@@ -50,7 +63,10 @@ export class Ui {
     el('button.main', { type: 'button', onclick: () => this.openMap('path') }, 'Add your first project'),
     el('a', { href: '?demo', target: '_blank', rel: 'noopener' }, 'See the demo'),
   );
+  /** Everything there is. The map needs it all, so that nobody builds on the spot of a hidden room. */
   private state: StudioState | null = null;
+  /** What the filter leaves of it. */
+  private shown: StudioState | null = null;
   private selection: Selection = null;
   private zoomed = false;
   private search = '';
@@ -81,7 +97,10 @@ export class Ui {
     root: HTMLElement,
     private hooks: UiHooks,
     private demo: boolean,
+    recent: Recent,
   ) {
+    this.recent.value = recent;
+    this.markRecent();
     root.append(this.strip, this.banner, this.overview, this.small, this.panel, this.hello, this.tip, this.map, this.settings.root);
     this.map.addEventListener('pointerdown', (e) => {
       if (e.target === this.map) this.closeMap();
@@ -91,8 +110,9 @@ export class Ui {
 
   // --- state -----------------------------------------------------------------------------------------
 
-  update(state: StudioState) {
+  update(state: StudioState, shown: StudioState) {
     this.state = state;
+    this.shown = shown;
     this.showBanner();
     this.showStrip();
     this.showSmall();
@@ -102,8 +122,20 @@ export class Ui {
     if (this.mapOpen) this.showMap();
   }
 
+  private chooseRecent() {
+    if (!isRecent(this.recent.value)) return;
+    this.markRecent();
+    // After a click W, A, S and D are for the camera again. Whoever chooses with the keyboard keeps the place.
+    if (this.byMouse) this.recent.blur();
+    this.hooks.show(this.recent.value);
+  }
+
+  private markRecent() {
+    this.recent.classList.toggle('on', this.recent.value !== 'all');
+  }
+
   showStrip() {
-    const s = this.state;
+    const s = this.shown;
     if (!s) return;
     const busy = s.sessions.filter((x) => x.activity !== 'idle').length;
     const resting = s.sessions.filter((x) => x.activity === 'idle' && s.now - x.since < homeAfter(s.options)).length;
@@ -115,6 +147,7 @@ export class Ui {
       el('span.brand', {}, 'Agent Studio', this.demo && el('em', {}, 'demo')),
       el('span.count', {}, el('i.busy'), el('b', {}, String(busy)), ' working'),
       el('span.count', {}, el('i.rest'), el('b', {}, String(resting)), ' resting'),
+      this.recent,
       el('button.map-button', { type: 'button', title: 'Open the map', onclick: () => this.openMap() }, 'Map'),
       el('button.gear', { type: 'button', title: 'Settings', ariaLabel: 'Settings', onclick: () => this.settings.open() }, gear()),
     );
@@ -132,7 +165,8 @@ export class Ui {
   }
 
   private rooms(): MapRoom[] {
-    return this.state?.projects.map((project) => ({ project, ...this.hooks.counts(project.id) })) ?? [];
+    const shown = new Set(this.shown?.projects.map((p) => p.id));
+    return this.state?.projects.map((project) => ({ project, hidden: !shown.has(project.id), ...this.hooks.counts(project.id) })) ?? [];
   }
 
   private rings(extra = 0): number {
@@ -190,7 +224,7 @@ export class Ui {
 
   private showPanel() {
     const s = this.selection;
-    const state = this.state;
+    const state = this.shown;
     const session = s?.kind === 'session' ? state?.sessions.find((x) => x.id === s.id) : undefined;
     const project = state?.projects.find((p) => p.id === (s?.kind === 'room' ? s.id : session?.project));
     const visitors = s?.kind === 'room' && s.id === 'visitors';
@@ -353,7 +387,9 @@ export class Ui {
   }
 
   private list(state: StudioState, rooms: MapRoom[], match: Set<string> | null): HTMLElement {
-    const shown = rooms.filter((r) => r.project.status !== 'archived' && (!match || match.has(r.project.id)));
+    const found = rooms.filter((r) => r.project.status !== 'archived' && (!match || match.has(r.project.id)));
+    const shown = found.filter((r) => !r.hidden);
+    const hidden = found.filter((r) => r.hidden).sort((a, b) => b.project.lastWorkAt - a.project.lastWorkAt);
     const archived = rooms.filter((r) => r.project.status === 'archived' && (!match || match.has(r.project.id)));
     shown.sort((a, b) => b.busy - a.busy || a.project.name.localeCompare(b.project.name));
     const q = this.search.trim().toLowerCase();
@@ -363,7 +399,7 @@ export class Ui {
       this.closeMap();
       this.hooks.flyTo(id);
     };
-    const nothing = !shown.length && (match ? !archived.length && !visitors.length && !ignored.length && 'Nothing has this name.' : 'No rooms yet. Add your first project below.');
+    const nothing = !found.length && (match ? !archived.length && !visitors.length && !ignored.length && 'Nothing has this name.' : 'No rooms yet. Add your first project below.');
     return el(
       'div.side',
       { key: 'list' },
@@ -375,7 +411,7 @@ export class Ui {
       el(
         'div.scroll',
         {},
-        (shown.length > 0 || !match) && el('h3', {}, 'Rooms'),
+        (shown.length > 0 || !found.length && !match) && el('h3', {}, 'Rooms'),
         nothing && el('p.hint', {}, nothing),
         el(
           'ul.projects',
@@ -389,6 +425,20 @@ export class Ui {
             ),
           ),
         ),
+        hidden.length > 0 && el('h3', { key: 'hidden' }, `Not shown: “${RECENT[this.recent.value as Recent].label}” is chosen`),
+        hidden.length > 0 &&
+          el(
+            'ul.projects',
+            { key: 'hidden-list' },
+            ...hidden.map(({ project: p }) =>
+              el(
+                'li',
+                { key: p.id, style: `--c:${p.color}` },
+                el('div.go', {}, el('i'), el('span', {}, p.name, el('em', {}, `last work ${span(state.now - p.lastWorkAt)} ago`))),
+                el('button.edit.later', { type: 'button', title: `Change ${p.name}`, onclick: () => this.edit(p) }, 'Change'),
+              ),
+            ),
+          ),
         visitors.length > 0 && el('h3', {}, 'Visitors without a room'),
         visitors.length > 0 &&
           el(

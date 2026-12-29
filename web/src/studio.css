@@ -56,6 +56,10 @@ i.rest { width: 11px; height: 11px; clip-path: none; border-radius: 50%; backgro
 .count b { color: var(--ink); font-size: 16px; }
 .map-button { border: 0; background: #ffffff1a; padding: 5px 15px; border-radius: 99px; font-weight: 700; }
 .map-button:hover, .gear:hover { background: #ffffff30; }
+.recent { color-scheme: dark; margin: 0 -8px 0 0; padding: 5px 10px; border: 1px solid transparent; border-radius: 99px; background: #ffffff1a; font-weight: 700; cursor: pointer; }
+.recent:hover { background: #ffffff30; }
+.recent.on { border-color: #ffce8a; color: #ffce8a; }
+.recent option { background: #1f1925; color: var(--ink); }
 .gear { display: grid; place-items: center; width: 32px; height: 32px; margin-left: -11px; padding: 0; border: 0; border-radius: 50%; background: #ffffff1a; }
 .gear svg { width: 18px; height: 18px; fill: currentColor; }
 .banner { position: fixed; z-index: 3; left: 50%; bottom: 18px; width: max-content; max-width: calc(100vw - 32px); transform: translate(-50%, 80px); transition: transform 0.4s; background: #7a3b35; padding: 9px 18px; border-radius: 12px; font-weight: 700; }
@@ -101,6 +105,7 @@ kbd { font: inherit; font-size: 12px; margin-left: 9px; padding: 1px 7px; border
 .comb .room.selected path { stroke: #fff; stroke-width: 0.9; }
 .comb .room:hover path { fill: color-mix(in srgb, var(--c) 62%, #2b2433); }
 .comb .room.off { opacity: 0.22; }
+.comb .room.hidden { cursor: default; opacity: 0.35; }
 .comb .room.still { cursor: default; opacity: 0.6; }
 .comb .room .pin path { fill: #ffce8a; stroke: none; }
 .comb .cell.place { cursor: pointer; }
@@ -232,6 +237,12 @@ body[data-at="meeting"] .news .actions { display: none; }
 @media (max-width: 900px) {
   .big-map .box { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .side { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .strip { gap: 9px; padding-left: 12px; }
+  /* Only the numbers: the words do not fit. */
+  .count { font-size: 0; }
+  .map-button { padding: 5px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
