@@ -331,8 +331,10 @@ try {
     await choose('loungeAfter', '120');
     await choose('loungeFor', 'null');
     await until('both are saved', `studio.state.options.loungeAfter === 120 && studio.state.options.loungeFor === null`);
+    await choose('maxRooms', '8');
+    await until('so is the limit for rooms', `studio.state.options.maxRooms === 8`);
     await js(`document.querySelector('.settings .actions button').click()`);
-    await until('the standard is back', `studio.state.options.loungeFor === 60 && document.querySelector('.settings select[name=loungeFor]').value === '60'`);
+    await until('the standard is back', `studio.state.options.loungeFor === 60 && studio.state.options.maxRooms === null && document.querySelector('.settings select[name=loungeFor]').value === '60'`);
     await until('the agent goes home', `${who}.resting === 'away' && !${who}.actor`, 5);
     if (process.platform === 'win32') {
       const link = join(root, 'windows', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Agent Studio.lnk');

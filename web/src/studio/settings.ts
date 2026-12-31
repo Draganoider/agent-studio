@@ -1,4 +1,4 @@
-/** The settings page: how long agents rest, when rooms are packed away, when there is a meeting, and whether the studio starts with Windows. */
+/** The settings page: how long agents rest, when rooms are packed away and how many there may be, when there is a meeting, and whether the studio starts with Windows. */
 import { CHOICES, STANDARD, type Options } from '../../../shared/options.ts';
 import type { ActionResult, Startup } from '../../../shared/types.ts';
 import { el, plural } from './words.ts';
@@ -30,6 +30,10 @@ const PARTS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: 'Space in the hall',
+    rows: [{ name: 'maxRooms', label: 'Rooms at the same time', never: 'No limit', hint: 'With more, those with the oldest work go onto the shelf. Pinned rooms and rooms where an agent works always stay.' }],
+  },
+  {
     title: 'When you come back',
     rows: [{ name: 'meetingAfter', label: 'Hold a meeting if you were away for', never: 'Never hold one', hint: 'Agents tell what was done in the meantime.' }],
   },
@@ -41,7 +45,7 @@ export class SettingsPage {
   isOpen = false;
   private fields = new Map<keyof Options, HTMLSelectElement>();
   private error = el('p.error', { role: 'alert', hidden: true });
-  private standard = el('button', { type: 'button', onclick: () => void this.send(STANDARD) }, 'Back to the standard times');
+  private standard = el('button', { type: 'button', onclick: () => void this.send(STANDARD) }, 'Back to the standard');
   private options = STANDARD;
   private startup: Startup | null = null;
   private start = el('select', { id: 'setting-startup', name: 'startup', 'aria-describedby': 'setting-startup-hint' }, ...STARTS.map(([value, words]) => el('option', { value }, words)));
@@ -136,7 +140,7 @@ function option(name: keyof Options, value: number | null, never = 'Never'): HTM
   return el('option', { value: String(value) }, value === null ? never : time(value, CHOICES[name].unit));
 }
 
-function time(n: number, unit: 'minute' | 'day'): string {
+function time(n: number, unit: 'minute' | 'day' | 'room'): string {
   if (unit === 'minute' && n > 90 && n % 60 === 0) return plural(n / 60, 'hour');
   if (unit === 'minute' && n === 60) return '1 hour';
   return plural(n, unit);

@@ -216,7 +216,29 @@ export class StudioServer {
         changed = true;
       }
     }
+    changed = this.makeSpace(now) || changed;
     if (changed) this.settings.save();
+  }
+
+  /** Packs away the rooms with the oldest work when there are more than the user wants. */
+  private makeSpace(now: number): boolean {
+    const { maxRooms } = this.settings.value.options;
+    if (maxRooms === null) return false;
+    const open = this.settings.value.projects.filter((p) => !p.archived && !this.ignored.has(p.path));
+    const tooMany = open.length - maxRooms;
+    if (tooMany <= 0) return false;
+    const isNew = (p: Project) => now - p.addedAt < DAY;
+    // Coming in counts as work for a day, or a room that was just added for an old project would be the first to go.
+    const used = (p: Project) => Math.max(this.facts.get(p.id)!.lastWorkAt, isNew(p) ? p.addedAt : 0);
+    // The last one to come in stays even when nobody else can go.
+    const last = open.reduce((a, b) => (b.addedAt > a.addedAt ? b : a));
+    const able = open.filter((p) => !p.pinned && this.facts.has(p.id) && !(p === last && isNew(p)) && !this.sessions.some((s) => s.project === p.id && s.activity !== 'idle'));
+    const leaving = able.sort((a, b) => used(a) - used(b)).slice(0, tooMany);
+    for (const p of leaving) {
+      p.archived = true;
+      p.archivedAt = now;
+    }
+    return leaving.length > 0;
   }
 
   private placed(except?: string) {
@@ -391,7 +413,7 @@ export class StudioServer {
     }
     if (a.type === 'options') {
       const next = changeOptions(s.options, a.options);
-      if (!next) return no('This time cannot be used.');
+      if (!next) return no('This cannot be used.');
       s.options = next;
       return { ok: true };
     }

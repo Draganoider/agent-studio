@@ -126,7 +126,7 @@ test('the times on the settings page are checked, kept, and followed', async () 
   let s = make();
   assert.deepEqual(s.state().options, STANDARD);
   const set = async (options: object) => (await s.act({ type: 'options', options } as StudioAction)).ok;
-  for (const bad of [{ loungeFor: 0 }, { loungeFor: 1e9 }, { loungeFor: '60' }, { loungeAfter: null }, { loungeAfter: NaN }, { other: 5 }, { toString: 5 }, null]) assert.equal(await set(bad as object), false, JSON.stringify(bad));
+  for (const bad of [{ loungeFor: 0 }, { loungeFor: 1e9 }, { loungeFor: '60' }, { loungeAfter: null }, { loungeAfter: NaN }, { maxRooms: 0 }, { maxRooms: 'all' }, { other: 5 }, { toString: 5 }, null]) assert.equal(await set(bad as object), false, JSON.stringify(bad));
   assert.equal(await set({ loungeFor: 5, loungeAfter: null }), false, 'one bad time and none is taken');
   assert.deepEqual(s.state().options, STANDARD);
   assert.equal(await set({ loungeFor: null, quietAfter: 14 }), true);
@@ -147,6 +147,50 @@ test('the times on the settings page are checked, kept, and followed', async () 
   assert.equal(await status(400), 'active');
   await set({ shelfAfter: 30 });
   assert.equal(await status(400), 'archived');
+});
+
+test('with a limit the rooms with the oldest work make space, and without one nothing goes', async () => {
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+  const s = make();
+  /** Adds a room whose project was worked on this long ago. */
+  const room = async (name: string, cell: [number, number], ago: number) => {
+    const path = home.folder(name);
+    home.write(home.transcript(path, `s-${name}`), line({ type: 'user', cwd: path, timestamp: new Date(now - ago).toISOString() }));
+    assert.deepEqual(await s.act(add(path, [cell], { name })), { ok: true });
+  };
+  const open = () => s.state().projects.filter((p) => p.status !== 'archived').map((p) => p.id);
+  const limit = (maxRooms: number | null) => s.act({ type: 'options', options: { maxRooms } });
+  const names = ['a', 'b', 'c', 'd', 'e'];
+  for (const [i, n] of names.entries()) await room(n, [i + 1, 0], [5, 9, 2, 7, 1][i]! * DAY);
+  now += 2 * DAY;
+  await s.refresh();
+  assert.deepEqual(open(), names, 'there is no limit until somebody sets one');
+
+  await limit(5);
+  assert.deepEqual(open(), names, 'as many as allowed are not too many');
+  await limit(3);
+  assert.deepEqual(open(), ['a', 'c', 'e'], 'b and d had the oldest work');
+  await limit(null);
+  assert.deepEqual(open(), ['a', 'c', 'e'], 'without the limit nobody comes back alone');
+  await limit(3);
+
+  // A new room stays, however old its project is, and the next one does not push it out at once.
+  await room('f', [1, 1], 300 * DAY);
+  assert.deepEqual(open(), ['c', 'e', 'f']);
+  now += HOUR;
+  assert.deepEqual(await s.act({ type: 'unpack', id: 'b' }), { ok: true });
+  assert.deepEqual(open(), ['b', 'e', 'f']);
+
+  // Work brings a room back. Whoever works or is pinned stays, also when that makes one too many.
+  now += 2 * DAY;
+  await s.act({ type: 'update', id: 'f', pinned: true });
+  const step = () => line({ type: 'assistant', timestamp: new Date(now).toISOString(), message: { content: [{ type: 'tool_use', id: '1', name: 'Bash', input: {} }] } });
+  for (const [i, n] of ['a', 'c', 'd'].entries()) home.session(i + 1, home.folder(n), `new-${n}`, 'busy', step(), { startedAt: now - 5000 });
+  await s.refresh();
+  assert.deepEqual(open(), ['a', 'c', 'd', 'f']);
+  await s.refresh();
+  assert.deepEqual(open(), ['a', 'c', 'd', 'f'], 'and it stays that way');
 });
 
 test('times that make no sense in the settings file do not break it', async () => {

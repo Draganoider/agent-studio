@@ -1,4 +1,4 @@
-/** The times on the settings page. The server keeps and checks them, the page offers them and acts on them. */
+/** The times and the limit on the settings page. The server keeps and checks them, the page offers them and acts on them. */
 export interface Options {
   /** Minutes without work until an agent goes from its room to the lounge. */
   loungeAfter: number;
@@ -8,13 +8,16 @@ export interface Options {
   quietAfter: number | null;
   /** Days without work until a room moves to the shelf. Null: never. */
   shelfAfter: number | null;
+  /** How many rooms the hall holds before those with the oldest work move to the shelf. Null: no limit. */
+  maxRooms: number | null;
   /** Minutes the user has to be away for a meeting. Null: there is none. */
   meetingAfter: number | null;
 }
 
 interface Choice {
-  standard: number;
-  unit: 'minute' | 'day';
+  /** Null: switched off. */
+  standard: number | null;
+  unit: 'minute' | 'day' | 'room';
   /** What the page offers. A value written into the file by hand may lie anywhere between the first and the last. */
   values: number[];
   /** Whether it can be switched off. */
@@ -26,6 +29,7 @@ export const CHOICES: Record<keyof Options, Choice> = {
   loungeFor: { standard: 60, unit: 'minute', values: [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440], never: true },
   quietAfter: { standard: 7, unit: 'day', values: [1, 2, 3, 5, 7, 10, 14, 21, 30], never: true },
   shelfAfter: { standard: 30, unit: 'day', values: [7, 14, 21, 30, 45, 60, 90, 180, 365], never: true },
+  maxRooms: { standard: null, unit: 'room', values: [3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50], never: true },
   meetingAfter: { standard: 45, unit: 'minute', values: [15, 30, 45, 60, 90, 120, 240, 480, 720, 1440], never: true },
 };
 

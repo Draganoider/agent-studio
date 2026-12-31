@@ -10,6 +10,8 @@ What changed in Agent Studio, newest first. The format follows
 - A filter in the top strip that draws only what was active lately: in the last hour or 3 hours, today, or in the last 3 days,
   week, month or year. Other rooms pack themselves away and keep their spot, and the map still lists them. Agents that wait
   for an answer always stay. It starts with "Any time", which shows everything as before.
+- A limit for the number of rooms, on the settings page. With more, those with the oldest work go onto the shelf until work
+  starts there again. Pinned rooms and rooms where an agent works stay. There is no limit until you set one.
 
 ## [0.1.2] - 2026-12-27
 

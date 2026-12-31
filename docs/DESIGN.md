@@ -89,7 +89,8 @@ the rest are shown as a number.
 4. **It goes quiet.** After a week without work the lights go off and sheets cover the furniture.
    The room stays where it is.
 5. **It is archived.** After 30 days without work the room packs itself into a tiny model on the
-   shelf. You can pin a room so that it always stays, or archive one earlier.
+   shelf. You can pin a room so that it always stays, or archive one earlier. If you set a limit for the
+   number of rooms, the one with the oldest work goes as soon as there is one too many.
 6. **Work starts again.** The room unpacks by itself, in its old spot if that is still free.
 
 Removing a project for good is always done by hand.
@@ -202,7 +203,7 @@ the activity lasts. Short ones are shown at the desk.
   limits, so you cannot get lost or look from under the floor.
 - **Settings page:** opens from the gear in the top strip and holds the times that are a matter of taste: when
   agents go to the lounge and how long they stay, when rooms go quiet and to the shelf, and when there is a
-  meeting. A change counts at once. The times named in this document are the standard ones. On Windows it also
+  meeting. It also has the limit for the number of rooms, which is off until somebody sets one. A change counts at once. The times named in this document are the standard ones. On Windows it also
   decides whether the studio starts when the user signs in, and whether it opens the page then.
 
 ## Look
@@ -354,6 +355,17 @@ without touching the decisions above.
   that it worked.
 - The shelf and the meeting do not follow the filter. The first holds what has no room anyway, and the second has
   its own time: a project whose room is not drawn sends a speaker too.
+
+**The limit for rooms**
+
+- It is off, and then nothing changes: the hall grows with every room, up to 124 spots, and only time packs one away.
+- Above it, the rooms with the oldest work go onto the shelf, as after 30 days. New work brings them back, and then
+  another one has to go. Raising the limit or switching it off brings nobody back by itself.
+- Pinned rooms and rooms where an agent works or waits for an answer never go, even if there are more of them
+  than the limit allows.
+- A room that comes in counts as used for a day, and the last one stays even when nobody else can go.
+  Otherwise the new room of an old project would leave at once.
+- It counts rooms and not spots, because "at most ten projects" is easier to think of than the size of the hall.
 
 **The meeting**
 

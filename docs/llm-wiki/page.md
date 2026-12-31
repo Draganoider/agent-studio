@@ -22,7 +22,7 @@ Written 2026-12-27 together with the first version. The code is in [`web/src/`](
 | `studio/nav.ts`, `actor.ts` | Ways along the carpets and within rooms, and walking |
 | `core/obstacles.ts` | The floor that furniture covers |
 | `studio/ui.ts`, `map.ts`, `settings.ts`, `signs.ts`, `news.ts` | Everything flat: strip, maps, panel, settings, signs, the meeting |
-| [`shared/options.ts`](../../shared/options.ts) | The times on the settings page: standard, limits and choices. The server checks with it, the page draws from it |
+| [`shared/options.ts`](../../shared/options.ts) | The times on the settings page and the limit for rooms: standard, limits and choices. The server checks with it, the page draws from it |
 
 ## Decisions that are easy to undo by mistake
 
