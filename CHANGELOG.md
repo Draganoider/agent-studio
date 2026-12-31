@@ -5,6 +5,10 @@ What changed in Agent Studio, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-30
+
+A full hall can show just what matters now. Nothing changes until you ask for it.
+
 ### Added
 
 - A filter in the top strip that draws only what was active lately: in the last hour or 3 hours, today, or in the last 3 days,
@@ -109,7 +113,8 @@ The first release.
 - `kit.ts free` and the check count every seat for helpers with its little desk, not only the first six
   seats of each floor plan.
 
-[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/Draganoider/agent-studio/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/Draganoider/agent-studio/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Draganoider/agent-studio/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Draganoider/agent-studio/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Draganoider/agent-studio/releases/tag/v0.1.0
