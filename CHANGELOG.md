@@ -8,7 +8,8 @@ What changed in Agent Studio, newest first. The format follows
 ### Added
 
 - A filter in the top strip that draws only what was active lately: in the last hour or 3 hours, today, or in the last 3 days,
-  week, month or year. Other rooms pack themselves away and keep their spot, and the map still lists them.
+  week, month or year. Other rooms pack themselves away and keep their spot, and the map still lists them. Agents that wait
+  for an answer always stay. It starts with "Any time", which shows everything as before.
 
 ## [0.1.2] - 2026-12-27
 

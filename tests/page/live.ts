@@ -382,6 +382,15 @@ try {
     await sleep(400);
     await page.shot(join(SHOTS, '6-filter-map.png'));
     const spot = settings().projects.find((p) => p.id === 'old-attic')!.cells;
+    // Somebody saves the settings file half-written, and then again as it was.
+    const file = join(root, 'studio', 'settings.json');
+    const good = readFileSync(file, 'utf8');
+    writeFileSync(file, '{');
+    await until('nothing is shown', `studio.state.problem && studio.rooms.size === 0`);
+    writeFileSync(file, good);
+    await until('the rooms are back', `!studio.state.problem && studio.rooms.size === ${all.length}`);
+    await sleep(1000);
+    assert.deepEqual(await rooms(), all, 'but not the hidden one');
     await click('.big-map li button.edit', 'Change');
     assert.equal(await js(`studio.ui.state.projects.length`), all.length + 1, 'its spot is not offered to others');
     await click('.big-map button', 'All rooms');
@@ -437,12 +446,18 @@ try {
     await page.shot(join(SHOTS, '6-new-room-close.png'));
     await js(`void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
   });
-  await step('after a while away, the meeting tells what happened', async () => {
+  await step('after a while away, the meeting tells what happened, also in rooms that the filter hides', async () => {
+    const night = project('night-shift', 2, 3 / 24);
+    await js(`studio.source.act(${JSON.stringify({ type: 'add', path: night, name: 'Night shift', color: '#8f7ae5', theme: 'plain', cells: [[-2, 0]], counts: 'commits', period: 'total' })})`);
+    await js(`localStorage.setItem('agent-studio.recent', 'hour')`);
     await js(`localStorage.setItem('agent-studio.last-visit', String(Date.now() - 5 * 3600_000))`);
     await js(`location.reload()`);
     await sleep(800);
     await page.ready();
     await until('a card is shown', `document.querySelector('.news.on')`);
+    assert.equal(await js(`studio.rooms.has('night-shift')`), false);
+    assert.ok(await js(`studio.news.speakers.some((s) => s.item.project === 'night-shift')`), 'it sends a speaker without its room');
+    assert.equal(await js(`studio.news.speakers.length`), await js(`document.querySelectorAll('.news li').length`), 'everybody on the card speaks');
     await sleep(1500);
     await page.shot(join(SHOTS, '5-news.png'));
   });

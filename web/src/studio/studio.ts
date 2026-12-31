@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { cellKey, outline, ringOf, type Cell, type Point } from '../../../shared/hex.ts';
 import { stageFor, type RoomFile } from '../../../shared/theme.ts';
-import { MEETING, VISITORS, type ProjectState, type StudioState } from '../../../shared/types.ts';
+import { MEETING, VISITORS, type ProjectState, type Report, type StudioState } from '../../../shared/types.ts';
 import { forgetAgents, type HeldModels } from '../core/agent.ts';
 import { forgetModels, loadModel } from '../core/assets.ts';
 import { Builder } from '../core/builder.ts';
@@ -18,7 +18,7 @@ import { DemoSource } from './demo.ts';
 import { Director, type Home, type WorkerView } from './director.ts';
 import { Hall, HALL_MODELS } from './hall.ts';
 import { Nav, type Area } from './nav.ts';
-import { News } from './news.ts';
+import { News, SPEAKERS } from './news.ts';
 import { FoldingDesks, Lounge, Meeting, Visitors } from './places.ts';
 import { isRecent, onlyRecent, type Recent } from './recent.ts';
 import { Signs, type SignData } from './signs.ts';
@@ -83,6 +83,8 @@ export class Studio {
   private recent: Recent = 'all';
   /** Rooms that were added or unpacked since the filter was chosen. They stay, or a new room would never be seen. */
   private fresh = new Set<string>();
+  /** The rooms of the last state that had any to tell. */
+  private known: Set<string> | null = null;
   private working = false;
   private first = true;
   private rings = 0;
@@ -205,8 +207,12 @@ export class Studio {
   }
 
   private async apply(all: StudioState) {
-    const before = this.state?.projects;
-    if (before) for (const p of all.projects) if (p.status !== 'archived' && !before.some((o) => o.id === p.id && o.status !== 'archived')) this.fresh.add(p.id);
+    // While the settings file cannot be read there are no rooms at all. When it is back, they are not new.
+    if (!all.problem) {
+      const there = all.projects.filter((p) => p.status !== 'archived').map((p) => p.id);
+      if (this.known) for (const id of there) if (!this.known.has(id)) this.fresh.add(id);
+      this.known = new Set(there);
+    }
     this.state = all;
     const s = onlyRecent(all, this.recent, this.fresh);
     this.director.setClock(s.now);
@@ -286,8 +292,7 @@ export class Studio {
     const now = Date.now();
     const since = q.has('news') ? now - Number(q.get('news') || 480) * 60_000 : last;
     if (since && (q.has('news') || this.longAway(now - since))) {
-      const report = await this.source.report(Math.max(since, now - 14 * 24 * 60 * 60_000));
-      if (report?.items.length) this.news.begin(report, (id) => this.look(id), true);
+      await this.gather(await this.source.report(Math.max(since, now - 14 * 24 * 60 * 60_000)));
     }
     visit();
     setInterval(visit, 60_000);
@@ -297,8 +302,7 @@ export class Studio {
         visit();
         hiddenAt = Date.now();
       } else if (hiddenAt && this.longAway(Date.now() - hiddenAt)) {
-        const report = await this.source.report(hiddenAt);
-        if (report?.items.length) this.news.begin(report, (id) => this.look(id), true);
+        await this.gather(await this.source.report(hiddenAt));
       }
     });
   }
@@ -309,9 +313,25 @@ export class Studio {
     return after !== null && ms > after * 60_000 && !this.options.demo;
   }
 
-  private look(project: string) {
-    const e = this.rooms.get(project);
-    return e ? { workers: e.room.workers, color: e.project.color, key: `${e.project.id}/${e.home.version}` } : null;
+  private async gather(report: Report | null) {
+    if (!report?.items.length) return;
+    const looks = new Map(await Promise.all(report.items.slice(0, SPEAKERS).map(async ({ project }) => [project, await this.look(project)] as const)));
+    this.news.begin(report, (id) => looks.get(id) ?? null, true);
+  }
+
+  /** The outfits of a project. One whose room is not drawn, because of the filter or on the shelf, sends somebody too. */
+  private async look(id: string) {
+    const e = this.rooms.get(id);
+    if (e) return { workers: e.room.workers, color: e.project.color, key: `${id}/${e.home.version}` };
+    const p = this.state?.projects.find((x) => x.id === id);
+    if (!p) return null;
+    const theme = await this.theme(p.theme, p.themeVersion).catch(() => null);
+    const load = (n: string) => loadModel(`/rooms/${p.theme}/models/${n}.glb`).catch(() => null);
+    const found = theme ? (await Promise.all(['worker', ...(theme.workers ?? [])].map(load))).filter((m) => m !== null) : [];
+    const workers = found.length ? found : [await loadModel('/rooms/plain/models/worker.glb')];
+    // Its room or colour may have changed since the last meeting.
+    forgetAgents(`${id}/meeting/`);
+    return { workers, color: p.color, key: `${id}/meeting` };
   }
 
   // --- rooms -------------------------------------------------------------------------------------------------

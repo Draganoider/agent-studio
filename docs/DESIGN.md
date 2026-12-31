@@ -344,15 +344,16 @@ without touching the decisions above.
 
 **The filter**
 
-- A session that works counts as active, however long its step takes. One that rests or waits for an answer was
-  last active when that began. A room was active when a session worked in it or something was committed.
+- A session that works counts as active, however long its step takes. So does one that waits for an answer, because
+  that is what the user has to see most. One that rests was last active when that began. A room was active when a
+  session worked in it or something was committed.
 - "Today" begins at midnight. All others count back from now, a month as 30 days and a year as 365.
 - A hidden room keeps its spot: the floor there stays bare, without the dashed outline of a free one. The maps show it
   faded, and it can still be changed there.
 - A room that was added or unpacked while a filter is on stays until another one is chosen, or nobody would see
   that it worked.
 - The shelf and the meeting do not follow the filter. The first holds what has no room anyway, and the second has
-  its own time.
+  its own time: a project whose room is not drawn sends a speaker too.
 
 **The meeting**
 

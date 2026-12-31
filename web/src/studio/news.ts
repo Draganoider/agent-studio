@@ -10,7 +10,8 @@ import type { Meeting } from './places.ts';
 import { el, fill, plural, span } from './words.ts';
 
 const TALK = 8;
-const LIMIT = 9;
+/** How many projects a meeting tells about. */
+export const SPEAKERS = 9;
 
 export function facts(i: ReportItem): string {
   return [i.sessions && `${plural(i.sessions, 'session')}`, i.minutes >= 1 && `${span(i.minutes * 60000)} of work`, i.commits && plural(i.commits, 'commit')].filter(Boolean).join(', ') || 'Got started';
@@ -57,7 +58,7 @@ export class News {
   /** Starts the meeting. `look` gives the outfit of a project. */
   begin(report: Report, look: (project: string) => { workers: Model[]; color: string; key: string } | null, placed: boolean) {
     this.end();
-    const items = report.items.slice(0, LIMIT);
+    const items = report.items.slice(0, SPEAKERS);
     if (!items.length) return;
     this.report = report;
     items.forEach((item, i) => {
@@ -109,7 +110,7 @@ export class News {
       this.card,
       el('button.close', { type: 'button', ariaLabel: 'Close', onclick: () => this.end() }, '×'),
       el('h2', {}, `While you were away for ${span(r.until - r.since)}`),
-      el('ul', {}, ...r.items.slice(0, LIMIT).map((i) => el('li', { style: `--c:${i.color}`, className: this.speakers[this.turn]?.item === i ? 'now' : '' }, el('i'), el('span', {}, i.name, el('em', {}, facts(i)))))),
+      el('ul', {}, ...r.items.slice(0, SPEAKERS).map((i) => el('li', { style: `--c:${i.color}`, className: this.speakers[this.turn]?.item === i ? 'now' : '' }, el('i'), el('span', {}, i.name, el('em', {}, facts(i)))))),
       el('div.actions', {}, el('button', { type: 'button', onclick: () => this.onWatch() }, 'Watch the meeting')),
     );
   }

@@ -46,9 +46,11 @@ test('today begins at midnight', () => {
   assert.deepEqual([rooms(night, 'today'), rooms(night, '3hours')], [[], ['late']]);
 });
 
-test('a session that works is active however long its step takes, and one that waits for an answer is not', () => {
-  const s = state([], [session('long build', null, 'run', 5 * HOUR), session('asked', null, 'ask', 5 * HOUR), session('rests', null, 'idle', 5 * HOUR), session('just asked', null, 'ask', MINUTE)]);
-  assert.deepEqual(people(s, 'hour'), ['long build', 'just asked']);
+test('a session that works is active however long its step takes, and so is one that waits for an answer', () => {
+  const s = state([], [session('long build', null, 'run', 5 * HOUR), session('asked', null, 'ask', 5 * HOUR), session('rests', null, 'idle', 5 * HOUR), session('just stopped', null, 'idle', MINUTE)]);
+  assert.deepEqual(people(s, 'hour'), ['long build', 'asked', 'just stopped']);
+  // Its room stays with it, however old everything else in there is.
+  assert.deepEqual(rooms(state([project('old', 9 * DAY)], [session('asks', 'old', 'ask', 9 * DAY)]), 'hour'), ['old']);
 });
 
 test('a room stays with its sessions, on the shelf, and when it has just been added', () => {

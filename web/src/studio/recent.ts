@@ -21,9 +21,9 @@ export type Recent = keyof typeof RECENT;
 
 export const isRecent = (v: unknown): v is Recent => typeof v === 'string' && Object.hasOwn(RECENT, v);
 
-/** When a session last did something. One that rests or waits for an answer has done nothing since then. */
+/** When a session last did something. One that waits for an answer counts as active: it is what the user has to see most. */
 export function activeAt(s: SessionState, now: number): number {
-  return s.activity === 'idle' || s.activity === 'ask' ? s.since : now;
+  return s.activity === 'idle' ? s.since : now;
 }
 
 /**
